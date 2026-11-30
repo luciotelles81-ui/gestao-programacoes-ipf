@@ -30,6 +30,8 @@ Os dados ficam no Supabase (Postgres), compartilhados por todos os usuários. O 
 - As senhas continuam guardadas só como hash SHA-256 com o mesmo sal (`ipf::`), então as senhas da planilha antiga continuam valendo.
 - O `config.js` tem a URL do projeto e a chave **pública** (`sb_publishable_...`). Nunca coloque a chave secreta no site.
 
+Os dados da planilha antiga (usuários com as mesmas senhas, ministérios, programações e registro) foram copiados para o Supabase em 30/11/2026. As programações antigas sem dono registrado ficaram com o login que as cadastrou (coluna `updatedBy` da planilha).
+
 Para recriar o banco num projeto novo: abra **SQL Editor** no Supabase, cole o `schema.sql` e rode. Depois, entre com um administrador (importando um backup JSON, por exemplo) e ajuste o `config.js`.
 
 O site busca as alterações de outros usuários a cada 60 segundos. Clique em "Banco conectado" para atualizar na hora.
