@@ -211,6 +211,25 @@
       transition: background 0.15s ease, color 0.15s ease;
     }
     .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .sidebar-nav > * { flex-shrink: 0; }
+    .nav-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sidebar-muted); opacity: 0.75; padding: 0.9rem 0.85rem 0.3rem; }
+    .nav-label:first-child { padding-top: 0.2rem; }
+    .nav-soon { white-space: nowrap; margin-left: auto; font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(255,255,255,0.08); padding: 0.1rem 0.4rem; border-radius: 999px; }
+    .access-matrix th, .access-matrix td { text-align: center; white-space: nowrap; }
+    .access-matrix th:first-child, .access-matrix td:first-child { text-align: left; }
+    .lvl { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.5rem; border-radius: 999px; }
+    .lvl-2 { background: var(--done-soft); color: var(--done); }
+    .lvl-1 { background: var(--prog-soft); color: var(--prog); }
+    .lvl-0 { color: var(--text-muted); }
+    .gestor-list { list-style: none; margin: 0; padding: 0; }
+    .gestor-list li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+    .gestor-list li:last-child { border-bottom: none; }
+    .gestor-list .muted { color: var(--text-muted); }
+    .gestor-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .module-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+    .module-card { padding: 1.1rem 1.2rem; }
+    .module-card h4 { margin: 0 0 0.35rem; font-size: 0.98rem; }
+    .module-card p { margin: 0; font-size: 0.84rem; color: var(--text-2); }
     .nav-item.active { background: var(--brand); color: #fff; font-weight: 600; }
     .nav-item .nav-count {
       margin-left: auto; font-size: 0.7rem; font-weight: 600;
@@ -437,6 +456,13 @@
     .badge-inactive { background: var(--pend-soft); color: var(--pend); }
     .badge-admin { background: var(--accent-soft); color: var(--accent); }
     .badge-user { background: var(--surface-hover); color: var(--text-muted); }
+    .profile-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.3rem; }
+    .profile-tag { font-size: 0.68rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--surface-hover); color: var(--text-2); white-space: nowrap; }
+    .profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.45rem 1rem; margin: 0.35rem 0 0.4rem; }
+    .privacy-text { font-size: 0.86rem; color: var(--text-2); line-height: 1.55; }
+    .privacy-text h5 { font-size: 0.86rem; margin: 0.9rem 0 0.25rem; color: var(--text); }
+    .privacy-text ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+    .privacy-text p { margin: 0.35rem 0; }
     .badge-you { background: var(--surface-hover); color: var(--text-muted); font-size: 0.68rem; margin-left: 0.35rem; }
     .badge-alert { background: var(--pend-soft); color: var(--pend); }
     .nav-item .nav-count.alert { background: var(--pend); color: #fff; }
@@ -723,20 +749,53 @@
         </div>
 
         <nav class="sidebar-nav">
-          <button class="nav-item active" data-view="dashboard">
+          <div class="nav-label" data-nav-group="gestor">Gestão</div>
+          <button class="nav-item" data-view="gestor" data-module="gestor">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
+            Painel do Gestor
+          </button>
+          <div class="nav-label" data-nav-group="programacoes">Programações</div>
+          <button class="nav-item active" data-view="dashboard" data-module="programacoes">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
             Dashboard
           </button>
-          <button class="nav-item" data-view="events">
+          <button class="nav-item" data-view="events" data-module="programacoes">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             Programações
             <span class="nav-count" id="nav-count-events">0</span>
           </button>
-          <button class="nav-item" data-view="ministries">
+          <button class="nav-item" data-view="ministries" data-module="programacoes">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             Ministérios
             <span class="nav-count" id="nav-count-ministries">0</span>
           </button>
+          <div class="nav-label" data-nav-group="modulos">Módulos</div>
+          <button class="nav-item" data-view="mod-membros" data-module="membros">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            Membros
+            <span class="nav-soon">em breve</span>
+          </button>
+          <button class="nav-item" data-view="mod-ebd" data-module="ebd">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            EBD
+            <span class="nav-soon">em breve</span>
+          </button>
+          <button class="nav-item" data-view="mod-financeiro" data-module="financeiro">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Financeiro
+            <span class="nav-soon">em breve</span>
+          </button>
+          <button class="nav-item" data-view="mod-documentos" data-module="documentos">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Atas
+            <span class="nav-soon">em breve</span>
+          </button>
+          <button class="nav-item" data-view="mod-patrimonio" data-module="patrimonio">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Patrimônio
+            <span class="nav-soon">em breve</span>
+          </button>
+          <div class="nav-label" data-nav-group="admin">Administração</div>
           <button class="nav-item" data-view="users" id="nav-users-btn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             Usuários
@@ -768,6 +827,14 @@
               Restaurar demonstração
             </button>
           </div>
+          <button class="sidebar-btn" id="btn-my-password">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Trocar minha senha
+          </button>
+          <button class="sidebar-btn" id="btn-privacy">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Aviso de privacidade
+          </button>
           <button class="sidebar-btn danger" id="btn-logout">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             Sair
@@ -992,6 +1059,37 @@
           </section>
 
           <!-- ============ USUÁRIOS ============ -->
+          <!-- ============ PAINEL DO GESTOR ============ -->
+          <section id="view-gestor" class="view-panel">
+            <div class="view-intro"><p>Visão geral do sistema, dos logins e de quem acessa cada módulo.</p></div>
+            <div class="kpi-grid" id="gestor-kpis"></div>
+            <div class="card panel-box" style="margin-bottom:1.25rem;">
+              <div class="panel-head"><h3 class="panel-title">Quem acessa cada módulo</h3></div>
+              <div class="table-scroll"><table class="data-table access-matrix" id="gestor-matrix"></table></div>
+              <p class="form-hint" style="margin-top:0.75rem;">Editar: cadastra e altera. Consultar: só vê. O gestor (administrador) edita tudo. As funções de cada login são marcadas em Usuários.</p>
+            </div>
+            <div class="dashboard-layout">
+              <div class="card panel-box">
+                <div class="panel-head"><h3 class="panel-title">Pendências</h3></div>
+                <ul class="gestor-list" id="gestor-pending"></ul>
+                <div class="gestor-actions" style="margin-top:1.25rem;">
+                  <button class="btn btn-primary btn-sm" data-goto="users">Gerenciar usuários</button>
+                  <button class="btn btn-secondary btn-sm" data-goto="audit">Registro de ações</button>
+                  <button class="btn btn-secondary btn-sm" id="gestor-export">Exportar backup</button>
+                </div>
+              </div>
+              <div class="card panel-box">
+                <div class="panel-head"><h3 class="panel-title">Logins por função</h3></div>
+                <ul class="gestor-list" id="gestor-roles"></ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ MÓDULOS EM CONSTRUÇÃO ============ -->
+          <section id="view-modulo" class="view-panel">
+            <div class="card panel-box" id="modulo-box"></div>
+          </section>
+
           <section id="view-users" class="view-panel">
             <div class="view-intro">
               <p>Gerencie quem tem acesso ao sistema.</p>
@@ -1224,7 +1322,7 @@
             <label class="form-label" for="user-role-select">Perfil</label>
             <select id="user-role-select" class="form-control">
               <option value="user">Usuário</option>
-              <option value="admin">Administrador</option>
+              <option value="admin">Gestor (administrador)</option>
             </select>
           </div>
         </div>
@@ -1239,10 +1337,15 @@
           </div>
         </div>
         <p class="form-hint" style="margin: -0.6rem 0 1rem;">Administradores com e-mail recebem os alertas de alteração.</p>
+        <div class="form-group">
+          <span class="form-label">Funções na igreja</span>
+          <div class="profile-grid" id="user-profiles-group"></div>
+          <p class="form-hint">Definem o que cada login poderá ver nos próximos módulos (membros, tesouraria, EBD). Um login pode ter mais de uma.</p>
+        </div>
         <div class="form-group" id="user-password-group">
           <label class="form-label" for="user-pass-input">Senha <span class="req">*</span></label>
           <div class="password-wrap">
-            <input type="password" id="user-pass-input" class="form-control" minlength="4" autocomplete="new-password" placeholder="Mínimo de 4 caracteres">
+            <input type="password" id="user-pass-input" class="form-control" minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
             <button type="button" class="password-toggle" data-toggle-password="user-pass-input" aria-label="Mostrar senha">Mostrar</button>
           </div>
         </div>
@@ -1271,7 +1374,7 @@
         <div class="form-group">
           <label class="form-label" for="new-pass-input">Nova senha</label>
           <div class="password-wrap">
-            <input type="password" id="new-pass-input" class="form-control" required minlength="4" autocomplete="new-password" placeholder="Mínimo de 4 caracteres">
+            <input type="password" id="new-pass-input" class="form-control" required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
             <button type="button" class="password-toggle" data-toggle-password="new-pass-input" aria-label="Mostrar senha">Mostrar</button>
           </div>
         </div>
@@ -1280,6 +1383,44 @@
           <button type="submit" class="btn btn-primary">Salvar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-privacy" role="dialog" aria-modal="true" aria-labelledby="modal-privacy-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-privacy-title">Aviso de privacidade</h4>
+        <button class="btn-icon" data-close-modal id="privacy-close" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="privacy-text">
+        <p>A <strong>Igreja Presbiteriana Filadélfia</strong> usa este sistema para organizar a sua vida administrativa e pastoral, seguindo a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+        <h5>Quais dados guardamos</h5>
+        <ul>
+          <li>Dos logins: nome, usuário, e-mail, WhatsApp, funções na igreja e o registro do que cada um fez no sistema.</li>
+          <li>Nos próximos módulos: dados de membros e visitantes (contato, família, batismo, profissão de fé, frequência na EBD) e dados da tesouraria.</li>
+        </ul>
+        <h5>Para que usamos</h5>
+        <ul>
+          <li>Organizar programações, escalas, a EBD e a tesouraria.</li>
+          <li>Manter o rol de membros e enviar as estatísticas e relatórios exigidos pela Igreja Presbiteriana do Brasil.</li>
+          <li>Enviar lembretes e avisos por e-mail e WhatsApp.</li>
+        </ul>
+        <h5>Como protegemos</h5>
+        <ul>
+          <li>Senhas guardadas de forma cifrada (bcrypt); ninguém, nem o administrador, consegue lê-las.</li>
+          <li>Cada login só vê o que a sua função permite, e todo acesso e alteração fica registrado.</li>
+          <li>Os dados não são vendidos nem cedidos a terceiros. São enviados apenas aos concílios da IPB quando a Constituição da Igreja exige.</li>
+        </ul>
+        <h5>Seus direitos</h5>
+        <p>Você pode pedir a qualquer momento para ver, corrigir, exportar ou excluir os seus dados, e retirar este consentimento, falando com a secretaria da igreja ou com o pastor. Registros que a igreja é obrigada a manter (como o rol de membros e as atas) são guardados pelo tempo exigido.</p>
+        <p class="form-hint" id="privacy-accepted-info" hidden></p>
+      </div>
+      <div class="form-actions" id="privacy-actions">
+        <button type="button" class="btn btn-secondary" id="privacy-decline">Sair do sistema</button>
+        <button type="button" class="btn btn-primary" id="privacy-accept">Li e concordo</button>
+      </div>
     </div>
   </div>
 
@@ -1373,7 +1514,7 @@
     let appData = null;
     let currentUser = null;
     let currentCalDate = startOfMonth(new Date());
-    let currentView = 'dashboard';
+    let currentView = null;   // definida no login conforme o acesso de cada função
     let eventSort = { key: 'date', dir: 1 };
     let selectedCalDate = todayISO();   // dia tocado no calendário (celular); começa em hoje
     // Ano exibido em todo o sistema ('all' = todos os anos). Cada ano guarda o seu histórico.
@@ -1466,6 +1607,7 @@
     function dropSession() {
       sessionToken = null;
       currentUser = null;
+      currentView = null;
       store.remove(SESSION_KEY);
     }
 
@@ -1527,6 +1669,41 @@
 
     const uid = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const isAdmin = () => currentUser && currentUser.role === 'admin';
+
+    // funções na igreja (as mesmas de ipf_profile_names no banco)
+    const PROFILE_NAMES = {
+      conselho: 'Conselho (pastores e presbíteros)', secretario: 'Secretário do Conselho',
+      tesoureiro: 'Tesoureiro', professor: 'Professor da EBD', lider: 'Líder de ministério ou sociedade'
+    };
+    // módulos e nível de acesso (0 sem acesso, 1 consulta, 2 edita): espelho de ipf_access no banco,
+    // que é quem de fato garante as regras
+    const MODULES = {
+      programacoes: { name: 'Programações', desc: 'Agenda, calendário e ministérios.' },
+      membros: { name: 'Membros', desc: 'Rol de membros, famílias, visitantes, admissões e transferências, e a estatística para o Presbitério.' },
+      ebd: { name: 'Escola Dominical', desc: 'Salas, temas, chamada pelo celular e frequência de comungantes, não comungantes e visitantes.' },
+      financeiro: { name: 'Financeiro', desc: 'Dízimos e ofertas, despesas, centros de custo, extrato bancário, balancete e orçamento.' },
+      documentos: { name: 'Atas e documentos', desc: 'Livros de atas do Conselho, Junta Diaconal, Assembleia e sociedades, e o arquivo da igreja.' },
+      patrimonio: { name: 'Patrimônio', desc: 'Imóveis, inventário com QR Code, documentos com vencimento e manutenção.' },
+      gestor: { name: 'Painel do Gestor', desc: 'Usuários, funções, permissões, registro de ações e backup.' }
+    };
+    const READY_MODULES = ['programacoes', 'gestor'];
+    function accessOf(u) {
+      if (!u) return {};
+      const p = Array.isArray(u.profiles) ? u.profiles : [];
+      const adm = u.role === 'admin', cons = p.includes('conselho') || p.includes('secretario'), sec = p.includes('secretario');
+      const pick = (edit, view) => edit ? 2 : (view ? 1 : 0);
+      return {
+        programacoes: pick(adm || cons || p.includes('lider'), false),
+        membros: pick(adm || sec, cons),
+        financeiro: pick(adm || p.includes('tesoureiro'), cons),
+        ebd: pick(adm || p.includes('professor'), cons),
+        documentos: pick(adm || sec, cons),
+        patrimonio: pick(adm, cons),
+        gestor: pick(adm, false)
+      };
+    }
+    const can = (mod, lvl = 1) => (accessOf(currentUser)[mod] || 0) >= lvl;
+    const profileLabels = (u) => (u && Array.isArray(u.profiles) ? u.profiles : []).filter(k => PROFILE_NAMES[k]).map(k => PROFILE_NAMES[k]);
     // participantes só alteram as programações que cadastraram; administradores alteram todas
     const canEditEvent = (evt) => !!currentUser && (isAdmin() || (!!evt.createdBy && evt.createdBy === currentUser.id));
     const userById = (id) => appData.users.find(u => u.id === id) || null;
@@ -1665,6 +1842,7 @@
     function closeModal(modal) {
       if (!modal) return;
       if (modal.id === 'modal-confirm') return resolveConfirm(false);
+      if (modal.dataset.locked === '1') return;   // aviso de privacidade ainda não aceito
       modal.classList.remove('active');
       if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
     }
@@ -1713,7 +1891,18 @@
       }
 
       $('user-display-name').textContent = currentUser.name;
-      $('user-display-role').textContent = isAdmin() ? 'Administrador' : 'Usuário';
+      const myProfiles = profileLabels(currentUser);
+      $('user-display-role').textContent = isAdmin() ? 'Gestor do sistema' + (myProfiles.length ? ' · ' + myProfiles.join(', ') : '')
+        : (myProfiles.length ? myProfiles.join(', ') : 'Sem função definida');
+      // menu conforme o acesso de cada função
+      document.querySelectorAll('.sidebar-nav [data-module]').forEach(b => { b.hidden = !can(b.dataset.module); });
+      document.querySelectorAll('.sidebar-nav [data-nav-group]').forEach(l => {
+        const g = l.dataset.navGroup;
+        l.hidden = g === 'admin' ? !isAdmin()
+          : g === 'modulos' ? !['membros', 'ebd', 'financeiro', 'documentos', 'patrimonio'].some(m => can(m))
+          : !can(g);
+      });
+      $('btn-quick-new-event').hidden = !can('programacoes', 2);
       const initials = currentUser.name.split(/\s+/).filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
       $('user-avatar').textContent = initials || 'US';
       $('nav-users-btn').hidden = !isAdmin();
@@ -1722,20 +1911,40 @@
       $('btn-reset-demo').hidden = REMOTE;   // nunca apagar o banco real com dados de exemplo
       if (REMOTE && $('sync-status').hidden) setSyncState('ok', 'Banco conectado');
 
+      if (REMOTE && !currentUser.privacyAcceptedAt) openPrivacyModal(true);
+
       const fromHash = location.hash.replace('#', '');
-      switchView(['dashboard', 'events', 'ministries', 'users', 'audit'].includes(fromHash) ? fromHash : currentView, false);
+      switchView(fromHash || currentView || homeView(), false);
+    }
+
+    // a primeira tela que cada login pode abrir
+    function homeView() {
+      if (isAdmin()) return 'gestor';
+      if (can('programacoes')) return 'dashboard';
+      const m = ['membros', 'ebd', 'financeiro', 'documentos', 'patrimonio'].find(k => can(k));
+      return m ? 'mod-' + m : 'mod-none';
+    }
+    function viewAllowed(v) {
+      if (['dashboard', 'events', 'ministries'].includes(v)) return can('programacoes');
+      if (['gestor', 'users', 'audit'].includes(v)) return isAdmin();
+      if (v === 'mod-none') return true;
+      if (v.startsWith('mod-')) return can(v.slice(4));
+      return false;
     }
 
     function switchView(viewName, pushHash = true) {
-      if ((viewName === 'users' || viewName === 'audit') && !isAdmin()) viewName = 'dashboard';
+      if (!viewAllowed(viewName)) viewName = homeView();
       currentView = viewName;
+      const panel = viewName.startsWith('mod-') ? 'modulo' : viewName;
 
-      document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `view-${viewName}`));
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `view-${panel}`));
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
 
-      const titles = { dashboard: 'Dashboard', events: 'Programações', ministries: 'Ministérios', users: 'Usuários', audit: 'Registro de ações' };
-      $('page-title').textContent = titles[viewName];
-      document.title = `${titles[viewName]} · Gestão de Programações · IP Filadélfia`;
+      const titles = { dashboard: 'Dashboard', events: 'Programações', ministries: 'Ministérios', users: 'Usuários', audit: 'Registro de ações',
+                       gestor: 'Painel do Gestor', 'mod-none': 'Bem-vindo(a)' };
+      const title = titles[viewName] || (MODULES[viewName.slice(4)] || {}).name || 'Gestão IPF';
+      $('page-title').textContent = title;
+      document.title = `${title} · Gestão · IP Filadélfia`;
       if (pushHash && location.hash !== `#${viewName}`) history.replaceState(null, '', `#${viewName}`);
 
       renderAll();
@@ -1821,6 +2030,8 @@
       if (currentView === 'ministries') renderMinistries();
       if (currentView === 'users' && isAdmin()) renderUsers();
       if (currentView === 'audit' && isAdmin()) { markAlertsSeen(); renderAudit(); }
+      if (currentView === 'gestor' && isAdmin()) renderGestor();
+      if (currentView && currentView.startsWith('mod-')) renderModulo(currentView.slice(4));
       renderAlertBadge();
     }
 
@@ -2361,6 +2572,56 @@
     }
 
     /* ==========================================================================
+       PAINEL DO GESTOR E MÓDULOS
+       ========================================================================== */
+    const LEVEL_LABEL = ['—', 'Consultar', 'Editar'];
+    function renderGestor() {
+      const users = appData.users;
+      const active = users.filter(u => u.active);
+      const noProfile = active.filter(u => u.role !== 'admin' && !profileLabels(u).length);
+      const noPrivacy = REMOTE ? active.filter(u => !u.privacyAcceptedAt) : [];
+      const noEmail = active.filter(u => !u.email);
+      const yearEvents = appData.events.filter(e => (e.date || '').slice(0, 4) === currentYearStr()).length;
+      const kpi = (cls, val, label, svg) => `<div class="card stat-card"><div class="stat-icon ${cls}">${svg}</div><div><div class="stat-val">${val}</div><div class="stat-lbl">${label}</div></div></div>`;
+      $('gestor-kpis').innerHTML =
+        kpi('ic-total', active.length, 'Logins ativos', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>') +
+        kpi('ic-done', `${active.length - noPrivacy.length}/${active.length}`, 'Aceitaram o aviso de privacidade', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/></svg>') +
+        kpi('ic-pend', (appData.alerts || []).length, 'Alertas no registro', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/><line x1=\"12\" y1=\"9\" x2=\"12\" y2=\"13\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/></svg>') +
+        kpi('ic-prog', yearEvents, `Programações em ${currentYearStr()}`, '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg>');
+
+      const SHORT = { conselho: 'Conselho', secretario: 'Secretário', tesoureiro: 'Tesoureiro', professor: 'Professor', lider: 'Líder' };
+      const cols = [['__admin', 'Gestor'], ...Object.keys(PROFILE_NAMES).map(k => [k, SHORT[k] || k])];
+      const fake = (k) => k === '__admin' ? { role: 'admin', profiles: [] } : { role: 'user', profiles: [k] };
+      $('gestor-matrix').innerHTML = `<thead><tr><th>Módulo</th>${cols.map(([, l]) => `<th>${escapeHtml(l)}</th>`).join('')}</tr></thead><tbody>` +
+        Object.entries(MODULES).map(([m, info]) => `<tr><td><span class="cell-strong">${escapeHtml(info.name)}</span>${READY_MODULES.includes(m) ? '' : ' <span class="badge badge-user">em breve</span>'}</td>` +
+          cols.map(([k]) => { const l = accessOf(fake(k))[m] || 0; return `<td><span class="lvl lvl-${l}">${LEVEL_LABEL[l]}</span></td>`; }).join('') + '</tr>').join('') + '</tbody>';
+
+      const pend = [];
+      if (noProfile.length) pend.push([`${noProfile.length} login(s) sem função`, noProfile.map(u => u.name).join(', ')]);
+      if (noPrivacy.length) pend.push([`${noPrivacy.length} ainda sem aceite da LGPD`, noPrivacy.map(u => u.name).join(', ')]);
+      if (noEmail.length) pend.push([`${noEmail.length} sem e-mail (não recebem avisos)`, noEmail.map(u => u.name).join(', ')]);
+      $('gestor-pending').innerHTML = pend.length ? pend.map(([t, d]) => `<li><span>${escapeHtml(t)}</span><span class="muted" style="text-align:right">${escapeHtml(d)}</span></li>`).join('')
+        : '<li><span class="muted">Nenhuma pendência.</span></li>';
+      const counts = Object.entries(PROFILE_NAMES).map(([k, v]) => [v, active.filter(u => (u.profiles || []).includes(k)).length]);
+      counts.unshift(['Gestor (administrador)', active.filter(u => u.role === 'admin').length]);
+      $('gestor-roles').innerHTML = counts.map(([l, n]) => `<li><span>${escapeHtml(l)}</span><span class="cell-strong">${n}</span></li>`).join('');
+    }
+
+    function renderModulo(key) {
+      if (key === 'none') {
+        $('modulo-box').innerHTML = `<div class="panel-head"><h3 class="panel-title">Seu acesso ainda não foi definido</h3></div>
+          <p class="modal-text">Peça ao gestor do sistema para marcar a sua função na igreja (por exemplo, Líder, Professor da EBD ou Tesoureiro). Assim que ela for marcada, os módulos correspondentes aparecem no menu.</p>`;
+        return;
+      }
+      const info = MODULES[key];
+      if (!info) return;
+      const lvl = accessOf(currentUser)[key] || 0;
+      $('modulo-box').innerHTML = `<div class="panel-head"><h3 class="panel-title">${escapeHtml(info.name)}</h3><span class="badge badge-user">em breve</span></div>
+        <p class="modal-text" style="margin-bottom:0.75rem;">${escapeHtml(info.desc)}</p>
+        <p class="modal-text">Este módulo está em construção. Quando for publicado, o seu perfil poderá <strong>${lvl >= 2 ? 'consultar e editar' : 'consultar'}</strong> as informações dele.</p>`;
+    }
+
+    /* ==========================================================================
        USUÁRIOS (somente administradores)
        ========================================================================== */
     function renderUsers() {
@@ -2374,7 +2635,7 @@
             <tr>
               <td data-label="Nome"><span class="cell-strong">${escapeHtml(u.name)}</span>${isMe ? '<span class="badge badge-you">você</span>' : ''}</td>
               <td data-label="Usuário">${escapeHtml(u.username)}</td>
-              <td data-label="Perfil"><span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-user'}">${u.role === 'admin' ? 'Administrador' : 'Usuário'}</span></td>
+              <td data-label="Perfil"><span class="badge ${u.role === 'admin' ? 'badge-admin' : 'badge-user'}">${u.role === 'admin' ? 'Administrador' : 'Usuário'}</span>${profileLabels(u).length ? `<div class="profile-tags">${profileLabels(u).map(l => `<span class="profile-tag">${escapeHtml(l)}</span>`).join('')}</div>` : ''}</td>
               <td data-label="Status"><span class="badge ${u.active ? 'badge-active' : 'badge-inactive'}">${u.active ? 'Ativo' : 'Inativo'}</span></td>
               <td class="text-right">
                 <div class="row-actions">
@@ -2403,7 +2664,8 @@
 
     // dados enviados ao banco (nunca inclui o hash da senha)
     function userPayload(u, password) {
-      const p = { id: u.id, name: u.name, username: u.username, role: u.role, active: u.active !== false, email: u.email || '', phone: u.phone || '' };
+      const p = { id: u.id, name: u.name, username: u.username, role: u.role, active: u.active !== false, email: u.email || '', phone: u.phone || '',
+                  profiles: Array.isArray(u.profiles) ? u.profiles : [] };
       if (password) p.password = password;
       return p;
     }
@@ -2420,6 +2682,9 @@
       $('user-active-checkbox').checked = u ? u.active !== false : true;
       $('user-email-input').value = u ? (u.email || '') : '';
       $('user-phone-input').value = u ? (u.phone || '') : '';
+      const mine = u && Array.isArray(u.profiles) ? u.profiles : [];
+      $('user-profiles-group').innerHTML = Object.entries(PROFILE_NAMES).map(([k, label]) =>
+        `<label class="form-check"><input type="checkbox" name="user-profile" value="${k}" ${mine.includes(k) ? 'checked' : ''}> ${escapeHtml(label)}</label>`).join('');
       $('user-password-group').hidden = !!u;
       $('user-pass-input').required = !u;
       openModal('modal-user');
@@ -2444,12 +2709,13 @@
       const pass = $('user-pass-input').value;
       const email = $('user-email-input').value.trim();
       const phone = $('user-phone-input').value.trim();
+      const profiles = Array.from(document.querySelectorAll('input[name="user-profile"]:checked')).map(el => el.value);
       if (email && !isEmail(email)) { showToast('E-mail inválido.', 'error'); return; }
       if (phone && !isPhone(phone)) { showToast('WhatsApp inválido. Use DDD + número.', 'error'); return; }
 
       if (!name || !username || (!id && !pass)) { showToast('Preencha todos os campos obrigatórios.', 'error'); return; }
       if (!/^[a-zA-Z0-9._-]{2,}$/.test(username)) { showToast('Usuário deve ter ao menos 2 caracteres, sem espaços ou acentos.', 'error'); return; }
-      if (!id && pass.length < 4) { showToast('A senha deve ter ao menos 4 caracteres.', 'error'); return; }
+      if (!id && pass.length < 6) { showToast('A senha deve ter ao menos 6 caracteres.', 'error'); return; }
       if (appData.users.some(x => x.id !== id && x.username.toLowerCase() === username.toLowerCase())) {
         showToast('Esse nome de usuário já está em uso.', 'error');
         return;
@@ -2466,12 +2732,12 @@
           showToast('É necessário manter ao menos um administrador ativo.', 'error');
           return;
         }
-        Object.assign(u, { name, username, role, active, email, phone });
+        Object.assign(u, { name, username, role, active, email, phone, profiles });
         $('modal-user').classList.remove('active');
         if (u.id === currentUser.id) checkAuthView();
         commit('upsertUser', userPayload(u), 'Usuário atualizado.');
       } else {
-        const user = { id: uid('u'), name, username, role, active, email, phone };
+        const user = { id: uid('u'), name, username, role, active, email, phone, profiles };
         if (!REMOTE) await setPassword(user, pass);   // no banco o hash é gerado no servidor
         appData.users.push(user);
         $('modal-user').classList.remove('active');
@@ -2479,11 +2745,44 @@
       }
     }
 
+    /* ==========================================================================
+       AVISO DE PRIVACIDADE (LGPD)
+       ========================================================================== */
+    function openPrivacyModal(required) {
+      const modal = $('modal-privacy');
+      modal.dataset.locked = required ? '1' : '';
+      $('privacy-actions').hidden = !required;
+      $('privacy-close').hidden = !!required;
+      const at = currentUser && currentUser.privacyAcceptedAt;
+      $('privacy-accepted-info').hidden = !at;
+      if (at) $('privacy-accepted-info').textContent = `Você aceitou este aviso em ${new Date(at).toLocaleString('pt-BR')}.`;
+      openModal('modal-privacy', required ? $('privacy-accept') : $('privacy-close'));
+    }
+
+    async function acceptPrivacy() {
+      const btn = $('privacy-accept');
+      btn.disabled = true;
+      try {
+        const r = await api('acceptPrivacy');
+        applyRemoteData(r.data, r.me);
+        $('modal-privacy').dataset.locked = '';
+        closeModal($('modal-privacy'));
+        showToast('Obrigado! Aceite registrado.');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     function openResetPassModal(id) {
       const u = appData.users.find(x => x.id === id);
       if (!u) return;
       $('reset-user-id').value = u.id;
-      $('reset-user-name-txt').textContent = `Defina uma nova senha para ${u.name} (${u.username}).`;
+      $('reset-user-name-txt').textContent = u.id === currentUser.id
+        ? 'Defina a sua nova senha. Use ao menos 6 caracteres, de preferência misturando letras e números.'
+        : `Defina uma nova senha para ${u.name} (${u.username}).`;
+      $('modal-reset-title').textContent = u.id === currentUser.id ? 'Trocar minha senha' : 'Redefinir senha';
       $('new-pass-input').value = '';
       openModal('modal-reset-pass');
     }
@@ -2496,7 +2795,8 @@
     let auditLoading = false;
     const ACTION_LABELS = {
       criou: 'Cadastrou', editou: 'Editou', mudou_status: 'Mudou status', excluiu: 'Excluiu', login: 'Entrou',
-      logout: 'Saiu', login_falhou: 'Senha errada', senha: 'Senha', lembrete: 'Lembrete', importou: 'Importou backup'
+      logout: 'Saiu', login_falhou: 'Senha errada', senha: 'Senha', lembrete: 'Lembrete', importou: 'Importou backup',
+      privacidade: 'Privacidade'
     };
 
     async function loadAuditLog() {
@@ -2745,10 +3045,24 @@
         checkAuthView();
       });
 
+      document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.goto)));
+      $('gestor-export').addEventListener('click', () => $('btn-export').click());
+      $('btn-privacy').addEventListener('click', () => openPrivacyModal(false));
+      $('privacy-accept').addEventListener('click', acceptPrivacy);
+      $('privacy-decline').addEventListener('click', () => {
+        $('modal-privacy').dataset.locked = '';
+        closeModal($('modal-privacy'));
+        $('btn-logout').click();
+      });
+      $('btn-my-password').addEventListener('click', () => {
+        if (!REMOTE) { showToast('No modo de demonstração, troque a senha em Usuários.', 'info'); return; }
+        openResetPassModal(currentUser.id);
+      });
       $('btn-logout').addEventListener('click', () => {
         if (REMOTE && sessionToken) api('logout').catch(() => {});
         sessionToken = null;
         currentUser = null;
+        currentView = null;
         store.remove(SESSION_KEY);
         history.replaceState(null, '', location.pathname + location.search);
         checkAuthView();
@@ -2792,7 +3106,7 @@
       document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
       window.addEventListener('hashchange', () => {
         const v = location.hash.replace('#', '');
-        if (currentUser && v && v !== currentView && $(`view-${v}`)) switchView(v, false);
+        if (currentUser && v && v !== currentView) switchView(v, false);
       });
 
       // Botões de criação
@@ -2934,11 +3248,11 @@
         e.preventDefault();
         const u = appData.users.find(x => x.id === $('reset-user-id').value);
         const pass = $('new-pass-input').value;
-        if (pass.length < 4) { showToast('A senha deve ter ao menos 4 caracteres.', 'error'); return; }
+        if (pass.length < 6) { showToast('A senha deve ter ao menos 6 caracteres.', 'error'); return; }
         if (!u) return;
         $('modal-reset-pass').classList.remove('active');
         if (!REMOTE) await setPassword(u, pass);
-        commit('setPassword', { id: u.id, password: pass }, `Senha de ${u.name} redefinida.`);
+        commit('setPassword', { id: u.id, password: pass }, u.id === currentUser.id ? 'Sua senha foi alterada.' : `Senha de ${u.name} redefinida.`);
       });
 
       // Atalhos de teclado: Esc fecha, N cria programação, / busca
@@ -2951,7 +3265,7 @@
         if (!currentUser || document.querySelector('.modal-overlay.active')) return;
         const tag = (e.target.tagName || '').toLowerCase();
         if (['input', 'textarea', 'select'].includes(tag) || e.metaKey || e.ctrlKey || e.altKey) return;
-        if (e.key === 'n' || e.key === 'N') { e.preventDefault(); openEventModal(); }
+        if ((e.key === 'n' || e.key === 'N') && can('programacoes', 2)) { e.preventDefault(); openEventModal(); }
         if (e.key === '/') { e.preventDefault(); switchView('events'); $('filter-event-search').focus(); }
       });
 

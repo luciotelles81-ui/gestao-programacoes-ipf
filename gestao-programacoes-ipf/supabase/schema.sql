@@ -25,6 +25,10 @@ create table if not exists public.ipf_users (
   created_at    timestamptz not null default now()
 );
 create unique index if not exists ipf_users_username_key on public.ipf_users (lower(username));
+-- etapa 1 (dez/2026): funções na igreja e aceite do aviso de privacidade (LGPD)
+alter table public.ipf_users add column if not exists profiles text[] not null default '{}';
+alter table public.ipf_users add column if not exists privacy_accepted_at timestamptz;
+
 
 create table if not exists public.ipf_ministries (
   id          text primary key,
@@ -102,6 +106,16 @@ insert into public.ipf_settings (key, value)
 values ('carteiro_secret', encode(extensions.gen_random_bytes(24), 'hex'))
 on conflict (key) do nothing;
 
+-- na primeira aplicação, quem já usava o sistema (sem ser administrador) vira "Líder de ministério ou sociedade",
+-- para continuar com acesso às programações
+do $$
+begin
+  if not exists (select 1 from public.ipf_settings where key = 'migr_perfis_v1') then
+    update public.ipf_users set profiles = array['lider'] where role <> 'admin' and profiles = '{}';
+    insert into public.ipf_settings (key, value) values ('migr_perfis_v1', now()::text);
+  end if;
+end $$;
+
 -- ninguém de fora acessa as tabelas diretamente
 do $$
 declare t text;
@@ -127,9 +141,83 @@ language sql immutable set search_path = public as $$
   from (select btrim(coalesce(p ->> k, '')) as s) x
 $$;
 
-create or replace function public.ipf_hash(pass text) returns text
+-- formato antigo (SHA-256 com sal fixo): só para conferir senhas ainda não convertidas
+create or replace function public.ipf_hash_legacy(pass text) returns text
 language sql immutable set search_path = public, extensions as $$
   select 'sha256:' || encode(extensions.digest(convert_to('ipf::' || pass, 'UTF8'), 'sha256'), 'hex')
+$$;
+
+-- senhas novas: bcrypt (sal aleatório por senha, custo 10)
+create or replace function public.ipf_hash(pass text) returns text
+language sql volatile set search_path = public, extensions as $$
+  select extensions.crypt(pass, extensions.gen_salt('bf', 10))
+$$;
+
+-- confere a senha nos dois formatos
+create or replace function public.ipf_check_password(pass text, stored text) returns boolean
+language sql stable set search_path = public, extensions as $$
+  select case
+    when coalesce(stored, '') = '' or coalesce(pass, '') = '' then false
+    when stored like 'sha256:%' then stored = public.ipf_hash_legacy(pass)
+    when stored like '$2%' then stored = extensions.crypt(pass, stored)
+    else false end
+$$;
+
+create or replace function public.ipf_min_password(pass text) returns void
+language plpgsql set search_path = public as $$
+begin
+  if length(coalesce(pass, '')) < 6 then perform ipf_fail('A senha deve ter ao menos 6 caracteres.'); end if;
+end $$;
+
+-- funções na igreja que um login pode ter (além de administrador = gestor/dono do sistema)
+create or replace function public.ipf_profile_names() returns jsonb
+language sql immutable as $$
+  select '{"conselho":"Conselho (pastores e presbíteros)","secretario":"Secretário do Conselho",
+           "tesoureiro":"Tesoureiro","professor":"Professor da EBD","lider":"Líder de ministério ou sociedade"}'::jsonb
+$$;
+
+-- nível de acesso de cada login em cada módulo: 0 = sem acesso, 1 = consulta, 2 = edita
+--   Programações: líderes e Conselho editam
+--   Membros: só o Secretário do Conselho edita; o Conselho consulta
+--   Financeiro: o Tesoureiro edita; o Conselho consulta
+--   EBD: professores editam; o Conselho consulta
+--   Atas e documentos: o Secretário do Conselho edita; o Conselho consulta
+--   Patrimônio: o Conselho consulta
+--   Painel do Gestor: só administradores, que editam tudo
+create or replace function public.ipf_access(me public.ipf_users) returns jsonb
+language sql stable set search_path = public as $$
+  with f as (
+    select me.role = 'admin' as adm,
+           coalesce(me.profiles, '{}') && array['conselho','secretario'] as cons,
+           'secretario' = any(coalesce(me.profiles, '{}')) as sec,
+           'tesoureiro' = any(coalesce(me.profiles, '{}')) as tes,
+           'professor' = any(coalesce(me.profiles, '{}')) as prof,
+           'lider' = any(coalesce(me.profiles, '{}')) as lid)
+  select jsonb_build_object(
+    'programacoes', case when adm or cons or lid then 2 else 0 end,
+    'membros',      case when adm or sec then 2 when cons then 1 else 0 end,
+    'financeiro',   case when adm or tes then 2 when cons then 1 else 0 end,
+    'ebd',          case when adm or prof then 2 when cons then 1 else 0 end,
+    'documentos',   case when adm or sec then 2 when cons then 1 else 0 end,
+    'patrimonio',   case when adm then 2 when cons then 1 else 0 end,
+    'gestor',       case when adm then 2 else 0 end)
+  from f
+$$;
+
+create or replace function public.ipf_require(me public.ipf_users, modulo text, nivel int) returns void
+language plpgsql set search_path = public as $$
+begin
+  if coalesce((ipf_access(me) ->> modulo)::int, 0) < nivel then
+    perform ipf_fail(case when nivel >= 2 then 'O seu perfil não permite alterar este módulo.'
+                          else 'O seu perfil não tem acesso a este módulo.' end, 'FORBIDDEN');
+  end if;
+end $$;
+
+create or replace function public.ipf_clean_profiles(v jsonb) returns text[]
+language sql immutable set search_path = public as $$
+  select coalesce(array_agg(distinct x order by x), '{}')
+    from jsonb_array_elements_text(case when jsonb_typeof(v) = 'array' then v else '[]'::jsonb end) x
+   where ipf_profile_names() ? x
 $$;
 
 create or replace function public.ipf_is_email(v text) returns boolean
@@ -182,8 +270,10 @@ $$;
 create or replace function public.ipf_user_json(u public.ipf_users, with_contacts boolean) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object('id', u.id, 'name', u.name, 'username', u.username,
-           'role', case when u.role = 'admin' then 'admin' else 'user' end, 'active', u.active)
-         || case when with_contacts then jsonb_build_object('email', u.email, 'phone', u.phone) else '{}'::jsonb end
+           'role', case when u.role = 'admin' then 'admin' else 'user' end, 'active', u.active,
+           'profiles', to_jsonb(coalesce(u.profiles, '{}')))
+         || case when with_contacts then jsonb_build_object('email', u.email, 'phone', u.phone,
+                   'privacyAcceptedAt', ipf_iso(u.privacy_accepted_at), 'access', ipf_access(u)) else '{}'::jsonb end
 $$;
 
 create or replace function public.ipf_event_json(e public.ipf_events) returns jsonb
@@ -207,9 +297,10 @@ create or replace function public.ipf_get_all(me public.ipf_users) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object(
     'users', coalesce((select jsonb_agg(ipf_user_json(u, me.role = 'admin' or u.id = me.id) order by u.created_at, u.id) from ipf_users u), '[]'::jsonb),
-    'ministries', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'leader', m.leader, 'color', m.color,
-                     'description', m.description) order by m.created_at, m.id) from ipf_ministries m), '[]'::jsonb),
-    'events', coalesce((select jsonb_agg(ipf_event_json(e) order by e.date, e.time, e.id) from ipf_events e), '[]'::jsonb),
+    'ministries', case when (ipf_access(me) ->> 'programacoes')::int = 0 then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'leader', m.leader, 'color', m.color,
+                     'description', m.description) order by m.created_at, m.id) from ipf_ministries m), '[]'::jsonb) end,
+    'events', case when (ipf_access(me) ->> 'programacoes')::int = 0 then '[]'::jsonb
+                   else coalesce((select jsonb_agg(ipf_event_json(e) order by e.date, e.time, e.id) from ipf_events e), '[]'::jsonb) end,
     'alerts', case when me.role = 'admin' then
         coalesce((select jsonb_agg(ipf_log_json(l) order by l.at desc)
                   from (select * from ipf_log where alert order by at desc limit 200) l), '[]'::jsonb)
@@ -225,7 +316,8 @@ declare
   labels constant jsonb := '{"name":"Nome","username":"Usuário","role":"Perfil","active":"Situação","email":"E-mail",
     "phone":"WhatsApp","leader":"Responsável","color":"Cor","title":"Título","ministryId":"Ministério","status":"Status",
     "date":"Data","time":"Horário","location":"Local","responsible":"Responsável","description":"Descrição",
-    "responsibleEmail":"E-mail do responsável","responsiblePhone":"WhatsApp do responsável","createdBy":"Dono"}';
+    "responsibleEmail":"E-mail do responsável","responsiblePhone":"WhatsApp do responsável","createdBy":"Dono",
+    "profiles":"Funções"}';
   k text; a text; b text; fa text; fb text; lbl text;
   out text[] := '{}';
 begin
@@ -244,6 +336,12 @@ begin
     if k = 'role' then
       fa := case when a = 'admin' then 'Administrador' else 'Usuário' end;
       fb := case when b = 'admin' then 'Administrador' else 'Usuário' end;
+    end if;
+    if k = 'profiles' then
+      select coalesce(string_agg(coalesce(ipf_profile_names() ->> x, x), ', '), '') into fa
+        from jsonb_array_elements_text(coalesce(before -> k, '[]'::jsonb)) x;
+      select coalesce(string_agg(coalesce(ipf_profile_names() ->> x, x), ', '), '') into fb
+        from jsonb_array_elements_text(coalesce(after -> k, '[]'::jsonb)) x;
     end if;
     if k = 'description' and (length(a) > 60 or length(b) > 60) then
       out := out || (lbl || ' alterada');
@@ -320,7 +418,7 @@ begin
   end if;
 
   select * into u from ipf_users where lower(username) = uname;
-  if not found or not u.active or u.password_hash <> ipf_hash(pass) then
+  if not found or not u.active or not ipf_check_password(pass, u.password_hash) then
     insert into ipf_login_fails (username, fails, last_at) values (uname, 1, now())
     on conflict (username) do update
       set fails = case when ipf_login_fails.last_at < now() - interval '5 minutes' then 1 else ipf_login_fails.fails + 1 end,
@@ -331,6 +429,10 @@ begin
   end if;
 
   delete from ipf_login_fails where username = uname;
+  -- converte a senha antiga (SHA-256) para bcrypt no primeiro login certo
+  if u.password_hash like 'sha256:%' then
+    update ipf_users set password_hash = ipf_hash(pass) where id = u.id returning * into u;
+  end if;
   delete from ipf_sessions where expires_at < now();
   insert into ipf_sessions (user_id, expires_at) values (u.id, now() + interval '7 days') returning token into tok;
   perform ipf_log_add(u, 'login', 'sessão', '', '', '', '');
@@ -505,6 +607,7 @@ declare
   v_active boolean := coalesce(p -> 'active', 'true'::jsonb) <> 'false'::jsonb;
   v_email text := ipf_str(p, 'email', 120);
   v_phone text := ipf_str(p, 'phone', 30);
+  v_profiles text[] := ipf_clean_profiles(p -> 'profiles');
   v_id text := ipf_valid_id(p ->> 'id', 'u');
   ex ipf_users; nw ipf_users; changes text;
 begin
@@ -525,14 +628,17 @@ begin
        and not exists (select 1 from ipf_users where role = 'admin' and active and id <> v_id) then
       perform ipf_fail('É necessário manter ao menos um administrador ativo.');
     end if;
-    update ipf_users set name = v_name, username = v_username, role = v_role, active = v_active, email = v_email, phone = v_phone
+    -- quem ainda usa a tela antiga não manda 'profiles': mantém as funções que já existem
+    if not (p ? 'profiles') then v_profiles := ex.profiles; end if;
+    update ipf_users set name = v_name, username = v_username, role = v_role, active = v_active, email = v_email, phone = v_phone,
+           profiles = v_profiles
      where id = v_id returning * into nw;
-    changes := ipf_diff(ipf_user_json(ex, true), ipf_user_json(nw, true), array['name','username','role','active','email','phone']);
+    changes := ipf_diff(ipf_user_json(ex, true), ipf_user_json(nw, true), array['name','username','role','active','email','phone','profiles']);
     if changes <> '' then perform ipf_log_add(me, 'editou', 'usuário', v_id, v_name || ' (' || v_username || ')', '', changes); end if;
   else
-    if length(coalesce(p ->> 'password', '')) < 4 then perform ipf_fail('A senha deve ter ao menos 4 caracteres.'); end if;
-    insert into ipf_users (id, name, username, role, active, password_hash, email, phone)
-    values (v_id, v_name, v_username, v_role, v_active, ipf_hash(p ->> 'password'), v_email, v_phone);
+    perform ipf_min_password(p ->> 'password');
+    insert into ipf_users (id, name, username, role, active, password_hash, email, phone, profiles)
+    values (v_id, v_name, v_username, v_role, v_active, ipf_hash(p ->> 'password'), v_email, v_phone, v_profiles);
     perform ipf_log_add(me, 'criou', 'usuário', v_id, v_name || ' (' || v_username || ')', '',
                         case when v_role = 'admin' then 'Administrador' else 'Usuário' end);
   end if;
@@ -557,7 +663,7 @@ create or replace function public.ipf_set_password(v_id text, pass text, me publ
 language plpgsql set search_path = public as $$
 declare u ipf_users;
 begin
-  if length(coalesce(pass, '')) < 4 then perform ipf_fail('A senha deve ter ao menos 4 caracteres.'); end if;
+  perform ipf_min_password(pass);
   update ipf_users set password_hash = ipf_hash(pass) where id = v_id returning * into u;
   if not found then perform ipf_fail('Usuário não encontrado.'); end if;
   perform ipf_log_add(me, 'senha', 'usuário', v_id, u.name || ' (' || u.username || ')', '',
@@ -579,12 +685,14 @@ begin
   select ipf_valid_id(u ->> 'id', 'u') as id, ipf_str(u, 'name', 80) as name, ipf_str(u, 'username', 40) as username,
          case when u ->> 'role' = 'admin' then 'admin' else 'user' end as role,
          not (coalesce(u ->> 'active', '') in ('false', 'FALSE')) as active,
-         case when coalesce(u ->> 'passwordHash', '') like 'sha256:%' then u ->> 'passwordHash'
+         case when coalesce(u ->> 'passwordHash', '') like 'sha256:%' or coalesce(u ->> 'passwordHash', '') like '$2%' then u ->> 'passwordHash'
               when coalesce(u ->> 'password', '') <> '' then ipf_hash(u ->> 'password')
               else coalesce(old.password_hash, '') end as password_hash,
          coalesce(old.created_at, now()) as created_at,
          left(coalesce(nullif(ipf_str(u, 'email'), ''), old.email, ''), 120) as email,
-         left(coalesce(nullif(ipf_str(u, 'phone'), ''), old.phone, ''), 30) as phone
+         left(coalesce(nullif(ipf_str(u, 'phone'), ''), old.phone, ''), 30) as phone,
+         case when u ? 'profiles' then ipf_clean_profiles(u -> 'profiles') else coalesce(old.profiles, '{}') end as profiles,
+         old.privacy_accepted_at
     from jsonb_array_elements(p -> 'users') u
     left join ipf_users old on old.id = u ->> 'id'
    where ipf_str(u, 'name') <> '' and ipf_str(u, 'username') <> '';
@@ -594,8 +702,8 @@ begin
   end if;
 
   delete from ipf_users;
-  insert into ipf_users (id, name, username, role, active, password_hash, created_at, email, phone)
-  select distinct on (lower(username)) id, name, username, role, active, password_hash, created_at, email, phone
+  insert into ipf_users (id, name, username, role, active, password_hash, created_at, email, phone, profiles, privacy_accepted_at)
+  select distinct on (lower(username)) id, name, username, role, active, password_hash, created_at, email, phone, profiles, privacy_accepted_at
     from ipf_tmp_users order by lower(username)
   on conflict (id) do nothing;
   get diagnostics n_u = row_count;
@@ -655,6 +763,14 @@ begin
     if v_action = 'getAll' then
       return jsonb_build_object('ok', true, 'data', ipf_get_all(me), 'me', ipf_user_json(me, true));
     end if;
+    if v_action = 'acceptPrivacy' then
+      if me.privacy_accepted_at is null then
+        update ipf_users set privacy_accepted_at = now() where id = me.id returning * into me;
+        perform ipf_log_add(me, 'privacidade', 'usuário', me.id, me.name || ' (' || me.username || ')', '',
+                            'Aceitou o aviso de privacidade (LGPD)');
+      end if;
+      return jsonb_build_object('ok', true, 'data', ipf_get_all(me), 'me', ipf_user_json(me, true));
+    end if;
     if v_action = 'getLog' then
       perform ipf_require_admin(me);
       return jsonb_build_object('ok', true, 'log', ipf_get_log(1000), 'notify', ipf_notify_status());
@@ -662,10 +778,10 @@ begin
 
     perform pg_advisory_xact_lock(hashtext('ipf_api'));
     case v_action
-      when 'upsertEvent' then perform ipf_upsert_event(p, me);
-      when 'deleteEvent' then perform ipf_delete_event(ipf_str(p, 'id'), me);
-      when 'upsertMinistry' then perform ipf_upsert_ministry(p, me);
-      when 'deleteMinistry' then perform ipf_delete_ministry(ipf_str(p, 'id'), me);
+      when 'upsertEvent' then perform ipf_require(me, 'programacoes', 2); perform ipf_upsert_event(p, me);
+      when 'deleteEvent' then perform ipf_require(me, 'programacoes', 2); perform ipf_delete_event(ipf_str(p, 'id'), me);
+      when 'upsertMinistry' then perform ipf_require(me, 'programacoes', 2); perform ipf_upsert_ministry(p, me);
+      when 'deleteMinistry' then perform ipf_require(me, 'programacoes', 2); perform ipf_delete_ministry(ipf_str(p, 'id'), me);
       when 'upsertUser' then perform ipf_require_admin(me); perform ipf_upsert_user(p, me);
       when 'deleteUser' then perform ipf_require_admin(me); perform ipf_delete_user(ipf_str(p, 'id'), me);
       when 'setPassword' then
