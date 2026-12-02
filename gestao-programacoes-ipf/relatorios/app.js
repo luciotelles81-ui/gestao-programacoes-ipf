@@ -424,8 +424,9 @@
             ${nav('indicadores', 'Indicadores', '↗')}
             ${nav('relatorios', 'Relatórios', '▤', u.role === 'analista' || isAdmin() ? c.analisar : c.devolvidos)}
             ${nav('verificar', 'Verificar assinatura', '✓')}
+            ${nav('consulta', 'Consulta: Manual e Regulamento', '§')}
             <div class="nav-label">Reunião do concílio</div>
-            ${u.igrejaId ? nav('atas', 'Exame de atas', '✎') + nav('reunioes', 'Reuniões e convocações', '◷') : `${nav('reuniao', 'Reunião Ordinária (RO)', '⚖', window.IPB_REUNIAO ? window.IPB_REUNIAO.pendentes() : 0)}${nav('atas', 'Exame de atas', '✎', u.role === 'analista' || isAdmin() ? c.atas : 0)}${nav('numeracao', 'Numeração de documentos', '#')}${nav('reunioes', 'Reuniões e convocações', '◷')}
+            ${u.igrejaId ? nav('atas', 'Exame de atas', '✎') + nav('reunioes', 'Reuniões e convocações', '◷') : `${nav('reuniao', 'Reunião Ordinária (RO)', '⚖', window.IPB_REUNIAO ? window.IPB_REUNIAO.pendentes() : 0)}${nav('atas', 'Exame de atas', '✎', u.role === 'analista' || isAdmin() ? c.atas : 0)}${nav('numeracao', 'Folha de Protocolo', '#')}${nav('reunioes', 'Reuniões e convocações', '◷')}
             ${nav('acervo', 'Acervo de documentos', '▣')}${nav('tesouraria', 'Tesouraria do ' + ORG.tipoMin, '$')}${nav('historico', 'Gráficos do ' + ORG.tipoMin, '◑')}`}
             ${isAdmin() ? `<div class="nav-label">Administração</div>
               ${nav('admin/igrejas', 'Igrejas', '⌂')}${nav('admin/usuarios', 'Usuários e acessos', '☺')}
@@ -1502,6 +1503,20 @@
 
   /* ======================= exame de atas ======================= */
   const SIT = { conforme: 'Conforme', nao_conforme: 'Não conforme', nao_verificavel: 'Não verificável', nao_se_aplica: 'Não se aplica' };
+  // fundamento de cada crítica: documento, artigo, parágrafo, inciso e a página onde o analisador encontra o motivo
+  // (Manual Presbiteriano 2025 e PDF do Regulamento de Atas). A página vem do índice (base-legal.js), não da IA.
+  const BL = () => window.IPB_BASE_LEGAL;
+  function fundamentosRegra(g, ii) {
+    if (!BL()) return [];
+    const f = ii && ii.fundamento && ii.fundamento.artigo && BL().doc(ii.fundamento.documento) ? [Object.assign({}, ii.fundamento, { pagina: Number(String(ii.fundamento.paginaManual || '').replace(/\D/g, '')) || null })] : [];
+    return f.length ? f : BL().partes(g.artigo);
+  }
+  function citacaoRegra(g, ii) { const fs = fundamentosRegra(g, ii); return fs.length ? fs.map(f => BL().citar(f)).join('; ') : g.artigo; }
+  function fundHtml(g, ii) {
+    const fs = fundamentosRegra(g, ii);
+    if (!fs.length) return `<div class="small muted fund"><b>Fundamento:</b> ${esc(g.artigo)}</div>`;
+    return `<div class="small fund">${fs.map(f => `<b>Fundamento:</b> ${esc(BL().referencia(f))}${BL().ondeEncontrar(f).map(o => ` · <a href="${esc(o.url)}" target="_blank" rel="noopener" title="Abrir na página do documento">${esc(o.rotulo)}</a>`).join('')}`).join('<br>')}${g.artigo && /DOC\./.test(g.artigo) ? ` <span class="muted">(${esc(g.artigo.split(';').filter(x => /DOC\./.test(x)).join(';').trim())})</span>` : ''}</div>`;
+  }
   function regrasPara(ata) {
     const conselho = /conselho/i.test(ata.tipoReuniao || 'Conselho');
     return (window.IPB_REGRAS_ATAS || []).filter(g => g.aplica === 'todas' || g.aplica === 'livro' || (g.aplica === 'conselho' && conselho) || g.aplica === (ata.formato || 'digital'));
@@ -1515,7 +1530,8 @@
       </tbody></table></div></div>
       <div class="card"><h3>Como funciona</h3><ol class="small" style="margin:8px 0 0;padding-left:18px">
         <li>A igreja (ou a comissão) envia o PDF do livro de atas (digitalizado ou gerado no computador) ou fotos das páginas.</li>
-        <li>A IA lê o PDF ou as imagens e confere ${(window.IPB_REGRAS_ATAS || []).length} regras do Manual Presbiteriano, marcando cada uma como conforme, não conforme ou não verificável, com a evidência encontrada.</li>
+        <li>A IA lê o PDF ou as imagens e confere ${(window.IPB_REGRAS_ATAS || []).length} regras do Manual Presbiteriano, marcando cada uma como conforme, não conforme ou não verificável, com a evidência encontrada e a página da ata.</li>
+        <li>Cada crítica traz o fundamento: documento, artigo, parágrafo, inciso e a página do Manual Presbiteriano (ed. 2025) e do Regulamento de Atas onde o analisador encontra o motivo. Clique na página para abrir o documento ali. Os dois documentos ficam em <a href="#/consulta">Consulta: Manual e Regulamento</a>.</li>
         <li>O relator revisa a conferência, ajusta o que for preciso e escreve o parecer final, que é o texto oficial do exame.</li></ol></div>`);
     $$('[data-go]').forEach(tr => tr.onclick = () => ir(tr.getAttribute('data-go')));
     if ($('#bNovaAta')) $('#bNovaAta').onclick = () => modalAta(null);
@@ -1619,7 +1635,7 @@
           <div class="card"><div class="card-head"><h2>Conferência com o Manual Presbiteriano</h2><span class="small"><span class="sit sit-conforme">${cont.conforme} conformes</span> <span class="sit sit-nao_conforme">${cont.nao_conforme} não conformes</span> <span class="sit sit-nao_verificavel">${cont.nao_verificavel} não verificáveis</span></span></div>
             ${grupos.map(gr => `<h3 class="section-title">${esc(gr)}</h3>${regras.filter(g => g.grupo === gr).map(g => {
               const s = sitDe(g.id), ii = iaIt[g.id], obs = (E.conf[g.id] && E.conf[g.id].obs) || '';
-              return `<div class="regra"><div class="regra-txt"><div>${esc(g.texto)}</div><div class="small muted">${esc(g.artigo)}</div>${ii && (ii.evidencia || ii.observacao) ? `<div class="small ia-ev">IA${ii.pagina ? ' (pág. ' + esc(ii.pagina) + ')' : ''}: ${esc(ii.evidencia || '')}${ii.observacao ? ' · ' + esc(ii.observacao) : ''}</div>` : ''}${pode ? `<input type="text" class="small" data-obs="${g.id}" placeholder="Observação do relator" value="${esc(obs)}">` : obs ? `<div class="small"><b>Relator:</b> ${esc(obs)}</div>` : ''}</div>
+              return `<div class="regra"><div class="regra-txt"><div>${esc(g.texto)}</div>${fundHtml(g, ii)}${ii && (ii.evidencia || ii.observacao) ? `<div class="small ia-ev">IA${ii.pagina ? ' · na ata: ' + esc(ii.pagina) : ''}: ${esc(ii.evidencia || '')}${ii.observacao ? ' · ' + esc(ii.observacao) : ''}</div>` : ''}${pode ? `<input type="text" class="small" data-obs="${g.id}" placeholder="Observação do relator" value="${esc(obs)}">` : obs ? `<div class="small"><b>Relator:</b> ${esc(obs)}</div>` : ''}</div>
                 <div>${pode ? `<select data-sit="${g.id}" class="sit-sel sit-${esc(s)}" aria-label="Situação"><option value="">–</option>${Object.entries(SIT).map(([k, l]) => `<option value="${k}" ${s === k ? 'selected' : ''}>${l}</option>`).join('')}</select>` : `<span class="sit sit-${esc(s)}">${esc(SIT[s] || '–')}</span>`}${ii && E.conf[g.id] && E.conf[g.id].situacao && E.conf[g.id].situacao !== ii.situacao ? '<div class="small muted">ajustado pelo relator</div>' : ''}</div></div>`;
             }).join('')}`).join('')}
             ${pode ? '<div class="actions" style="margin-top:12px"><button class="btn" id="bConf">Salvar conferência</button></div>' : ''}
@@ -1649,7 +1665,7 @@
     if ($('#bIAata')) $('#bIAata').onclick = async () => {
       const b = $('#bIAata'); b.disabled = true; b.textContent = 'Lendo as atas… (pode levar 1 a 3 minutos)';
       try {
-        const res = await ia({ tipo: 'ata', ataId: id, regras: regras.map(g => ({ id: g.id, artigo: g.artigo, texto: g.texto })), meta: { igreja: igNome(a.igrejaId), tipoReuniao: a.tipoReuniao, formato: a.formato, livro: a.livro, numeros: a.numeros } });
+        const res = await ia({ tipo: 'ata', ataId: id, regras: regras.map(g => ({ id: g.id, artigo: g.artigo, citacao: citacaoRegra(g), texto: g.texto })), regulamentoId: window.IPB_CONSULTA ? window.IPB_CONSULTA.docId('regulamento') : '', meta: { igreja: igNome(a.igrejaId), tipoReuniao: a.tipoReuniao, formato: a.formato, livro: a.livro, numeros: a.numeros } });
         if (await fim({ op: 'ia', resultado: res.resultado, modelo: res.modelo || '' }, 'Análise da IA pronta. Confira cada item.')) { E.conf = {}; S.ataEdit.conf = JSON.parse(JSON.stringify(S.ataEdit.a.conferencia || {})); telaAta(id); }
       } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Analisar com IA'; }
     };
@@ -1660,9 +1676,10 @@
       const obs = g => { const o = (E.conf[g.id] && E.conf[g.id].obs) || (iaIt[g.id] && (iaIt[g.id].observacao || iaIt[g.id].evidencia)) || ''; return o ? ' ' + o : ''; };
       let x = `Exame ${a.numeros ? 'da(s) ' + a.numeros : 'das atas'}${a.livro ? ' do livro nº ' + a.livro : ''} (${a.tipoReuniao}) da ${igNome(a.igrejaId)}, à luz do Regulamento para Confecção de Atas dos Concílios da IPB e da CI/IPB.\n\n`;
       x += a.ia && a.ia.resultado.resumo ? a.ia.resultado.resumo + '\n\n' : '';
-      x += nc.length ? 'Pontos não conformes:\n' + nc.map(g => `- ${g.texto} (${g.artigo}).${obs(g)}`).join('\n') + '\n\n' : 'Não foram encontrados pontos em desacordo com o Regulamento nas páginas examinadas.\n\n';
+      const onde = g => iaIt[g.id] && iaIt[g.id].pagina ? ' Na ata: ' + iaIt[g.id].pagina + '.' : '';
+      x += nc.length ? 'Pontos não conformes:\n' + nc.map(g => `- ${g.texto} Fundamento: ${citacaoRegra(g, iaIt[g.id])}.${onde(g)}${obs(g)}`).join('\n') + '\n\n' : 'Não foram encontrados pontos em desacordo com o Regulamento nas páginas examinadas.\n\n';
       x += nv.length ? 'Itens que não puderam ser verificados pelas imagens:\n' + nv.map(g => `- ${g.texto}`).join('\n') + '\n\n' : '';
-      x += 'Recomendação: ' + (nc.length ? 'que o Conselho observe os pontos acima nas próximas atas e, onde couber, lavre o competente auto de correção (art. 15).' : 'aprovar as atas examinadas.');
+      x += 'Recomendação: ' + (nc.length ? 'que o Conselho observe os pontos acima nas próximas atas e, onde couber, lavre o competente auto de correção (Regulamento de Atas, art. 15 — ' + BL().citar({ documento: 'Regulamento de Atas', artigo: '15' }).split(' — ')[1] + ').' : 'aprovar as atas examinadas.');
       t.value = x; t.focus();
       $('#atConc').value = nc.length ? (nc.length > 3 ? 'Não conforme' : 'Conforme com observações') : 'Conforme';
     };
@@ -1894,6 +1911,7 @@
       case 'ata': return telaAta(a[0]);
       case 'verificar': return telaVerificar(a[0]);
       case 'admin': return telaAdmin(a[0]);
+      case 'consulta': if (window.IPB_CONSULTA) return window.IPB_CONSULTA.render(a); return telaPainel();
       case 'acervo': if (window.IPB_ACERVO) return window.IPB_ACERVO.render(a); return telaPainel();
       case 'tesouraria': if (window.IPB_TESOURARIA) return window.IPB_TESOURARIA.render(a); return telaPainel();
       case 'reuniao': case 'reunioes': case 'ata-geral': case 'comissoes': case 'comissao': case 'documentos': case 'delegados': case 'historico': case 'parecer': case 'mesa': case 'pareceres': case 'plenario': case 'numeracao':
