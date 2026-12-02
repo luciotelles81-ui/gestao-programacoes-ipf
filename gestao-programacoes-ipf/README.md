@@ -14,7 +14,20 @@ Aplicação web de arquivo único (`index.html`) para organizar as programaçõe
 - **Programações**: lista com busca (ignora acentos), filtros por status e por "somente futuras", ordenação por data, título ou status, fluxo de status (Pendente → Em andamento → Concluída), duplicação e exclusão.
 - **Ministérios**: cadastro com cor, responsável e barra de progresso das programações concluídas.
 - **Usuários** (apenas administradores): perfis, e-mail e WhatsApp, ativação e desativação, e redefinição de senha.
-- **Funções na igreja**: cada login pode ter uma ou mais funções (Pastor, Secretário do Conselho, Presbítero, Líder de ministério ou sociedade, Tesoureiro, Comissão de Exame de Contas, Professor da EBD). Elas vão definir o acesso nos próximos módulos (membros, tesouraria, EBD).
+- **Funções e níveis de acesso**: cada login pode ter uma ou mais funções, e o menu mostra só os módulos que ela permite (as regras ficam no banco, em `ipf_access`):
+
+  | Módulo | Edita | Consulta |
+  | --- | --- | --- |
+  | Programações (dashboard, programações, ministérios) | Líderes de ministério ou sociedade, Conselho | |
+  | Membros | Secretário do Conselho | Conselho |
+  | Financeiro | Tesoureiro | Conselho |
+  | EBD | Professores | Conselho |
+  | Atas e documentos | Secretário do Conselho | Conselho |
+  | Patrimônio | | Conselho |
+  | Painel do Gestor, Usuários, Registro de ações | | |
+
+  O gestor (administrador) edita tudo. O Secretário do Conselho também conta como Conselho. Membros, EBD, Financeiro, Atas e Patrimônio aparecem como "em breve" até serem construídos. Na primeira aplicação do banco, quem já usava o sistema sem ser administrador vira "Líder de ministério ou sociedade", para não perder o acesso às programações.
+- **Painel do Gestor** (administradores): logins ativos, aceites da LGPD, alertas, quem acessa cada módulo, pendências (login sem função, sem e-mail, sem aceite) e atalhos para usuários, registro e backup.
 - **Aviso de privacidade (LGPD)**: no primeiro acesso, cada login lê e aceita o aviso; o aceite fica registrado com data. O aviso pode ser relido pelo menu.
 - **Trocar minha senha**: qualquer login troca a própria senha pelo menu. Senhas novas têm ao menos 6 caracteres.
 - **Permissões**: cada participante só altera, muda o status ou exclui as programações que ele mesmo cadastrou. As dos outros abrem só para consulta (é possível duplicá-las). Administradores alteram todas e podem trocar o dono de uma programação. Ministérios podem ser cadastrados por todos, mas só administradores os editam ou excluem.

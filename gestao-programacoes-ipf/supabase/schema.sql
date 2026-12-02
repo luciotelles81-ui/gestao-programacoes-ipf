@@ -29,6 +29,7 @@ create unique index if not exists ipf_users_username_key on public.ipf_users (lo
 alter table public.ipf_users add column if not exists profiles text[] not null default '{}';
 alter table public.ipf_users add column if not exists privacy_accepted_at timestamptz;
 
+
 create table if not exists public.ipf_ministries (
   id          text primary key,
   name        text not null,
@@ -105,6 +106,16 @@ insert into public.ipf_settings (key, value)
 values ('carteiro_secret', encode(extensions.gen_random_bytes(24), 'hex'))
 on conflict (key) do nothing;
 
+-- na primeira aplicação, quem já usava o sistema (sem ser administrador) vira "Líder de ministério ou sociedade",
+-- para continuar com acesso às programações
+do $$
+begin
+  if not exists (select 1 from public.ipf_settings where key = 'migr_perfis_v1') then
+    update public.ipf_users set profiles = array['lider'] where role <> 'admin' and profiles = '{}';
+    insert into public.ipf_settings (key, value) values ('migr_perfis_v1', now()::text);
+  end if;
+end $$;
+
 -- ninguém de fora acessa as tabelas diretamente
 do $$
 declare t text;
@@ -158,12 +169,49 @@ begin
   if length(coalesce(pass, '')) < 6 then perform ipf_fail('A senha deve ter ao menos 6 caracteres.'); end if;
 end $$;
 
--- funções na igreja que um login pode ter (além de administrador ou usuário)
+-- funções na igreja que um login pode ter (além de administrador = gestor/dono do sistema)
 create or replace function public.ipf_profile_names() returns jsonb
 language sql immutable as $$
-  select '{"pastor":"Pastor","secretario":"Secretário do Conselho","presbitero":"Presbítero","lider":"Líder de ministério ou sociedade",
-           "tesoureiro":"Tesoureiro","exame_contas":"Comissão de Exame de Contas","professor":"Professor da EBD"}'::jsonb
+  select '{"conselho":"Conselho (pastores e presbíteros)","secretario":"Secretário do Conselho",
+           "tesoureiro":"Tesoureiro","professor":"Professor da EBD","lider":"Líder de ministério ou sociedade"}'::jsonb
 $$;
+
+-- nível de acesso de cada login em cada módulo: 0 = sem acesso, 1 = consulta, 2 = edita
+--   Programações: líderes e Conselho editam
+--   Membros: só o Secretário do Conselho edita; o Conselho consulta
+--   Financeiro: o Tesoureiro edita; o Conselho consulta
+--   EBD: professores editam; o Conselho consulta
+--   Atas e documentos: o Secretário do Conselho edita; o Conselho consulta
+--   Patrimônio: o Conselho consulta
+--   Painel do Gestor: só administradores, que editam tudo
+create or replace function public.ipf_access(me public.ipf_users) returns jsonb
+language sql stable set search_path = public as $$
+  with f as (
+    select me.role = 'admin' as adm,
+           coalesce(me.profiles, '{}') && array['conselho','secretario'] as cons,
+           'secretario' = any(coalesce(me.profiles, '{}')) as sec,
+           'tesoureiro' = any(coalesce(me.profiles, '{}')) as tes,
+           'professor' = any(coalesce(me.profiles, '{}')) as prof,
+           'lider' = any(coalesce(me.profiles, '{}')) as lid)
+  select jsonb_build_object(
+    'programacoes', case when adm or cons or lid then 2 else 0 end,
+    'membros',      case when adm or sec then 2 when cons then 1 else 0 end,
+    'financeiro',   case when adm or tes then 2 when cons then 1 else 0 end,
+    'ebd',          case when adm or prof then 2 when cons then 1 else 0 end,
+    'documentos',   case when adm or sec then 2 when cons then 1 else 0 end,
+    'patrimonio',   case when adm then 2 when cons then 1 else 0 end,
+    'gestor',       case when adm then 2 else 0 end)
+  from f
+$$;
+
+create or replace function public.ipf_require(me public.ipf_users, modulo text, nivel int) returns void
+language plpgsql set search_path = public as $$
+begin
+  if coalesce((ipf_access(me) ->> modulo)::int, 0) < nivel then
+    perform ipf_fail(case when nivel >= 2 then 'O seu perfil não permite alterar este módulo.'
+                          else 'O seu perfil não tem acesso a este módulo.' end, 'FORBIDDEN');
+  end if;
+end $$;
 
 create or replace function public.ipf_clean_profiles(v jsonb) returns text[]
 language sql immutable set search_path = public as $$
@@ -225,7 +273,7 @@ language sql stable set search_path = public as $$
            'role', case when u.role = 'admin' then 'admin' else 'user' end, 'active', u.active,
            'profiles', to_jsonb(coalesce(u.profiles, '{}')))
          || case when with_contacts then jsonb_build_object('email', u.email, 'phone', u.phone,
-                   'privacyAcceptedAt', ipf_iso(u.privacy_accepted_at)) else '{}'::jsonb end
+                   'privacyAcceptedAt', ipf_iso(u.privacy_accepted_at), 'access', ipf_access(u)) else '{}'::jsonb end
 $$;
 
 create or replace function public.ipf_event_json(e public.ipf_events) returns jsonb
@@ -249,9 +297,10 @@ create or replace function public.ipf_get_all(me public.ipf_users) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object(
     'users', coalesce((select jsonb_agg(ipf_user_json(u, me.role = 'admin' or u.id = me.id) order by u.created_at, u.id) from ipf_users u), '[]'::jsonb),
-    'ministries', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'leader', m.leader, 'color', m.color,
-                     'description', m.description) order by m.created_at, m.id) from ipf_ministries m), '[]'::jsonb),
-    'events', coalesce((select jsonb_agg(ipf_event_json(e) order by e.date, e.time, e.id) from ipf_events e), '[]'::jsonb),
+    'ministries', case when (ipf_access(me) ->> 'programacoes')::int = 0 then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'leader', m.leader, 'color', m.color,
+                     'description', m.description) order by m.created_at, m.id) from ipf_ministries m), '[]'::jsonb) end,
+    'events', case when (ipf_access(me) ->> 'programacoes')::int = 0 then '[]'::jsonb
+                   else coalesce((select jsonb_agg(ipf_event_json(e) order by e.date, e.time, e.id) from ipf_events e), '[]'::jsonb) end,
     'alerts', case when me.role = 'admin' then
         coalesce((select jsonb_agg(ipf_log_json(l) order by l.at desc)
                   from (select * from ipf_log where alert order by at desc limit 200) l), '[]'::jsonb)
@@ -729,10 +778,10 @@ begin
 
     perform pg_advisory_xact_lock(hashtext('ipf_api'));
     case v_action
-      when 'upsertEvent' then perform ipf_upsert_event(p, me);
-      when 'deleteEvent' then perform ipf_delete_event(ipf_str(p, 'id'), me);
-      when 'upsertMinistry' then perform ipf_upsert_ministry(p, me);
-      when 'deleteMinistry' then perform ipf_delete_ministry(ipf_str(p, 'id'), me);
+      when 'upsertEvent' then perform ipf_require(me, 'programacoes', 2); perform ipf_upsert_event(p, me);
+      when 'deleteEvent' then perform ipf_require(me, 'programacoes', 2); perform ipf_delete_event(ipf_str(p, 'id'), me);
+      when 'upsertMinistry' then perform ipf_require(me, 'programacoes', 2); perform ipf_upsert_ministry(p, me);
+      when 'deleteMinistry' then perform ipf_require(me, 'programacoes', 2); perform ipf_delete_ministry(ipf_str(p, 'id'), me);
       when 'upsertUser' then perform ipf_require_admin(me); perform ipf_upsert_user(p, me);
       when 'deleteUser' then perform ipf_require_admin(me); perform ipf_delete_user(ipf_str(p, 'id'), me);
       when 'setPassword' then
