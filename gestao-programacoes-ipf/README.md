@@ -14,6 +14,9 @@ Aplicação web de arquivo único (`index.html`) para organizar as programaçõe
 - **Programações**: lista com busca (ignora acentos), filtros por status e por "somente futuras", ordenação por data, título ou status, fluxo de status (Pendente → Em andamento → Concluída), duplicação e exclusão.
 - **Ministérios**: cadastro com cor, responsável e barra de progresso das programações concluídas.
 - **Usuários** (apenas administradores): perfis, e-mail e WhatsApp, ativação e desativação, e redefinição de senha.
+- **Funções na igreja**: cada login pode ter uma ou mais funções (Pastor, Secretário do Conselho, Presbítero, Líder de ministério ou sociedade, Tesoureiro, Comissão de Exame de Contas, Professor da EBD). Elas vão definir o acesso nos próximos módulos (membros, tesouraria, EBD).
+- **Aviso de privacidade (LGPD)**: no primeiro acesso, cada login lê e aceita o aviso; o aceite fica registrado com data. O aviso pode ser relido pelo menu.
+- **Trocar minha senha**: qualquer login troca a própria senha pelo menu. Senhas novas têm ao menos 6 caracteres.
 - **Permissões**: cada participante só altera, muda o status ou exclui as programações que ele mesmo cadastrou. As dos outros abrem só para consulta (é possível duplicá-las). Administradores alteram todas e podem trocar o dono de uma programação. Ministérios podem ser cadastrados por todos, mas só administradores os editam ou excluem.
 - **Registro de ações** (apenas administradores): tudo o que cada login fez (entradas, senhas erradas, cadastros, edições com o "antes → depois", mudanças de status, exclusões e lembretes enviados), com filtros por login, tipo de ação e "somente alertas".
 - **Alertas**: quando alguém altera ou exclui a programação de outro login, a linha fica em vermelho no registro, o menu mostra um contador e os demais administradores com e-mail cadastrado recebem um e-mail.
@@ -27,7 +30,7 @@ Os dados ficam no Supabase (Postgres), compartilhados por todos os usuários. O 
 
 - Tabelas com prefixo `ipf_` (`ipf_users`, `ipf_ministries`, `ipf_events`, `ipf_log`, além de sessões, tentativas de login, fila de e-mails e configurações). Elas não interferem em outras tabelas do mesmo projeto.
 - Todas as tabelas têm RLS ligado e nenhuma política: ninguém lê nem grava nelas direto pela chave pública. O site só chama a função `ipf_api`, que aplica as mesmas regras de antes (login, sessão de 7 dias, bloqueio após 5 erros, dono de cada programação, só administradores gerenciam usuários).
-- As senhas continuam guardadas só como hash SHA-256 com o mesmo sal (`ipf::`), então as senhas da planilha antiga continuam valendo.
+- As senhas ficam guardadas com bcrypt (sal aleatório por senha). As senhas antigas, em SHA-256 com sal fixo (`ipf::`), continuam valendo e são convertidas para bcrypt automaticamente no primeiro login certo de cada pessoa.
 - O `config.js` tem a URL do projeto e a chave **pública** (`sb_publishable_...`). Nunca coloque a chave secreta no site.
 
 Os dados da planilha antiga (usuários com as mesmas senhas, ministérios, programações e registro) foram copiados para o Supabase em 30/11/2026. As programações antigas sem dono registrado ficaram com o login que as cadastrou (coluna `updatedBy` da planilha).
