@@ -19,6 +19,18 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+// PDF do Regulamento de Atas anexado pela Mesa no acervo do sistema (não fica no código, que é público).
+// Lido com a sessão do usuário: quem não está logado não recebe o arquivo.
+async function regulamentoPdf(id: unknown, token: unknown): Promise<string | null> {
+  if (!id || typeof id !== "string") return null;
+  try {
+    const x = await ipbApi({ action: "reuniao", op: "arquivo", id, token });
+    const m = /^data:application\/pdf[^,]*;base64,(.+)$/.exec(String(x?.dados || ""));
+    return m && m[1].length < 20e6 ? m[1] : null;
+  } catch { return null; }
+}
+const NOTA_REGULAMENTO = "O documento \"Regulamento para Confecção de Atas\" anexado é a fonte para fundamentar cada crítica: use o artigo, o parágrafo e o inciso exatos que estão nele, e o número de página impresso no rodapé da página.";
+
 async function ipbApi(req: Record<string, unknown>) {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ipb_api`, {
     method: "POST",
@@ -43,14 +55,16 @@ Estrutura do texto (texto corrido com títulos numerados simples, sem markdown c
 Tom: respeitoso, objetivo e pastoral, como um parecer de concílio. Até umas 600 palavras.`;
 
 const SISTEMA_ATA = `Você ajuda o relator de uma comissão de exame de livros de atas de um Presbitério da Igreja Presbiteriana do Brasil (IPB).
-Você recebe as atas em PDF (digitalizado ou gerado no computador) e/ou imagens de páginas, e uma lista de regras do Regulamento para Confecção de Atas dos Concílios da IPB e da Constituição da IPB.
+Você recebe as atas em PDF (digitalizado ou gerado no computador) e/ou imagens de páginas, a lista de regras a conferir (cada uma já com o artigo, o parágrafo, o inciso e a página) e, quando a Mesa o anexou ao sistema, o PDF do Regulamento para Confecção de Atas dos Concílios da IPB.
 Para CADA regra da lista, decida, olhando somente os PDFs e as imagens:
 - "conforme": a página mostra que a regra foi cumprida (cite onde);
 - "nao_conforme": a página mostra descumprimento (descreva o que viu);
 - "nao_verificavel": o material não permite concluir (por exemplo, regras sobre o livro inteiro, capa, encadernação, ou trecho ilegível);
 - "nao_se_aplica": a regra não se aplica a esta ata (por exemplo, eleição que não houve).
-Seja criterioso: não marque "conforme" sem evidência visível. Em "evidencia", cite trechos curtos ou descreva o que se vê, com a página (no PDF, informe o arquivo e a página do PDF; quando o livro tiver numeração própria, cite também a folha e o número da ata). Um PDF pode trazer várias atas: confira as regras em todas e aponte em qual ata está cada problema. Em "observacao", sugira a correção quando houver problema.
-Escreva em português do Brasil. O "resumo" é uma proposta inicial de parecer, em 1 a 3 parágrafos, para o relator ajustar. Em "transcricao_resumida", resuma o que foi lido em cada página (número da ata, data, presentes, assuntos, encerramento), indicando trechos ilegíveis.`;
+Seja criterioso: não marque "conforme" sem evidência visível.
+Em "pagina", informe onde está o problema NA ATA: arquivo e página do PDF e, quando o livro tiver numeração própria, a folha e o número da ata. Em "evidencia", cite trechos curtos ou descreva o que se vê. Um PDF pode trazer várias atas: confira todas.
+Em "fundamento", dê a referência EXATA do motivo da crítica: documento ("Regulamento de Atas" ou "CI/IPB"), artigo, parágrafo (ex.: "§ 2º" ou "parágrafo único"), inciso (algarismo romano) e alínea, quando houver, e "paginaManual" com a página do Manual Presbiteriano 2025 em que esse parágrafo ou inciso está, se tiver certeza (o sistema confere a página pelo próprio índice; deixe vazio na dúvida). A regra da lista já traz uma referência: use-a, mas, se o descumprimento estiver num parágrafo ou inciso mais específico, informe o mais específico. Use só dispositivos que existem no Regulamento ou na CI/IPB; nunca invente artigo, parágrafo ou página. Deixe vazio o que não se aplicar.
+Escreva em português do Brasil. O "resumo" é uma proposta inicial de parecer, em 1 a 3 parágrafos, para o relator ajustar; ao citar uma falha no resumo, cite também o artigo, o parágrafo, o inciso e a página. Em "transcricao_resumida", resuma o que foi lido em cada página (número da ata, data, presentes, assuntos, encerramento), indicando trechos ilegíveis.`;
 
 const SCHEMA_ATA = {
   type: "object",
@@ -67,8 +81,14 @@ const SCHEMA_ATA = {
           pagina: { type: "string" },
           evidencia: { type: "string" },
           observacao: { type: "string" },
+          fundamento: {
+            type: "object",
+            properties: { documento: { type: "string" }, artigo: { type: "string" }, paragrafo: { type: "string" }, inciso: { type: "string" }, alinea: { type: "string" }, paginaManual: { type: "string" } },
+            required: ["documento", "artigo", "paragrafo", "inciso", "alinea", "paginaManual"],
+            additionalProperties: false,
+          },
         },
-        required: ["regraId", "situacao", "pagina", "evidencia", "observacao"],
+        required: ["regraId", "situacao", "pagina", "evidencia", "observacao", "fundamento"],
         additionalProperties: false,
       },
     },
@@ -153,6 +173,8 @@ Deno.serve(async (request) => {
       const paginas: string[] = item.paginas || [];
       if (!paginas.length) return json({ erro: "A ata não tem PDF nem imagens." }, 400);
       const content: unknown[] = [];
+      const reg = await regulamentoPdf(body.regulamentoId, body.token);
+      if (reg) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: reg }, title: "Regulamento para Confecção de Atas dos Concílios da IPB" });
       paginas.forEach((p, i) => {
         const pdf = /^data:application\/pdf(?:;name=([^;]*))?;base64,(.+)$/.exec(p);
         if (pdf) {
@@ -171,7 +193,8 @@ Deno.serve(async (request) => {
         type: "text",
         text: "Dados informados no envio: " + JSON.stringify(body.meta ?? {}) +
           "\n\nRegras a conferir (responda um item para cada regraId):\n" +
-          (body.regras ?? []).map((g: { id: string; artigo: string; texto: string }) => `- ${g.id} [${g.artigo}]: ${g.texto}`).join("\n"),
+          (body.regras ?? []).map((g: { id: string; artigo: string; texto: string; citacao?: string }) => `- ${g.id} [${g.citacao || g.artigo}]: ${g.texto}`).join("\n") +
+          (reg ? "\n\n" + NOTA_REGULAMENTO : ""),
       });
       const stream = client.beta.messages.stream({
         model: MODEL,
@@ -190,6 +213,8 @@ Deno.serve(async (request) => {
     }
     if (body.tipo === "parecer") {
       const content: unknown[] = [];
+      const reg = body.comissao?.modelo === "atas" ? await regulamentoPdf(body.regulamentoId, body.token) : null;
+      if (reg) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: reg }, title: "Regulamento para Confecção de Atas dos Concílios da IPB" });
       if (typeof body.pdf === "string" && body.pdf.length > 100) {
         content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: body.pdf }, title: String(body.pdfNome || "Documento em análise") });
       }
@@ -200,7 +225,8 @@ Deno.serve(async (request) => {
           "\nParecer em redação: " + JSON.stringify(body.parecer ?? {}) +
           (body.pdf ? "" : "\n(O PDF do documento não foi enviado: use só os dados acima e diga o que não pôde ser verificado.)") +
           "\n\nRegras a conferir:\n" + (body.regras ?? []).map((g: { id: string; artigo: string; texto: string }) => `- ${g.id} [${g.artigo}]: ${g.texto}`).join("\n") +
-          "\n\nÍndice do Manual Presbiteriano (artigo→página):\n" + String(body.indice || ""),
+          "\n\nÍndice do Manual Presbiteriano (artigo→página):\n" + String(body.indice || "") +
+          (reg ? "\n\n" + NOTA_REGULAMENTO : ""),
       });
       const stream = client.beta.messages.stream({
         model: MODEL,

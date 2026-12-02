@@ -735,22 +735,22 @@
       documentos: docs.map(x => ({ numero: x.numero, titulo: x.titulo, origem: x.origem, tipo: x.tipoDoc, resumo: x.resumo })),
       regras: fontes.map(g => ({ id: g.id, artigo: g.artigo, texto: g.texto })),
       indice: B().indiceTexto(['CI/IPB', 'CD/IPB', 'PL/IPB', 'Regulamento de Atas', 'Modelo de Estatuto de Presbitério', 'Modelo de RI de Presbitério', 'Modelo de Estatuto de Igreja']),
+      regulamentoId: modelo === 'atas' && window.IPB_CONSULTA ? window.IPB_CONSULTA.docId('regulamento') : '',
       pdf, pdfNome });
     const r = res.resultado || {};
-    (r.itens || []).forEach(it => { it.fundamentos = (it.fundamentos || []).map(f => Object.assign({}, f, { documento: B().doc(f.documento) || f.documento, pagina: B().pagina(f.documento, f.artigo) })); });
+    (r.itens || []).forEach(it => { it.fundamentos = (it.fundamentos || []).map(f => Object.assign({}, f, { documento: B().doc(f.documento) || f.documento, pagina: B().paginaFina(f.documento, f.artigo, f.paragrafo, f.inciso) })); });
     r.semPdf = !pdf;
     return r;
   }
   function htmlPrevia(r) {
     const esc = A().esc;
-    const cit = it => (it.fundamentos || []).map(f => B().citar(f)).join('; ');
     const ordem = ['nao_conforme', 'determinacao', 'recomendacao', 'observacao', 'conferir', 'conforme'];
     const todos = r.itens || [];
     const its = todos.slice().sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo));
     return `<div style="margin-top:10px">${r.semPdf && !r.local ? '<p class="small" style="margin:0 0 6px"><b>Atenção:</b> o documento não tem PDF anexado (ou passa de 20 MB); a IA usou só os dados cadastrados.</p>' : ''}
       ${r.resumo ? `<p class="txt" style="margin:0 0 8px">${esc(r.resumo)}</p>` : ''}
       <ol class="small" style="margin:0;padding-left:20px">${its.map(it => `<li style="margin-bottom:6px"><label class="chk" style="display:inline"><input type="checkbox" class="iaSel" data-i="${todos.indexOf(it)}" ${it.tipo === 'conforme' || it.tipo === 'conferir' ? '' : 'checked'}> <span class="tag ${it.tipo === 'nao_conforme' ? '' : 'gray'}">${esc(TIPOS_ITEM[it.tipo] || it.tipo)}</span></label> ${esc(it.texto)}
-        ${it.evidencia ? `<div class="ia-ev">${esc(it.evidencia)}</div>` : ''}${cit(it) ? `<div class="muted">Base: ${esc(cit(it))}</div>` : ''}</li>`).join('')}</ol>
+        ${it.evidencia ? `<div class="ia-ev">${esc(it.evidencia)}</div>` : ''}${(it.fundamentos || []).length ? `<div class="muted">Fundamento: ${(it.fundamentos || []).map(f => esc(B().referencia(f)) + B().ondeEncontrar(f).map(o => ` · <a href="${esc(o.url)}" target="_blank" rel="noopener" title="Abrir na página">${esc(o.rotulo)}</a>`).join('')).join('; ')}</div>` : ''}</li>`).join('')}</ol>
       ${its.length ? `<div class="row-wrap" style="margin-top:8px"><button type="button" class="btn sm" id="bIAUsar">Levar os itens marcados para o parecer</button><span class="small muted">Entram nos campos de observações, recomendações e determinações, com a fonte entre parênteses.</span></div>` : ''}</div>`;
   }
   function ligarPrevia(el, coletar, c, reu, modelo) {
@@ -1058,7 +1058,7 @@
     const rid = F.reuniao === 'todas' ? '' : (r ? r.id : '');
     const q = F.busca.toLowerCase();
     const lista = documentos(rid).filter(d => (!F.comissao || d.comissaoId === F.comissao) && (!q || [d.numero, d.titulo, d.origem, d.resumo, d.tipoDoc].join(' ').toLowerCase().includes(q)));
-    let html = head('Documentos', `${subReuniao(r)}`, seletorReuniao() + (r ? '<a class="btn" href="#/numeracao">Numeração (2º Secretário)</a>' : '') + (podeSecretaria() && r ? '<button class="btn primary" id="bNovoDoc">+ Documento</button>' : '')) + etapas('documentos', r);
+    let html = head('Documentos', `${subReuniao(r)}`, seletorReuniao() + (r ? '<a class="btn" href="#/numeracao">Folha de Protocolo</a>' : '') + (podeSecretaria() && r ? '<button class="btn primary" id="bNovoDoc">+ Documento</button>' : '')) + etapas('documentos', r);
     html += `<div class="filters card" style="padding:12px 14px"><div class="row-wrap">
       <div class="field"><label for="fRe">Reunião</label><select id="fRe"><option value="">Selecionada no topo</option><option value="todas" ${F.reuniao === 'todas' ? 'selected' : ''}>Todas as reuniões</option></select></div>
       <div class="field"><label for="fCo">Comissão</label><select id="fCo"><option value="">Todas</option>${comissoes().map(c => `<option value="${esc(c.id)}" ${F.comissao === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></div>
@@ -1107,7 +1107,7 @@
     const anoAtual = new Date().getFullYear();
     const m = modal(novo ? 'Novo documento' : 'Documento ' + esc(d.numero || ''), `<div class="grid g3">
       <div class="field span2"><label for="dTit">Título</label><input type="text" id="dTit" value="${esc(d.titulo || '')}" placeholder="ex.: Relatório Atas - IP Marinas"></div>
-      <div class="field"><label for="dNum">Doc nº</label><input type="text" id="dNum" value="${esc(d.numero || '')}"></div>
+      <div class="field"><label for="dNum">Doc nº ${!novo && d.numero && !isAdmin() ? '<span class="help">dado pelo protocolo</span>' : !novo && d.numero ? '<span class="help">só altere para corrigir erro</span>' : ''}</label><input type="text" id="dNum" value="${esc(d.numero || '')}" ${!novo && d.numero && !isAdmin() ? 'readonly' : ''}></div>
       <div class="field"><label for="dReu">Reunião</label><select id="dReu"><option value="">(nenhuma: seção do acervo)</option>${reunioes().map(r => `<option value="${esc(r.id)}" ${d.reuniaoId === r.id ? 'selected' : ''}>${esc(r.codigo || r.nome)}</option>`).join('')}</select></div>
       <div class="field" id="wPas"><label for="dPas">Pasta da reunião</label><select id="dPas">${PASTAS_DOC.map(([k, n]) => `<option value="${k}" ${pastaAuto(d) === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="field" id="wSec"><label for="dSec">Seção do acervo</label><select id="dSec">${SECOES_DOC.slice(1).map(([k, n]) => `<option value="${k}" ${d.secao === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -1491,44 +1491,63 @@
     while (i < ns.length) { let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++; out.push(i === j ? String(ns[i]) : ns[i] + ' a ' + ns[j]); i = j + 1; }
     return out.join(', ');
   }
+  // Folha de Protocolo: o mesmo formato da planilha da Secretaria Executiva (DOC, ORIGEM, ASSUNTO, DESTINO).
+  // Regra simples: o sistema dá o número na ordem de chegada; ninguém digita o número; número não se repete nem se reaproveita.
+  function linhasProtocolo(r, N) {
+    const out = [];
+    N.ns.forEach(n => N.usos.get(n).forEach(o => {
+      if (o.tipo === 'doc') out.push({ n, o, origem: o.d.origem || '', assunto: o.d.titulo || '', destino: destinoDoc(o.d), data: o.d.dataProtocolo || o.d.data || '' });
+      else if (o.tipo === 'rel') out.push({ n, o, origem: ((S().d.igrejas || []).find(i => i.id === o.r.igrejaId) || {}).nome || '', assunto: o.r.titulo || 'Relatório da igreja', destino: 'Exame de relatórios', data: '' });
+      else out.push({ n, o, origem: (comissao(o.p.comissaoId) || {}).nome || '', assunto: o.p.assunto || '', destino: o.p.destino || '', data: o.p.data || '' });
+    }));
+    return out;
+  }
+  const nomeDoc = (n, assunto) => nomeArquivo(`Doc.${n} - ${String(assunto || '').slice(0, 80)}`);
   function telaNumeracao() {
     const { esc, $, $$ } = A();
     const r = reuniao();
-    if (!r) return semReuniao('reuniao', 'Numeração dos documentos');
+    if (!r) return semReuniao('reuniao', 'Folha de Protocolo');
     const N = numeracao(r);
     const pode = podeSecretaria();
     const sec = (r.mesa || []).find(m => /segundo secret|2º secret/i.test(m.cargo || ''));
-    const pad = n => String(n).padStart(3, '0');
-    const descr = o => o.tipo === 'doc' ? `${esc(o.d.titulo)}${o.d.origem ? ` <span class="small muted">· ${esc(o.d.origem)}</span>` : ''}`
-      : o.tipo === 'rel' ? `${esc(o.r.titulo || 'Relatório')} <span class="small muted">· ${esc((S().d.igrejas || []).find(i => i.id === o.r.igrejaId)?.nome || '')} · relatório da igreja</span>`
-      : `${esc(o.p.assunto || '')} <span class="small muted">· número usado só no parecer</span>`;
-    const comDe = o => o.tipo === 'doc' && destinoDoc(o.d) ? esc(destinoDoc(o.d)) : (o.tipo === 'doc' && pode ? '<span class="small" style="color:var(--warn)">a definir</span>' : o.tipo === 'rel' ? '<span class="small muted">Exame de relatórios</span>' : '');
+    const aa = String(r.ano || '').slice(-2);
+    const linhas = linhasProtocolo(r, N);
     const numerados = N.docs.filter(d => d.numero);
-    const semDestino = numerados.filter(d => !destinoDoc(d));
     const semDespacho = numerados.filter(d => !d.despachadoEm);
     const despCel = o => o.tipo !== 'doc' ? '' : o.d.despachadoEm ? `<span class="tag" title="Despachado em ${esc(dataBr(o.d.despachadoEm))}">✓ ${esc(dataBr(o.d.despachadoEm).slice(0, 5))}</span>` : isAdmin() ? `<button class="btn sm" data-desp="${esc(o.d.id)}">Despachar</button>` : '<span class="small muted">pendente</span>';
-    let corpo = `<div class="kpis">
-      <div class="kpi"><div class="l">Próximo número</div><div class="v">${pad(N.proximo)}</div><div class="d muted">Doc nº ${pad(N.proximo)}/${esc(String(r.ano || ''))}</div></div>
-      <div class="kpi"><div class="l">Números usados</div><div class="v">${N.ns.length}</div><div class="d muted">${N.docs.filter(d => d.numero).length} documentos · ${N.rels.length} relatórios das igrejas</div></div>
-      <div class="kpi"><div class="l">Aguardando despacho</div><div class="v">${semDespacho.length}</div><div class="d muted">${semDestino.length} sem destino · ${N.semNumero.length} sem número</div></div>
-      <div class="kpi"><div class="l">Lacunas e repetidos</div><div class="v">${N.lacunas.length + N.repetidos.length}</div><div class="d muted">${N.lacunas.length} lacuna(s) · ${N.repetidos.length} repetido(s)</div></div>
-    </div>`;
-    if (N.repetidos.length) corpo += `<div class="alert warn" style="margin-bottom:12px"><b>Números repetidos:</b> ${N.repetidos.map(pad).join(', ')}. Cada documento precisa de um número próprio.</div>`;
-    if (N.lacunas.length) corpo += `<div class="alert" style="margin-bottom:12px"><b>Números ainda não usados:</b> ${esc(faixas(N.lacunas))}. Podem ser documentos que ainda não chegaram ou números pulados.</div>`;
+    let corpo = `<div class="card protocolo-regras"><div class="section-title" style="margin-top:0">Como numerar</div>
+      <ol class="small" style="margin:0;padding-left:18px;line-height:1.6">
+        <li>Chegou um documento? Clique em <b>Protocolar documento</b>. O sistema dá o próximo número, na ordem de chegada: agora é o <b>nº ${N.proximo}</b>.</li>
+        <li>Preencha só <b>Origem</b>, <b>Assunto</b> e <b>Destino</b>, como na folha de protocolo, e anexe o PDF se tiver.</li>
+        <li>O número não se digita e não se reaproveita: cada número é de um documento só. Salve o arquivo com o nome que o sistema mostra, por exemplo <b>Doc.${N.proximo} - Assunto.pdf</b>.</li>
+      </ol></div>`;
+    if (N.repetidos.length) corpo += `<div class="alert err" style="margin-bottom:12px"><b>Número repetido:</b> ${N.repetidos.join(', ')}. Abra os documentos marcados em vermelho e corrija: cada documento tem um número próprio.</div>`;
     if (N.semNumero.length) corpo += `<div class="card"><div class="row-wrap" style="justify-content:space-between"><div class="section-title" style="margin:0">Documentos sem número <span class="muted small">(${N.semNumero.length})</span></div>
-        ${pode ? `<button class="btn primary sm" id="bNumTodos">Numerar todos a partir do ${pad(N.proximo)}</button>` : ''}</div>
-      <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Documento</th><th>Origem</th><th>Comissão</th>${pode ? '<th></th>' : ''}</tr></thead><tbody>${N.semNumero.map(d => `<tr><td>${esc(d.titulo)}</td><td class="small">${esc(d.origem || '')}</td><td class="small">${esc((comissao(d.comissaoId) || {}).nome || '')}</td>${pode ? `<td><button class="btn sm" data-num="${esc(d.id)}">Dar número</button></td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
-    corpo += `<div class="card"><div class="section-title" style="margin-top:0">Registro de numeração</div>
-      <p class="small muted" style="margin-top:0">Cada documento recebido ganha o carimbo da Secretaria Executiva: <b>Doc nº</b> (NN/${esc(String(r.ano || '').slice(-2))}), <b>Destino</b> (a comissão que examina, Arquivo, Plenário…), <b>Data</b> do protocolo e a <b>rubrica do Presidente</b> (despacho). Os relatórios das igrejas entram com o número Doc.NN/${esc(String(r.ano || ''))}.${pode ? ' Clique num documento para mudar o número, o destino ou a data.' : ''}</p>
-      ${N.ns.length ? `<div class="tbl-wrap"><table><thead><tr><th>Doc nº</th><th>Documento</th><th>Destino</th><th>Protocolo</th><th>Despacho</th><th>PDF</th></tr></thead><tbody>
-      ${N.ns.map(n => N.usos.get(n).map(o => `<tr class="${o.tipo === 'doc' && pode ? 'click' : ''} ${N.repetidos.includes(n) ? 'repetido' : ''}" ${o.tipo === 'doc' ? `data-ed="${esc(o.d.id)}"` : o.tipo === 'rel' ? `data-rl="${esc(o.r.id)}"` : `data-vp="${esc(o.p.id)}"`}><td class="num"><b>${pad(n)}</b>${o.tipo === 'doc' ? `<div class="small muted">${esc(numProtocolo(o.d, r))}</div>` : ''}</td><td>${descr(o)}</td><td class="small">${comDe(o)}</td>
-        <td class="small">${o.tipo === 'doc' && (o.d.dataProtocolo || o.d.data) ? esc(dataBr(o.d.dataProtocolo || o.d.data)) : ''}</td><td>${despCel(o)}</td>
-        <td>${o.tipo === 'doc' && o.d.arquivo ? `<button class="btn sm" data-pdf="${esc(o.d.id)}">Abrir</button>` : o.tipo === 'rel' && (o.r.anexos || []).length ? '<span class="small muted">no relatório</span>' : '<span class="small muted">–</span>'}</td></tr>`).join('')).join('')}
-      </tbody></table></div>` : '<p class="muted" style="margin:0">Nenhum número usado nesta reunião.</p>'}</div>`;
-    if (isAdmin()) corpo += `<div class="card"><div class="section-title" style="margin-top:0">Quem numera</div><p class="small muted" style="margin-top:0">${sec && sec.nome ? `2º Secretário desta reunião: <b>${esc(nomeMesa(sec))}</b>. ` : ''}A Mesa (administrador) sempre numera. Marque os usuários dos secretários para que eles também numerem e editem os documentos e a ata.</p>
+        ${pode ? `<button class="btn primary sm" id="bNumTodos">Numerar todos a partir do ${N.proximo}</button>` : ''}</div>
+      <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Assunto</th><th>Origem</th><th>Destino</th>${pode ? '<th></th>' : ''}</tr></thead><tbody>${N.semNumero.map(d => `<tr><td>${esc(d.titulo)}</td><td class="small">${esc(d.origem || '')}</td><td class="small">${esc(destinoDoc(d))}</td>${pode ? `<td><button class="btn sm" data-num="${esc(d.id)}">Dar o próximo número</button></td>` : ''}</tr>`).join('')}</tbody></table></div></div>`;
+    corpo += `<div class="card"><div class="row-wrap" style="justify-content:space-between;align-items:flex-end">
+        <div><div class="section-title" style="margin:0">Folha de Protocolo da ${esc(r.codigo || r.nome || 'reunião')}</div><div class="small muted">${linhas.length} documento(s) · próximo: nº ${N.proximo}/${esc(aa)}${N.lacunas.length ? ` · números sem documento: ${esc(faixas(N.lacunas))}` : ''}</div></div>
+        <div class="field" style="margin:0;min-width:200px"><label for="pBusca" class="sr-only">Procurar</label><input type="search" id="pBusca" placeholder="Procurar nº, origem, assunto…"></div></div>
+      ${linhas.length ? `<div class="tbl-wrap" style="margin-top:10px"><table id="tProt"><thead><tr><th class="num">Doc</th><th>Origem</th><th>Assunto</th><th>Destino</th><th>Data</th><th>Despacho</th><th>PDF</th></tr></thead><tbody>
+      ${linhas.map(l => `<tr class="${l.o.tipo !== 'doc' || pode ? 'click' : ''} ${N.repetidos.includes(l.n) ? 'repetido' : ''}" data-busca="${esc([l.n, l.origem, l.assunto, l.destino].join(' ').toLowerCase())}" ${l.o.tipo === 'doc' ? `data-ed="${esc(l.o.d.id)}"` : l.o.tipo === 'rel' ? `data-rl="${esc(l.o.r.id)}"` : `data-vp="${esc(l.o.p.id)}"`}>
+        <td class="num"><b>${l.n}</b></td><td class="small">${esc(l.origem)}</td><td>${esc(l.assunto)}${l.o.tipo === 'rel' ? ' <span class="small muted">· relatório da igreja</span>' : l.o.tipo === 'par' ? ' <span class="small muted">· parecer</span>' : ''}</td>
+        <td class="small">${l.destino ? esc(l.destino) : (l.o.tipo === 'doc' ? '<span style="color:var(--warn)">a definir</span>' : '')}</td><td class="small">${l.data ? esc(dataBr(l.data).slice(0, 5)) : ''}</td><td>${despCel(l.o)}</td>
+        <td>${l.o.tipo === 'doc' && l.o.d.arquivo ? `<button class="btn sm" data-pdf="${esc(l.o.d.id)}" title="${esc(nomeDoc(l.n, l.assunto))}">Abrir</button>` : '<span class="small muted">–</span>'}</td></tr>`).join('')}
+      </tbody></table></div>` : `<p class="muted" style="margin:10px 0 0">Nenhum documento protocolado nesta reunião.${pode ? ' Clique em <b>Protocolar documento</b> ou importe a planilha que a Secretaria já usa.' : ''}</p>`}</div>`;
+    if (isAdmin()) corpo += `<div class="card"><div class="section-title" style="margin-top:0">Quem numera</div><p class="small muted" style="margin-top:0">${sec && sec.nome ? `2º Secretário desta reunião: <b>${esc(nomeMesa(sec))}</b>. ` : ''}A Mesa (administrador) sempre numera. Marque os usuários dos secretários para que eles também protocolem documentos.</p>
       <p class="small" style="margin:0 0 8px">${(cfg().secretarios || []).map(id => (S().d.usuarios || []).find(u => u.id === id)).filter(Boolean).map(u => esc(u.nome)).join(', ') || '<span class="muted">Nenhum secretário marcado.</span>'}</p><button class="btn sm" id="bSecs">Escolher secretários</button></div>`;
-    telaRO('documentos', 'Numeração dos documentos', subReuniao(r) + ' · controle do 2º Secretário', '<a class="btn" href="#/documentos">← Documentos</a>' + seletorReuniao() + (numerados.length ? '<button class="btn" id="bCarimbos">Imprimir carimbos</button>' : '') + (pode ? `<button class="btn primary" id="bNovoNum">+ Protocolar documento nº ${pad(N.proximo)}</button>` : ''), corpo, r, 'numeracao');
+    const acoes = '<a class="btn" href="#/documentos">← Documentos</a>' + seletorReuniao()
+      + (linhas.length ? '<button class="btn" id="bFolha">Imprimir folha</button><button class="btn" id="bXls">Baixar planilha (Excel)</button>' : '')
+      + (pode ? '<button class="btn" id="bImp">Importar planilha</button>' : '')
+      + (numerados.length ? '<button class="btn" id="bCarimbos">Imprimir carimbos</button>' : '')
+      + (pode ? `<button class="btn primary" id="bNovoNum">+ Protocolar documento nº ${N.proximo}</button>` : '');
+    telaRO('documentos', 'Folha de Protocolo', subReuniao(r) + ' · numeração dos documentos (2º Secretário)', acoes, corpo, r, 'numeracao');
     if ($('#bCarimbos')) $('#bCarimbos').onclick = () => imprimirCarimbos((semDespacho.length ? semDespacho : numerados).slice().sort((a, b) => numero(a.numero) - numero(b.numero)), r);
+    if ($('#bFolha')) $('#bFolha').onclick = () => previa('Folha de Protocolo · ' + (r.codigo || ''), folhaSimples('Folha de Protocolo da ' + (r.codigo || r.nome || 'reunião'),
+      `<table><thead><tr><th>Doc</th><th>Origem</th><th>Assunto</th><th>Destino</th></tr></thead><tbody>${linhas.map(l => `<tr><td class="num">${l.n}</td><td>${esc(l.origem)}</td><td>${esc(l.assunto)}</td><td>${esc(l.destino)}</td></tr>`).join('')}</tbody></table>`, r));
+    if ($('#bXls')) $('#bXls').onclick = () => baixarPlanilhaProtocolo(r, linhas);
+    if ($('#bImp')) $('#bImp').onclick = () => importarPlanilhaProtocolo(r);
+    if ($('#pBusca')) $('#pBusca').oninput = e => { const q = e.target.value.trim().toLowerCase(); $$('#tProt tbody tr').forEach(tr => { tr.hidden = q && !tr.getAttribute('data-busca').includes(q); }); };
     $$('[data-desp]').forEach(b => b.onclick = async e => {
       e.stopPropagation();
       const d = itens('documento').find(x => x.id === b.getAttribute('data-desp'));
@@ -1542,14 +1561,169 @@
     if ($('#bSecs')) $('#bSecs').onclick = escolherSecretarios;
     if (!pode) return;
     $$('tr[data-ed]').forEach(tr => tr.onclick = () => editarDocumento(itens('documento').find(d => d.id === tr.getAttribute('data-ed'))));
-    $('#bNovoNum').onclick = () => editarDocumento({ reuniaoId: r.id, numero: String(N.proximo), titulo: '', comissaoId: '', tipoDoc: '', origem: '', resumo: '', pasta: 'relatorio', dataProtocolo: hoje() });
+    $('#bNovoNum').onclick = () => protocolar(r);
     const numerar = async lista => {
       let n = numeracao(reuniao(r.id)).proximo, ok = 0;
       for (const d of lista) { if (await A().acao(() => A().api({ action: 'reuniao', op: 'salvar', tipo: 'documento', item: Object.assign({}, d, { numero: String(n), dataProtocolo: d.dataProtocolo || hoje() }) }))) { ok++; n++; } }
       await A().recarregar(); A().toast(ok + ' documento(s) numerado(s).'); telaNumeracao();
     };
     $$('[data-num]').forEach(b => b.onclick = () => numerar([N.semNumero.find(d => d.id === b.getAttribute('data-num'))]));
-    if ($('#bNumTodos')) $('#bNumTodos').onclick = async () => { if (await A().confirmar(`Dar números de ${pad(N.proximo)} a ${pad(N.proximo + N.semNumero.length - 1)} aos ${N.semNumero.length} documentos sem número, na ordem da lista?`, 'Numerar')) numerar(N.semNumero); };
+    if ($('#bNumTodos')) $('#bNumTodos').onclick = async () => { if (await A().confirmar(`Dar números de ${N.proximo} a ${N.proximo + N.semNumero.length - 1} aos ${N.semNumero.length} documentos sem número, na ordem da lista?`, 'Numerar')) numerar(N.semNumero); };
+  }
+  // destinos da folha: comissões da reunião e os destinos fixos (Arquivo, Plenário…)
+  function opcoesDestino(sel) {
+    const esc = A().esc;
+    return `<option value="">(a definir)</option><optgroup label="Comissões">${comissoes().map(c => `<option value="c:${esc(c.id)}" ${sel === 'c:' + c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</optgroup><optgroup label="Outros">${DESTINOS_DOC.map(x => `<option value="${esc(x)}" ${sel === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</optgroup>`;
+  }
+  // protocolar: só Origem, Assunto e Destino. O número é o próximo livre, conferido de novo na hora de salvar.
+  function protocolar(r) {
+    const { esc, modal, $ } = A();
+    const n0 = numeracao(r).proximo;
+    const aa = String(r.ano || '').slice(-2);
+    const origens = [...new Set(igrejasCfg().concat(documentos(r.id).map(d => d.origem).filter(Boolean)))].sort();
+    const m = modal('Protocolar documento', `<div class="protocolo-num"><span class="small muted">Número que o documento vai receber</span><b id="prNum">Doc nº ${n0}/${esc(aa)}</b></div>
+      <div class="grid g2">
+        <div class="field span2"><label for="prOri">Origem <span class="help">quem enviou</span></label><input type="text" id="prOri" list="dlPrOri" placeholder="ex.: Igreja Presbiteriana de Parnamirim"><datalist id="dlPrOri">${origens.map(i => `<option value="${esc(i)}">`).join('')}</datalist></div>
+        <div class="field span2"><label for="prAss">Assunto</label><input type="text" id="prAss" placeholder="ex.: Relatório do Conselho"></div>
+        <div class="field"><label for="prDes">Destino</label><select id="prDes">${opcoesDestino('')}</select></div>
+        <div class="field"><label for="prDat">Data do protocolo</label><input type="date" id="prDat" value="${esc(hoje())}"></div>
+        <div class="field span2"><label for="prArq">Arquivo (PDF, imagem, Word ou Excel, até 15 MB) <span class="help">opcional</span></label><input type="file" id="prArq" accept="${ACEITOS}"><span class="help" id="prNome">Nome sugerido: Doc.${n0} - (assunto)</span></div>
+      </div>`, '<button class="btn" data-x>Cancelar</button><button class="btn primary" id="prOk">Protocolar</button>');
+    $('#prAss', m.el).oninput = e => { $('#prNome', m.el).textContent = 'Nome sugerido: ' + nomeDoc(numeracao(r).proximo, e.target.value || '(assunto)') + '.pdf'; };
+    $('[data-x]', m.el).onclick = m.fechar;
+    $('#prOk', m.el).onclick = async () => {
+      const v = id => $('#' + id, m.el).value.trim();
+      if (!v('prOri') || !v('prAss')) return A().toast('Informe a origem e o assunto.', true);
+      const b = $('#prOk', m.el); b.disabled = true;
+      await A().recarregar();
+      const n = numeracao(reuniao(r.id)).proximo; // outro secretário pode ter protocolado no meio tempo
+      const dest = v('prDes');
+      const item = { reuniaoId: r.id, numero: String(n), titulo: v('prAss'), origem: v('prOri'), comissaoId: dest.startsWith('c:') ? dest.slice(2) : '', destino: dest.startsWith('c:') ? '' : dest,
+        tipoDoc: '', resumo: '', dataProtocolo: v('prDat') || hoje(), despachadoEm: '', restrito: false, secao: '', ano: r.ano || '' };
+      item.pasta = pastaAuto(item);
+      const res = await salvarItem('documento', item, n === n0 ? `Documento protocolado com o nº ${n}/${aa}.` : `O nº ${n0} acabou de ser usado por outro documento: este ficou com o nº ${n}/${aa}.`);
+      b.disabled = false;
+      if (!res) return;
+      const f = $('#prArq', m.el).files[0];
+      if (f && await enviarArquivoDoc(res.item.id, f)) { A().toast('Arquivo anexado.'); await A().recarregar(); }
+      m.fechar(); telaNumeracao();
+    };
+    setTimeout(() => $('#prOri', m.el).focus(), 50);
+  }
+  // planilha (Excel) no mesmo formato da folha de protocolo da Secretaria; usa a biblioteca SheetJS, carregada só quando precisa
+  let xlsxLib = null;
+  function carregarXlsx() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (xlsxLib) return xlsxLib;
+    xlsxLib = new Promise((ok, erro) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxLib = null; erro(new Error('Não consegui carregar o leitor de planilhas. Confira a internet ou use um arquivo CSV.')); };
+      document.head.appendChild(s);
+    });
+    return xlsxLib;
+  }
+  const tituloFolha = r => `FOLHA DE PROTOCOLO DA ${String(r.nome || r.codigo || 'REUNIÃO').toUpperCase()} DO ${String(ORG().nome || '').toUpperCase()}${ORG().sigla ? ' – ' + ORG().sigla : ''}`;
+  async function baixarPlanilhaProtocolo(r, linhas) {
+    const aoa = [[tituloFolha(r)], ['DOC', 'ORIGEM', 'ASSUNTO', 'DESTINO', 'DATA DO PROTOCOLO']].concat(linhas.map(l => [l.n, l.origem.toUpperCase(), l.assunto.toUpperCase(), l.destino.toUpperCase(), l.data ? dataBr(l.data) : '']));
+    const nome = 'Protocolo de Documentos - ' + (r.codigo || r.ano || 'reuniao');
+    try {
+      const X = await carregarXlsx();
+      const ws = X.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+      ws['!cols'] = [{ wch: 6 }, { wch: 45 }, { wch: 60 }, { wch: 45 }, { wch: 12 }];
+      const wb = X.utils.book_new();
+      X.utils.book_append_sheet(wb, ws, String(r.codigo || 'Protocolo').replace(/[\\/?*[\]:]/g, '-').slice(0, 31));
+      X.writeFile(wb, nomeArquivo(nome) + '.xlsx');
+    } catch (e) {
+      A().baixar(nomeArquivo(nome) + '.csv', '﻿' + aoa.map(l => l.map(v => typeof v === 'number' ? String(v) : '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n'), 'text/csv');
+      A().toast('Baixei em CSV (abre no Excel). ' + e.message);
+    }
+  }
+  const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const semComissao = t => norm(t).replace(/^(COMISSAO (DE |DO |DA |DOS |DAS )?)+/, '').trim();
+  // DESTINO da planilha → comissão da reunião, destino fixo (Arquivo, Plenário…) ou o texto como veio
+  function destinoDaPlanilha(txt) {
+    const t = semComissao(txt);
+    if (!t) return { comissaoId: '', destino: '' };
+    const c = comissoes().find(c => { const k = semComissao(c.nome); return k && (k === t || k.includes(t) || t.includes(k)); });
+    if (c) return { comissaoId: c.id, destino: '' };
+    const f = DESTINOS_DOC.find(x => norm(x) === norm(txt));
+    if (f) return { comissaoId: '', destino: f };
+    const bonito = String(txt).trim().replace(/^(\s*comiss[ãa]o\s+(?:de|do|da|dos|das)\s+)(?:comiss[ãa]o\s+(?:de|do|da|dos|das)\s+)+/i, '$1').toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Do|Da|Dos|Das|E)\b/g, x => x.toLowerCase());
+    return { comissaoId: '', destino: bonito, novo: true };
+  }
+  function lerPlanilha(X, ws) {
+    const rows = X.utils.sheet_to_json(ws, { header: 1, raw: false, defval: '' });
+    const h = rows.findIndex(l => l.some(c => norm(c) === 'DOC'));
+    if (h < 0) return { erro: 'Não encontrei a linha de títulos (DOC, ORIGEM, ASSUNTO, DESTINO).' };
+    const cab = rows[h].map(norm);
+    const col = k => cab.findIndex(c => c === k || c.startsWith(k));
+    const iD = col('DOC'), iO = col('ORIGEM'), iA = col('ASSUNTO'), iDe = col('DESTINO'), iDa = col('DATA');
+    const itensP = [];
+    rows.slice(h + 1).forEach(l => {
+      const n = parseInt(String(l[iD] || '').replace(/\D+/g, ''), 10);
+      if (!n || !String(l[iA] || '').trim()) return;
+      let data = '';
+      const dt = iDa >= 0 ? String(l[iDa] || '').trim() : '';
+      const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(dt);
+      if (m) data = `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      itensP.push({ n, origem: String(l[iO] || '').trim(), assunto: String(l[iA] || '').trim(), destinoTxt: iDe >= 0 ? String(l[iDe] || '').trim() : '', data });
+    });
+    return { itens: itensP };
+  }
+  function importarPlanilhaProtocolo(r) {
+    const { esc, modal, $ } = A();
+    const m = modal('Importar planilha de protocolo', `<p class="small" style="margin-top:0">Use a planilha que a Secretaria já tem (colunas <b>DOC</b>, <b>ORIGEM</b>, <b>ASSUNTO</b> e <b>DESTINO</b>). Cada linha vira um documento com o mesmo número. Números que já estão no sistema são mantidos como estão.</p>
+      <div class="field"><label for="ipArq">Planilha (.xlsx ou .csv)</label><input type="file" id="ipArq" accept=".xlsx,.xls,.csv"></div>
+      <div class="field" id="ipWAba" hidden><label for="ipAba">Aba da planilha</label><select id="ipAba"></select></div>
+      <div id="ipRes" class="small" aria-live="polite"></div>`, '<button class="btn" data-x>Cancelar</button><button class="btn primary" id="ipOk" disabled>Importar</button>', true);
+    $('[data-x]', m.el).onclick = m.fechar;
+    let X = null, wb = null, plano = null;
+    const analisar = () => {
+      const lido = lerPlanilha(X, wb.Sheets[$('#ipAba', m.el).value]);
+      if (lido.erro) { $('#ipRes', m.el).innerHTML = `<div class="alert err">${esc(lido.erro)}</div>`; $('#ipOk', m.el).disabled = true; return; }
+      const usados = numeracao(reuniao(r.id)).usos;
+      const novos = lido.itens.filter(x => !usados.has(x.n));
+      const ja = lido.itens.length - novos.length;
+      novos.forEach(x => { x.dest = destinoDaPlanilha(x.destinoTxt); });
+      const semC = [...new Set(novos.filter(x => x.dest.novo).map(x => x.destinoTxt))];
+      plano = novos;
+      $('#ipRes', m.el).innerHTML = `<p>Encontrei <b>${lido.itens.length}</b> documento(s): <b>${novos.length}</b> novo(s)${ja ? ` e ${ja} que já estão no sistema (não mudam)` : ''}.</p>
+        ${semC.length ? `<p class="muted">Destinos que não são comissões cadastradas e vão como texto: ${semC.map(esc).join('; ')}.</p>` : ''}
+        ${novos.length ? `<div class="tbl-wrap" style="max-height:260px"><table><thead><tr><th>Doc</th><th>Origem</th><th>Assunto</th><th>Destino</th></tr></thead><tbody>${novos.slice(0, 200).map(x => `<tr><td class="num">${x.n}</td><td>${esc(x.origem)}</td><td>${esc(x.assunto)}</td><td>${esc(x.dest.comissaoId ? (comissao(x.dest.comissaoId) || {}).nome : x.dest.destino)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+      $('#ipOk', m.el).disabled = !novos.length;
+      $('#ipOk', m.el).textContent = novos.length ? `Importar ${novos.length} documento(s)` : 'Importar';
+    };
+    $('#ipArq', m.el).onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      $('#ipRes', m.el).textContent = 'Lendo a planilha…';
+      try {
+        X = await carregarXlsx();
+        wb = X.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
+        const abas = wb.SheetNames;
+        const rom = String(r.codigo || r.nome || '').match(/\b[IVXL]+\b/);
+        const pref = abas.find(a => String(r.ano) && a.includes(String(r.ano)) && (!rom || new RegExp('\\b' + rom[0] + '\\b').test(a))) || abas.find(a => String(r.ano) && a.includes(String(r.ano))) || abas[0];
+        $('#ipAba', m.el).innerHTML = abas.map(a => `<option ${a === pref ? 'selected' : ''}>${esc(a)}</option>`).join('');
+        $('#ipWAba', m.el).hidden = abas.length < 2;
+        $('#ipAba', m.el).onchange = analisar;
+        analisar();
+      } catch (err) { $('#ipRes', m.el).innerHTML = `<div class="alert err">${esc(err.message || String(err))}</div>`; }
+    };
+    $('#ipOk', m.el).onclick = async () => {
+      const b = $('#ipOk', m.el); b.disabled = true;
+      let ok = 0;
+      for (const x of plano) {
+        b.textContent = `Importando ${ok + 1} de ${plano.length}…`;
+        const item = { reuniaoId: r.id, numero: String(x.n), titulo: x.assunto, origem: x.origem, comissaoId: x.dest.comissaoId, destino: x.dest.destino, tipoDoc: '', resumo: '',
+          dataProtocolo: x.data || r.dataInicio || hoje(), despachadoEm: '', restrito: false, secao: '', ano: r.ano || '' };
+        item.pasta = pastaAuto(item);
+        if (await A().acao(() => A().api({ action: 'reuniao', op: 'salvar', tipo: 'documento', item }))) ok++;
+      }
+      await A().recarregar();
+      A().toast(ok + ' documento(s) importado(s) da planilha.');
+      m.fechar(); telaNumeracao();
+    };
   }
   function escolherSecretarios() {
     const { esc, modal, $, $$ } = A();

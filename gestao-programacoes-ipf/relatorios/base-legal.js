@@ -45,17 +45,82 @@ window.IPB_BASE_LEGAL = (function () {
       const par = /(§\s*\d+\s*º?|par[áa]grafo [úu]nico)/i.exec(parte);
       const inc = /inciso\s+([IVXL]+)|,\s*([IVXL]+)\b/.exec(parte.slice(a.index + a[0].length));
       const ali = /[Aa]l[íi]nea\s+"?([a-z])"?|^\s*,\s*([a-z])\b/.exec(parte.slice(a.index + a[0].length));
-      out.push({ documento: k, artigo: a[1], paragrafo: par ? par[1].replace(/\s+/g, ' ') : '', inciso: inc ? inc[1] || inc[2] : '', alinea: ali ? ali[1] || ali[2] : '', pagina: (ART[k] || {})[a[1]] || null });
+      out.push({ documento: k, artigo: a[1], paragrafo: par ? par[1].replace(/\s+/g, ' ') : '', inciso: inc ? inc[1] || inc[2] : '', alinea: ali ? ali[1] || ali[2] : '', pagina: null });
     });
     return out;
   }
-  function citar(c) {
+  // Regulamento de Atas: página de cada parágrafo e inciso (o artigo pode começar numa página e o § estar na seguinte).
+  // MANUAL = Manual Presbiteriano ed. 2025 (p. 549–559); AVULSO = PDF do Regulamento enviado pela Secretaria (p. 212–217).
+  const FINO = {
+    'Regulamento de Atas': {
+      manual: '2§3:550,6§3:552,6§4:552,6§5:552,6§6:552,6§7:552,6§8:553,6§9:553,8§3:554,10§6:556,10§7:556,10§8:556,10§9:556,12§3:558,12§4:558,12§5:558,18§u:558,18§u.II:559',
+      avulso: '1:212,2:212,3:212,4:212,5:212,5§4:213,5§5:213,5§6:213,5§7:213,6:213,6§8:214,6§9:214,7:214,8:214,9:214,10:214,10§4:215,10§5:215,10§6:215,10§7:215,10§8:215,10§9:215,11:215,12:215,12§2.III:216,12§2.IV:216,12§3:216,12§4:216,12§5:216,13:216,14:216,15:216,16:216,17:216,18:216,19:216,20:216,20§u:217,21:217,22:217,23:217,24:217'
+    }
+  };
+  const mapa = t => { const o = {}; String(t || '').split(',').forEach(x => { const [k, v] = x.split(':'); if (k) o[k] = Number(v); }); return o; };
+  Object.keys(FINO).forEach(k => { FINO[k].manual = mapa(FINO[k].manual); FINO[k].avulso = mapa(FINO[k].avulso); });
+  const numArt = a => parseInt(String(a || '').replace(/\D+/g, ' ').trim(), 10);
+  function chavePar(par) {
+    const t = String(par || '');
+    if (/[úu]nico/i.test(t)) return 'u';
+    const m = /(\d+)/.exec(t); return m ? m[1] : '';
+  }
+  const ROMANO = /^(I|II|III|IV|V|VI|VII|VIII|IX|X)$/i;
+  function chaveInc(inc) { const t = String(inc || '').replace(/^inciso\s*/i, '').trim().toUpperCase(); return ROMANO.test(t) ? t : ''; }
+  // procura a página mais específica: art§par.inciso → art§par → art
+  function busca(tab, n, par, inc) {
+    if (!tab) return null;
+    const ks = [];
+    if (par && inc) ks.push(n + '§' + par + '.' + inc);
+    if (par) ks.push(n + '§' + par);
+    ks.push(String(n));
+    for (const k of ks) if (tab[k]) return tab[k];
+    return null;
+  }
+  // página no Manual Presbiteriano 2025, já considerando parágrafo e inciso quando houver
+  function paginaFina(nome, artigo, paragrafo, inciso) {
+    const k = doc(nome), n = numArt(artigo);
+    if (!k || !n) return null;
+    const f = FINO[k];
+    return (f && busca(f.manual, n, chavePar(paragrafo), chaveInc(inciso))) || (ART[k] || {})[n] || null;
+  }
+  // página no PDF avulso do Regulamento de Atas (só para esse documento)
+  function paginaAvulso(nome, artigo, paragrafo, inciso) {
+    const k = doc(nome), n = numArt(artigo);
+    const f = FINO[k];
+    return f && n ? busca(f.avulso, n, chavePar(paragrafo), chaveInc(inciso)) : null;
+  }
+  // documentos de consulta. Os PDFs NÃO ficam no site público: a Mesa anexa cada um no acervo (seção
+  // "Estatuto, regimento e normas") e só quem entra no sistema abre (consulta.js). pdf(p) = página do PDF onde está a página impressa p.
+  const BIBLIOTECA = [
+    { id: 'manual', titulo: 'Manual Presbiteriano', edicao: 'edição 2025', tituloDoc: 'Manual Presbiteriano (edição 2025)', padrao: /manual presbiteriano/i, pdf: p => p,
+      descricao: 'Constituição da IPB, Código de Disciplina, Princípios de Liturgia, Estatuto e Regimentos, modelos de estatuto e regimento e o Regulamento para Confecção de Atas (p. 549 a 559).',
+      docs: Object.keys(DOCS) },
+    { id: 'regulamento', titulo: 'Regulamento para Confecção de Atas dos Concílios', edicao: 'aprovado pela CE-SC/IPB 2015, DOC. CXV', tituloDoc: 'Regulamento para Confecção de Atas dos Concílios da IPB', padrao: /regulamento.*(confec|atas)/i, pdf: p => p - 211,
+      descricao: 'O regulamento que a comissão usa no exame dos livros de atas (páginas 212 a 217).', docs: ['Regulamento de Atas'] }
+  ];
+  // link interno (exige login): abre a tela de consulta já na página
+  function linkPdf(fonte, p) { return '#/consulta/' + fonte + (p ? '/' + p : ''); }
+  // onde o analisador encontra a regra: [{fonte, rotulo, pagina, url}]
+  function ondeEncontrar(c) {
+    const k = doc(c.documento || c.doc) || '';
+    const out = [];
+    const pm = paginaFina(k, c.artigo, c.paragrafo, c.inciso) || c.pagina;
+    if (pm) out.push({ fonte: 'manual', rotulo: EDICAO + ', p. ' + pm, pagina: pm, url: linkPdf('manual', pm) });
+    const pa = paginaAvulso(k, c.artigo, c.paragrafo, c.inciso);
+    if (pa) out.push({ fonte: 'regulamento', rotulo: 'Regulamento de Atas (PDF), p. ' + pa, pagina: pa, url: linkPdf('regulamento', pa) });
+    return out;
+  }
+  function referencia(c) {
     const k = doc(c.documento || c.doc) || c.documento || c.doc || '';
-    const p = c.pagina || pagina(k, c.artigo);
     return [k, c.artigo ? 'art. ' + String(c.artigo).replace(/^art\.?\s*/i, '') : '', c.paragrafo ? (/^§|par[áa]grafo/i.test(c.paragrafo) ? c.paragrafo : '§ ' + c.paragrafo) : '', c.inciso ? 'inciso ' + String(c.inciso).replace(/^inciso\s*/i, '') : '', c.alinea ? 'alínea ' + String(c.alinea).replace(/^al[íi]nea\s*/i, '') : '']
-      .filter(Boolean).join(', ') + (p ? ` — ${EDICAO}, p. ${p}` : '');
+      .filter(Boolean).join(', ');
+  }
+  function citar(c) {
+    const onde = ondeEncontrar(c);
+    return referencia(c) + (onde.length ? ' — ' + onde.map(o => o.rotulo).join('; ') : '');
   }
   // índice compacto para a IA: "CI/IPB (p. 13-156): art. 1 p.16; ..."
   function indiceTexto(lista) { return (lista || Object.keys(DOCS)).map(k => `${k} — ${DOCS[k].nome} (p. ${DOCS[k].paginas[0]}-${DOCS[k].paginas[1]}): ` + Object.entries(ART[k]).map(([n, p]) => n + '→' + p).join(' ')).join('\n'); }
-  return { EDICAO, DOCS, ART, doc, pagina, paginasDoTexto, partes, citar, indiceTexto };
+  return { EDICAO, DOCS, ART, BIBLIOTECA, doc, pagina, paginaFina, paginaAvulso, paginasDoTexto, partes, referencia, citar, ondeEncontrar, linkPdf, indiceTexto };
 })();
