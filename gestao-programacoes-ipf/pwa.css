@@ -1,0 +1,28 @@
+/* Ajustes do app instalável (PWA) e de toque no celular. */
+html { -webkit-tap-highlight-color: transparent; }
+
+/* Aberto como app: sem "puxar para atualizar" acidental e respeitando a barra inferior do iPhone */
+@media (display-mode: standalone) {
+  body { overscroll-behavior-y: none; }
+  .content-body { padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  .sidebar-footer { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+}
+
+/* Janela com as instruções de instalação */
+.pwa-overlay {
+  position: fixed; inset: 0; z-index: 200; background: rgba(0, 0, 0, 0.5);
+  display: flex; align-items: flex-end; justify-content: center; padding: 1rem;
+}
+.pwa-sheet {
+  background: var(--surface); color: var(--text); border-radius: var(--radius, 12px);
+  box-shadow: var(--shadow-lg); width: 100%; max-width: 420px; padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  font-size: 0.92rem; line-height: 1.5;
+}
+.pwa-sheet h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+.pwa-sheet ol { margin: 0 0 1rem; padding-left: 1.2rem; }
+.pwa-sheet li { margin-bottom: 0.35rem; }
+.pwa-sheet button {
+  width: 100%; min-height: 44px; border: 0; border-radius: var(--radius-sm, 8px);
+  background: var(--accent); color: var(--accent-contrast); font: inherit; font-weight: 600; cursor: pointer;
+}
+@media (min-width: 640px) { .pwa-overlay { align-items: center; } }

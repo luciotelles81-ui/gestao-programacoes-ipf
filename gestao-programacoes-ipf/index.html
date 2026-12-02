@@ -6,6 +6,16 @@
   <meta name="description" content="Gestão de programações, ministérios e usuários da Igreja Presbiteriana Filadélfia.">
   <title>Gestão de Programações · IP Filadélfia</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M20 98h32c24 0 36-18 36-48 0-22-10-32-36-36-20-4-32 2-36 6v72c0 4 2 6 4 6z' fill='%23388E52'/%3E%3Cpath d='M50 26v18M50 56v28M32 50h12M56 50h14' stroke='%23fff' stroke-width='8.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <!-- App instalável (PWA): ícone na tela inicial do celular, tablet e PC -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#388E52" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gestão IPF">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script src="pwa.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -649,6 +659,7 @@
       .form-actions { flex-wrap: wrap; }
     }
   </style>
+  <link rel="stylesheet" href="pwa.css">
 </head>
 <body>
 
