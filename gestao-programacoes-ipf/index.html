@@ -245,6 +245,36 @@
     .cell-sub { display: block; font-size: 0.74rem; color: var(--text-muted); margin-top: 0.1rem; }
     .incomplete-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--prog); margin-left: 0.4rem; vertical-align: middle; }
     .consent-box { background: var(--surface-hover); border-radius: var(--radius-sm); padding: 0.7rem 0.8rem; }
+    /* Financeiro */
+    .fin-tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
+    .fin-tab { border: none; background: transparent; padding: 0.6rem 0.9rem; font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--text-muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    .fin-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .fin-panel[hidden] { display: none; }
+    .money { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+    .money.in { color: var(--done); }
+    .money.out { color: var(--danger-text, #b91c1c); }
+    .money.neg { color: var(--danger-text, #b91c1c); }
+    .fund-tag { font-size: 0.66rem; font-weight: 700; padding: 0.08rem 0.4rem; border-radius: 999px; background: var(--prog-soft); color: var(--prog); margin-left: 0.35rem; white-space: nowrap; }
+    .tag-internal { background: var(--surface-hover); color: var(--text-muted); }
+    .acc-row.parent td { font-weight: 700; background: var(--surface-2); }
+    .acc-row.child td:first-child { padding-left: 2rem; }
+    .grid-table th, .grid-table td { white-space: nowrap; padding: 0.45rem 0.6rem; font-size: 0.8rem; }
+    .grid-table td:first-child, .grid-table th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+    .grid-table tr.grp td { font-weight: 700; background: var(--surface-2); }
+    .grid-table tr.grp td:first-child { background: var(--surface-2); }
+    .grid-table tr.total td { font-weight: 700; border-top: 2px solid var(--border); }
+    .kind-seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 1rem; }
+    .kind-seg label { padding: 0.45rem 0.9rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; color: var(--text-muted); }
+    .kind-seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .kind-seg label:has(input:checked) { background: var(--accent); color: #fff; }
+    .file-list { list-style: none; margin: 0.35rem 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+    .file-list li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; background: var(--surface-hover); border-radius: var(--radius-sm); padding: 0.4rem 0.6rem; }
+    .file-list li .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .clip { display: inline-flex; align-items: center; gap: 0.2rem; font-size: 0.75rem; color: var(--text-muted); }
+    .setup-list { list-style: none; margin: 0; padding: 0; }
+    .setup-list li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+    .setup-list li.sub { padding-left: 1.25rem; }
+    .setup-list .grp-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding-top: 0.9rem; }
     .module-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
     .module-card { padding: 1.1rem 1.2rem; }
     .module-card h4 { margin: 0 0 0.35rem; font-size: 0.98rem; }
@@ -354,6 +384,7 @@
       color: var(--text-2); background: var(--surface-2); padding: 0.3rem 0.65rem;
       border-radius: 6px; border: 1px solid var(--border); white-space: nowrap;
     }
+    #fin-count { white-space: normal; max-width: 100%; }
     .search-box { position: relative; flex: 1; max-width: 420px; min-width: 200px; }
     .search-box svg { position: absolute; left: 0.65rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
     .search-box .form-control { padding-left: 2.1rem; height: 36px; font-size: 0.85rem; }
@@ -683,6 +714,11 @@
       }
       .data-table td.text-right { text-align: left; padding-top: 0.5rem; }
       .cell-desc { white-space: normal; }
+      .data-table.keep-table { display: table; }
+      .data-table.keep-table thead { display: table-header-group; }
+      .data-table.keep-table tbody { display: table-row-group; }
+      .data-table.keep-table tr { display: table-row; padding: 0; }
+      .data-table.keep-table td, .data-table.keep-table th { display: table-cell; width: auto; padding: 0.4rem 0.55rem; }
     }
     @media (max-width: 420px) {
       .stat-card { padding: 0.75rem; }
@@ -802,7 +838,6 @@
           <button class="nav-item" data-view="mod-financeiro" data-module="financeiro">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             Financeiro
-            <span class="nav-soon">em breve</span>
           </button>
           <button class="nav-item" data-view="mod-documentos" data-module="documentos">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -1185,6 +1220,119 @@
             </div>
           </section>
 
+          <!-- ============ FINANCEIRO ============ -->
+          <section id="view-financeiro" class="view-panel">
+            <div class="view-intro">
+              <p id="fin-intro">Tesouraria da igreja: lançamentos com comprovantes, saldos das contas do SICOOB e do caixa, e o resumo do ano.</p>
+              <div class="intro-actions" id="fin-edit-actions">
+                <button class="btn btn-secondary" id="btn-fin-import">Importar extrato</button>
+                <input type="file" id="fin-import-file" accept=".csv,text/csv" hidden>
+                <button class="btn btn-primary" id="btn-fin-new">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Novo lançamento
+                </button>
+              </div>
+            </div>
+            <div class="filter-row" style="margin-bottom:1rem;">
+              <div class="filter-item">
+                <label for="fin-month">Mês</label>
+                <input type="month" id="fin-month" class="form-control">
+              </div>
+              <span class="form-hint" id="fin-month-hint" style="margin:0;"></span>
+            </div>
+            <div class="kpi-grid" id="fin-kpis"></div>
+            <div class="fin-tabs" role="tablist">
+              <button class="fin-tab active" data-fin-tab="entries" role="tab">Lançamentos</button>
+              <button class="fin-tab" data-fin-tab="balances" role="tab">Saldos por conta</button>
+              <button class="fin-tab" data-fin-tab="summary" role="tab">Resumo do ano</button>
+              <button class="fin-tab" data-fin-tab="setup" role="tab">Contas e categorias</button>
+            </div>
+
+            <div class="fin-panel" data-fin-panel="entries">
+              <div class="card filter-panel">
+                <div class="filter-row split">
+                  <div class="search-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <label for="fin-search" class="sr-only">Buscar</label>
+                    <input type="search" id="fin-search" class="form-control" placeholder="Buscar na descrição ou observações…" data-ffilter>
+                  </div>
+                  <div class="filter-row">
+                    <button type="button" class="btn btn-secondary btn-sm filter-toggle" data-filter-toggle aria-expanded="false">Filtros ▾</button>
+                    <span class="filter-results-badge" id="fin-count">0 lançamentos</span>
+                  </div>
+                </div>
+                <div class="filter-row" style="padding-top: 0.5rem; border-top: 1px solid var(--border);">
+                  <div class="filter-item grow">
+                    <label for="fin-filter-account">Conta</label>
+                    <select id="fin-filter-account" class="form-control" data-ffilter></select>
+                  </div>
+                  <div class="filter-item grow">
+                    <label for="fin-filter-category">Categoria</label>
+                    <select id="fin-filter-category" class="form-control" data-ffilter></select>
+                  </div>
+                  <label class="form-check" style="font-size: 0.8rem; color: var(--text-muted);">
+                    <input type="checkbox" id="fin-filter-nofile" data-ffilter> Sem comprovante
+                  </label>
+                  <label class="form-check" style="font-size: 0.8rem; color: var(--text-muted);">
+                    <input type="checkbox" id="fin-filter-year" data-ffilter> Ano inteiro
+                  </label>
+                </div>
+              </div>
+              <div class="card table-wrap">
+                <div class="table-scroll">
+                  <table class="data-table" id="fin-table">
+                    <thead>
+                      <tr>
+                        <th style="width: 100px;">Data</th>
+                        <th>Descrição</th>
+                        <th style="width: 190px;">Conta</th>
+                        <th class="text-right" style="width: 130px;">Entrada</th>
+                        <th class="text-right" style="width: 130px;">Saída</th>
+                        <th class="text-right" style="width: 110px;">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="fin-list-body"></tbody>
+                  </table>
+                </div>
+                <div id="fin-empty-state" class="empty-state" hidden>
+                  <strong id="fin-empty-title">Nenhum lançamento neste mês</strong>
+                  <p id="fin-empty-text">Escolha outro mês ou ajuste os filtros.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="fin-panel" data-fin-panel="balances" hidden>
+              <div class="card table-wrap">
+                <div class="table-scroll">
+                  <table class="data-table keep-table" id="fin-balances"></table>
+                </div>
+              </div>
+              <p class="form-hint" style="margin-top:0.6rem;">Saldo no fim do mês escolhido. A conta-mãe do SICOOB mostra a soma das subcontas. Transferências entre contas não contam como entrada nem saída da igreja.</p>
+            </div>
+
+            <div class="fin-panel" data-fin-panel="summary" hidden>
+              <div class="card table-wrap">
+                <div class="table-scroll">
+                  <table class="data-table keep-table grid-table" id="fin-summary"></table>
+                </div>
+              </div>
+              <p class="form-hint" style="margin-top:0.6rem;" id="fin-summary-hint"></p>
+            </div>
+
+            <div class="fin-panel" data-fin-panel="setup" hidden>
+              <div class="dashboard-layout">
+                <div class="card panel-box">
+                  <div class="panel-head"><h3 class="panel-title">Contas</h3><button class="btn btn-secondary btn-sm" id="btn-fin-new-account" data-fin-edit>Nova conta</button></div>
+                  <ul class="setup-list" id="fin-accounts-list"></ul>
+                </div>
+                <div class="card panel-box">
+                  <div class="panel-head"><h3 class="panel-title">Categorias</h3><button class="btn btn-secondary btn-sm" id="btn-fin-new-category" data-fin-edit>Nova categoria</button></div>
+                  <ul class="setup-list" id="fin-categories-list"></ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <!-- ============ MÓDULOS EM CONSTRUÇÃO ============ -->
           <section id="view-modulo" class="view-panel">
             <div class="card panel-box" id="modulo-box"></div>
@@ -1283,6 +1431,168 @@
   </div>
 
   <!-- ======================= MODAIS ======================= -->
+  <div class="modal-overlay" id="modal-fin-entry" role="dialog" aria-modal="true" aria-labelledby="modal-fin-entry-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-fin-entry-title">Novo lançamento</h4>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-fin-entry">
+        <input type="hidden" id="fin-entry-id">
+        <div class="readonly-note" id="fin-readonly-note" hidden>Você pode consultar este lançamento e os comprovantes. Só o tesoureiro lança e altera.</div>
+        <div class="kind-seg" role="radiogroup" aria-label="Tipo">
+          <label><input type="radio" name="fin-kind" value="receita"> Entrada</label>
+          <label><input type="radio" name="fin-kind" value="despesa"> Saída</label>
+          <label><input type="radio" name="fin-kind" value="transferencia"> Transferência</label>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fin-entry-date">Data <span class="req">*</span></label>
+            <input type="date" id="fin-entry-date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fin-entry-amount">Valor (R$) <span class="req">*</span></label>
+            <input type="text" id="fin-entry-amount" class="form-control" required inputmode="decimal" placeholder="0,00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="fin-entry-desc">Descrição <span class="req">*</span></label>
+          <input type="text" id="fin-entry-desc" class="form-control" required maxlength="200" list="fin-desc-list" placeholder="ex: Dízimos e ofertas do culto">
+          <datalist id="fin-desc-list"></datalist>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fin-entry-account" id="fin-entry-account-label">Conta <span class="req">*</span></label>
+            <select id="fin-entry-account" class="form-control" required></select>
+          </div>
+          <div class="form-group" id="fin-entry-to-group">
+            <label class="form-label" for="fin-entry-to">Conta de destino <span class="req">*</span></label>
+            <select id="fin-entry-to" class="form-control"></select>
+          </div>
+          <div class="form-group" id="fin-entry-cat-group">
+            <label class="form-label" for="fin-entry-category">Categoria <span class="req">*</span></label>
+            <select id="fin-entry-category" class="form-control"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fin-entry-method">Forma</label>
+            <select id="fin-entry-method" class="form-control">
+              <option value="">Não informada</option><option value="especie">Espécie</option><option value="deposito">Depósito / transferência</option>
+              <option value="pix">PIX</option><option value="cheque">Cheque</option><option value="cartao">Cartão de crédito</option>
+              <option value="debito">Débito automático</option><option value="boleto">Boleto</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fin-entry-fund">Fundo</label>
+            <select id="fin-entry-fund" class="form-control"><option value="">Geral</option><option value="casa_nova">Projeto Casa Nova</option></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="fin-entry-notes">Observações</label>
+          <textarea id="fin-entry-notes" class="form-control" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Comprovantes (recibos, notas fiscais)</span>
+          <ul class="file-list" id="fin-entry-files"></ul>
+          <div id="fin-file-add">
+            <input type="file" id="fin-entry-file-input" accept="image/*,application/pdf" multiple hidden>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-fin-add-file">Anexar foto ou PDF</button>
+            <p class="form-hint" id="fin-file-hint">Fotos são reduzidas automaticamente. PDF de até 3 MB.</p>
+          </div>
+        </div>
+        <p class="form-hint" id="fin-entry-updated" style="margin-bottom:0.75rem;"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-danger" id="btn-fin-delete" style="margin-right: auto;" hidden>Excluir</button>
+          <button type="button" class="btn btn-secondary" data-close-modal id="btn-fin-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-fin-save">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-fin-account" role="dialog" aria-modal="true" aria-labelledby="modal-fin-account-title">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-fin-account-title">Conta</h4>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-fin-account">
+        <input type="hidden" id="fin-acc-id">
+        <div class="form-group">
+          <label class="form-label" for="fin-acc-name">Nome <span class="req">*</span></label>
+          <input type="text" id="fin-acc-name" class="form-control" required maxlength="80">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="fin-acc-kind">Tipo</label>
+          <select id="fin-acc-kind" class="form-control">
+            <option value="banco">Conta-mãe do banco (agrupa subcontas)</option><option value="corrente">Conta corrente</option>
+            <option value="caixa">Caixa (espécie)</option><option value="capital">Conta capital</option>
+            <option value="poupanca">Poupança</option><option value="aplicacao">Aplicação</option>
+          </select>
+        </div>
+        <div class="form-group" id="fin-acc-parent-group">
+          <label class="form-label" for="fin-acc-parent">Dentro da conta-mãe</label>
+          <select id="fin-acc-parent" class="form-control"></select>
+        </div>
+        <div class="form-row" id="fin-acc-opening-group">
+          <div class="form-group">
+            <label class="form-label" for="fin-acc-opening">Saldo inicial (R$)</label>
+            <input type="text" id="fin-acc-opening" class="form-control" inputmode="decimal" placeholder="0,00">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fin-acc-opening-date">Em</label>
+            <input type="date" id="fin-acc-opening-date" class="form-control">
+          </div>
+        </div>
+        <label class="form-check" style="margin-bottom:1rem;"><input type="checkbox" id="fin-acc-active"> Conta ativa</label>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-fin-category" role="dialog" aria-modal="true" aria-labelledby="modal-fin-category-title">
+    <div class="modal-box sm">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-fin-category-title">Categoria</h4>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-fin-category">
+        <input type="hidden" id="fin-cat-id">
+        <div class="form-group">
+          <label class="form-label" for="fin-cat-name">Nome <span class="req">*</span></label>
+          <input type="text" id="fin-cat-name" class="form-control" required maxlength="80">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="fin-cat-kind">Tipo</label>
+            <select id="fin-cat-kind" class="form-control"><option value="receita">Entrada</option><option value="despesa">Saída</option><option value="interno">Movimento entre contas</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fin-cat-grp">Grupo</label>
+            <input type="text" id="fin-cat-grp" class="form-control" maxlength="60" list="fin-grp-list">
+            <datalist id="fin-grp-list"></datalist>
+          </div>
+        </div>
+        <label class="form-check" style="margin-bottom:0.5rem;"><input type="checkbox" id="fin-cat-presb"> Entra na base dos 7% do Presbitério</label>
+        <label class="form-check" style="margin-bottom:1rem;"><input type="checkbox" id="fin-cat-active"> Categoria ativa</label>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="modal-person" role="dialog" aria-modal="true" aria-labelledby="modal-person-title">
     <div class="modal-box lg">
       <div class="modal-header">
@@ -1834,6 +2144,7 @@
         ministries: data.ministries || [],
         events: data.events || [],
         people: data.people || [],
+        fin: data.fin || null,
         alerts: data.alerts || []
       };
       if (me) currentUser = appData.users.find(u => u.id === me.id) || me;
@@ -1927,7 +2238,7 @@
       patrimonio: { name: 'Patrimônio', desc: 'Imóveis, inventário com QR Code, documentos com vencimento e manutenção.' },
       gestor: { name: 'Painel do Gestor', desc: 'Usuários, funções, permissões, registro de ações e backup.' }
     };
-    const READY_MODULES = ['programacoes', 'membros', 'gestor'];
+    const READY_MODULES = ['programacoes', 'membros', 'financeiro', 'gestor'];
     function accessOf(u) {
       if (!u) return {};
       const p = Array.isArray(u.profiles) ? u.profiles : [];
@@ -2176,7 +2487,7 @@
     function switchView(viewName, pushHash = true) {
       if (!viewAllowed(viewName)) viewName = homeView();
       currentView = viewName;
-      const panel = viewName === 'mod-membros' ? 'membros' : (viewName.startsWith('mod-') ? 'modulo' : viewName);
+      const panel = { 'mod-membros': 'membros', 'mod-financeiro': 'financeiro' }[viewName] || (viewName.startsWith('mod-') ? 'modulo' : viewName);
 
       document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `view-${panel}`));
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
@@ -2274,6 +2585,7 @@
       if (currentView === 'gestor' && isAdmin()) renderGestor();
       $('nav-count-people').textContent = peopleList().filter(p => IN_ROL.includes(p.status)).length;
       if (currentView === 'mod-membros') renderMembros();
+      else if (currentView === 'mod-financeiro') renderFinanceiro();
       else if (currentView && currentView.startsWith('mod-')) renderModulo(currentView.slice(4));
       renderAlertBadge();
     }
@@ -3213,6 +3525,493 @@
     }
 
     /* ==========================================================================
+       FINANCEIRO (tesouraria): Tesoureiro e gestor lançam; Conselho consulta
+       ========================================================================== */
+    const FIN_KIND = { receita: 'Entrada', despesa: 'Saída', transferencia: 'Transferência' };
+    const FIN_METHOD = { especie: 'Espécie', deposito: 'Depósito', pix: 'PIX', cheque: 'Cheque', cartao: 'Cartão', debito: 'Débito automático', boleto: 'Boleto' };
+    const PRESB_RATE = 0.07;
+    let finMonth = '';
+    let finTab = 'entries';
+    let finPendingFiles = [];
+    const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const money = (v) => brl.format(Number(v) || 0);
+    const finData = () => appData.fin || { accounts: [], categories: [], entries: [] };
+    const finAcc = (id) => finData().accounts.find(a => a.id === id) || null;
+    const finCat = (id) => finData().categories.find(c => c.id === id) || null;
+    const finIsInternal = (e) => e.kind === 'transferencia' || ((finCat(e.categoryId) || {}).kind === 'interno');
+    const finAccName = (id) => { const a = finAcc(id); if (!a) return '—'; const p = a.parentId ? finAcc(a.parentId) : null; return p ? `${p.name} · ${a.name}` : a.name; };
+    const finLeafAccounts = () => finData().accounts.filter(a => a.kind !== 'banco');
+    function parseMoney(v) {
+      v = String(v ?? '').trim().replace(/[R$\s]/g, '');
+      if (!v) return NaN;
+      if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+    }
+    const monthEnd = (ym) => { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(new Date(y, m, 0).getDate())}`; };
+    const prevDay = (iso) => { const d = parseISO(iso); d.setDate(d.getDate() - 1); return toISODate(d); };
+
+    // saldo de uma conta (ou da conta-mãe, somando as subcontas) ao fim do dia "until"
+    function finBalance(accId, until) {
+      const acc = finAcc(accId);
+      if (!acc) return 0;
+      if (acc.kind === 'banco') return finData().accounts.filter(a => a.parentId === accId).reduce((t, a) => t + finBalance(a.id, until), 0);
+      let b = (!acc.openingDate || acc.openingDate <= until) ? Number(acc.openingBalance) || 0 : 0;
+      finData().entries.forEach(e => {
+        if (e.date > until) return;
+        const v = Number(e.amount) || 0;
+        if (e.accountId === accId) b += e.kind === 'receita' ? v : -v;
+        if (e.kind === 'transferencia' && e.toAccountId === accId) b += v;
+      });
+      return Math.round(b * 100) / 100;
+    }
+    // entradas e saídas de uma conta num período (inclui transferências, porque mexem no saldo dela)
+    function finFlows(accId, from, to) {
+      const ids = finAcc(accId) && finAcc(accId).kind === 'banco' ? finData().accounts.filter(a => a.parentId === accId).map(a => a.id) : [accId];
+      let inn = 0, out = 0;
+      finData().entries.forEach(e => {
+        if (e.date < from || e.date > to) return;
+        const v = Number(e.amount) || 0;
+        const src = ids.includes(e.accountId), dst = e.kind === 'transferencia' && ids.includes(e.toAccountId);
+        if (e.kind === 'transferencia' && src && dst) return;   // entre subcontas da mesma conta-mãe
+        if (src) { if (e.kind === 'receita') inn += v; else out += v; }
+        if (dst) inn += v;
+      });
+      return { inn, out };
+    }
+    function finMonthDefault() {
+      const cur = todayISO().slice(0, 7);
+      const months = finData().entries.map(e => e.date.slice(0, 7));
+      if (!months.length || months.includes(cur)) return cur;
+      return months.sort().pop();
+    }
+
+    function renderFinanceiro() {
+      const edit = can('financeiro', 2);
+      const has = !!appData.fin;
+      $('fin-edit-actions').hidden = !edit || !has;
+      document.querySelectorAll('[data-fin-edit]').forEach(b => { b.hidden = !edit; });
+      $('fin-intro').textContent = edit
+        ? 'Tesouraria da igreja: lançamentos com comprovantes, saldos das contas do SICOOB e do caixa, e o resumo do ano.'
+        : 'Consulta da tesouraria. Só o tesoureiro lança e altera; o Conselho acompanha os saldos, os lançamentos e os comprovantes.';
+      if (!has) { $('fin-kpis').innerHTML = '<p class="modal-text">O Financeiro precisa do banco de dados conectado.</p>'; return; }
+      if (!finMonth) finMonth = finMonthDefault();
+      $('fin-month').value = finMonth;
+      const from = `${finMonth}-01`, to = monthEnd(finMonth);
+      const monthEntries = finData().entries.filter(e => e.date >= from && e.date <= to);
+      const real = monthEntries.filter(e => !finIsInternal(e));
+      const inn = real.filter(e => e.kind === 'receita').reduce((t, e) => t + Number(e.amount), 0);
+      const out = real.filter(e => e.kind === 'despesa').reduce((t, e) => t + Number(e.amount), 0);
+      const presbBase = real.filter(e => e.kind === 'receita' && (finCat(e.categoryId) || {}).presb).reduce((t, e) => t + Number(e.amount), 0);
+      const total = finData().accounts.filter(a => !a.parentId).reduce((t, a) => t + finBalance(a.id, to), 0);
+      const [yy, mm] = finMonth.split('-');
+      $('fin-month-hint').textContent = `${MONTHS[Number(mm) - 1]} de ${yy} · ${plural(monthEntries.length, 'lançamento', 'lançamentos')}`;
+      const kpi = (cls, val, label) => `<div class="card stat-card"><div><div class="stat-val" style="font-size:1.25rem">${val}</div><div class="stat-lbl">${label}</div></div></div>`;
+      $('fin-kpis').innerHTML =
+        kpi('', money(total), 'Saldo de todas as contas no fim do mês') +
+        kpi('', `<span class="money in">${money(inn)}</span>`, 'Entradas do mês') +
+        kpi('', `<span class="money out">${money(out)}</span>`, 'Saídas do mês') +
+        kpi('', `<span class="money ${inn - out < 0 ? 'neg' : ''}">${money(inn - out)}</span>`, 'Resultado do mês') +
+        kpi('', money(presbBase * PRESB_RATE), `7% do Presbitério (sobre ${money(presbBase)} de dízimos e ofertas)`);
+      document.querySelectorAll('.fin-tab').forEach(b => b.classList.toggle('active', b.dataset.finTab === finTab));
+      document.querySelectorAll('.fin-panel').forEach(p => { p.hidden = p.dataset.finPanel !== finTab; });
+      if (finTab === 'entries') renderFinEntries();
+      if (finTab === 'balances') renderFinBalances();
+      if (finTab === 'summary') renderFinSummary();
+      if (finTab === 'setup') renderFinSetup();
+    }
+
+    function finAccountOptions(includeParents) {
+      const out = [];
+      finData().accounts.filter(a => !a.parentId).forEach(a => {
+        if (a.kind === 'banco') {
+          if (includeParents) out.push([a.id, `${a.name} (todas as subcontas)`]);
+          finData().accounts.filter(c => c.parentId === a.id).forEach(c => out.push([c.id, `${a.name} · ${c.name}`]));
+        } else out.push([a.id, a.name]);
+      });
+      return out;
+    }
+    function finCategoryOptionsHtml(kind, selected) {
+      const cats = finData().categories.filter(c => (c.kind === kind || c.kind === 'interno') && (c.active || c.id === selected));
+      const groups = [...new Set(cats.map(c => c.grp || 'Outras'))];
+      return '<option value="">Escolha…</option>' + groups.map(g => `<optgroup label="${escapeHtml(g)}">` +
+        cats.filter(c => (c.grp || 'Outras') === g).map(c => `<option value="${escapeHtml(c.id)}" ${c.id === selected ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('') + '</optgroup>').join('');
+    }
+
+    function renderFinEntries() {
+      const edit = can('financeiro', 2);
+      fillSelect($('fin-filter-account'), 'Todas as contas', finAccountOptions(true));
+      fillSelect($('fin-filter-category'), 'Todas as categorias', finData().categories.map(c => [c.id, (c.grp ? c.grp + ' · ' : '') + c.name]));
+      const accF = $('fin-filter-account').value, catF = $('fin-filter-category').value, q = normalize($('fin-search').value);
+      const noFile = $('fin-filter-nofile').checked, wholeYear = $('fin-filter-year').checked;
+      const accIds = accF ? (finAcc(accF) && finAcc(accF).kind === 'banco' ? finData().accounts.filter(a => a.parentId === accF).map(a => a.id) : [accF]) : null;
+      const from = wholeYear ? `${finMonth.slice(0, 4)}-01-01` : `${finMonth}-01`, to = wholeYear ? `${finMonth.slice(0, 4)}-12-31` : monthEnd(finMonth);
+      const rows = finData().entries.filter(e => {
+        if (e.date < from || e.date > to) return false;
+        if (accIds && !accIds.includes(e.accountId) && !accIds.includes(e.toAccountId)) return false;
+        if (catF && e.categoryId !== catF) return false;
+        if (noFile && (e.files || []).length) return false;
+        if (q && !normalize(e.description + ' ' + e.notes).includes(q)) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+      let tin = 0, tout = 0;
+      $('fin-list-body').innerHTML = rows.map(e => {
+        const cat = finCat(e.categoryId), internal = finIsInternal(e);
+        const v = Number(e.amount);
+        if (!internal) { if (e.kind === 'receita') tin += v; else if (e.kind === 'despesa') tout += v; }
+        const nf = (e.files || []).length;
+        const sub = e.kind === 'transferencia' ? 'Transferência entre contas' : (cat ? cat.name : 'Sem categoria');
+        const conta = e.kind === 'transferencia' ? `${escapeHtml(finAccName(e.accountId))} → ${escapeHtml(finAccName(e.toAccountId))}` : escapeHtml(finAccName(e.accountId));
+        const inCell = e.kind === 'receita' ? `<span class="money ${internal ? '' : 'in'}">${money(v)}</span>` : (e.kind === 'transferencia' ? `<span class="money">${money(v)}</span>` : '');
+        const outCell = e.kind === 'despesa' ? `<span class="money ${internal ? '' : 'out'}">${money(v)}</span>` : (e.kind === 'transferencia' ? `<span class="money">${money(v)}</span>` : '');
+        return `<tr class="person-row" data-action="open-fin" data-id="${escapeHtml(e.id)}">
+          <td data-label="Data"><span class="cell-strong">${formatDatePt(e.date)}</span></td>
+          <td data-label="Descrição"><span class="cell-strong">${escapeHtml(e.description)}</span>${e.fund === 'casa_nova' ? '<span class="fund-tag">Casa Nova</span>' : ''}${internal ? '<span class="fund-tag tag-internal">entre contas</span>' : ''}
+            <span class="cell-sub">${escapeHtml(sub)}${e.method ? ' · ' + escapeHtml(FIN_METHOD[e.method] || e.method) : ''}${nf ? ` · <span class="clip">📎 ${nf}</span>` : ''}</span></td>
+          <td data-label="Conta">${conta}</td>
+          <td data-label="Entrada" class="money">${inCell || '<span class="muted">—</span>'}</td>
+          <td data-label="Saída" class="money">${outCell || '<span class="muted">—</span>'}</td>
+          <td class="text-right"><div class="row-actions">
+            <button class="btn-icon" data-action="open-fin" data-id="${escapeHtml(e.id)}" aria-label="${edit ? 'Editar' : 'Ver'}" title="${edit ? 'Editar' : 'Ver'}">${ICONS.edit}</button>
+            ${edit ? `<button class="btn-icon danger" data-action="delete-fin" data-id="${escapeHtml(e.id)}" aria-label="Excluir" title="Excluir">${ICONS.trash}</button>` : ''}
+          </div></td></tr>`;
+      }).join('');
+      $('fin-count').textContent = `${plural(rows.length, 'lançamento', 'lançamentos')} · entradas ${money(tin)} · saídas ${money(tout)}`;
+      const empty = rows.length === 0;
+      $('fin-empty-state').hidden = !empty;
+      $('fin-table').hidden = empty;
+      if (empty) {
+        $('fin-empty-title').textContent = finData().entries.length ? 'Nenhum lançamento encontrado' : 'Nenhum lançamento ainda';
+        $('fin-empty-text').textContent = finData().entries.length ? 'Escolha outro mês ou ajuste os filtros.' : (edit ? 'Use “Novo lançamento” ou “Importar extrato”.' : 'O tesoureiro ainda não lançou nada.');
+      }
+      $('fin-desc-list').innerHTML = [...new Set(finData().entries.map(e => e.description))].slice(-300).map(d => `<option value="${escapeHtml(d)}">`).join('');
+    }
+
+    function renderFinBalances() {
+      const from = `${finMonth}-01`, to = monthEnd(finMonth), before = prevDay(from);
+      const row = (a, cls) => {
+        const f = finFlows(a.id, from, to);
+        const end = finBalance(a.id, to);
+        return `<tr class="acc-row ${cls}"><td>${escapeHtml(a.name)}${a.active ? '' : ' <span class="fund-tag tag-internal">inativa</span>'}</td>
+          <td class="money">${money(finBalance(a.id, before))}</td><td class="money in">${money(f.inn)}</td><td class="money out">${money(f.out)}</td>
+          <td class="money cell-strong ${end < 0 ? 'neg' : ''}">${money(end)}</td></tr>`;
+      };
+      let html = '<thead><tr><th>Conta</th><th class="text-right">Saldo no início do mês</th><th class="text-right">Entradas</th><th class="text-right">Saídas</th><th class="text-right">Saldo no fim do mês</th></tr></thead><tbody>';
+      let total = 0;
+      finData().accounts.filter(a => !a.parentId).forEach(a => {
+        total += finBalance(a.id, to);
+        if (a.kind === 'banco') {
+          html += row(a, 'parent');
+          finData().accounts.filter(c => c.parentId === a.id).forEach(c => { html += row(c, 'child'); });
+        } else html += row(a, '');
+      });
+      html += `<tr class="acc-row parent"><td>Total da igreja</td><td></td><td></td><td></td><td class="money">${money(total)}</td></tr></tbody>`;
+      $('fin-balances').innerHTML = html;
+    }
+
+    function renderFinSummary() {
+      const year = finMonth.slice(0, 4);
+      const ents = finData().entries.filter(e => e.date.slice(0, 4) === year && !finIsInternal(e));
+      const sum = (filter) => { const m = Array(12).fill(0); ents.filter(filter).forEach(e => { m[Number(e.date.slice(5, 7)) - 1] += Number(e.amount); }); return m; };
+      const cells = (arr, cls = '') => arr.map(v => `<td class="money ${cls}">${v ? money(v) : '<span class="muted">—</span>'}</td>`).join('') + `<td class="money cell-strong ${cls}">${money(arr.reduce((a, b) => a + b, 0))}</td>`;
+      const add = (a, b) => a.map((v, i) => v + b[i]);
+      let html = `<thead><tr><th>${year}</th>${MONTHS.map(m => `<th class="text-right">${m.slice(0, 3)}</th>`).join('')}<th class="text-right">Total</th></tr></thead><tbody>`;
+      const section = (kind, title) => {
+        let tot = Array(12).fill(0);
+        html += `<tr class="grp"><td>${title}</td>${'<td></td>'.repeat(13)}</tr>`;
+        const cats = finData().categories.filter(c => c.kind === kind);
+        [...new Set(cats.map(c => c.grp || 'Outras'))].forEach(g => {
+          const gc = cats.filter(c => (c.grp || 'Outras') === g).map(c => [c, sum(e => e.categoryId === c.id)]).filter(([, m]) => m.some(Boolean));
+          if (!gc.length) return;
+          let gt = Array(12).fill(0);
+          gc.forEach(([c, m]) => { gt = add(gt, m); html += `<tr><td>&nbsp;&nbsp;${escapeHtml(c.name)}</td>${cells(m)}</tr>`; });
+          html += `<tr><td class="cell-strong">${escapeHtml(g)}</td>${cells(gt)}</tr>`;
+          tot = add(tot, gt);
+        });
+        html += `<tr class="total"><td>Total de ${title.toLowerCase()}</td>${cells(tot, kind === 'receita' ? 'in' : 'out')}</tr>`;
+        return tot;
+      };
+      const r = section('receita', 'Entradas');
+      const d = section('despesa', 'Saídas');
+      html += `<tr class="total"><td>Resultado</td>${cells(r.map((v, i) => v - d[i]))}</tr>`;
+      const presb = sum(e => e.kind === 'receita' && (finCat(e.categoryId) || {}).presb).map(v => v * PRESB_RATE);
+      html += `<tr><td>7% do Presbitério</td>${cells(presb)}</tr></tbody>`;
+      $('fin-summary').innerHTML = html;
+      $('fin-summary-hint').textContent = 'Transferências entre contas, aplicações e resgates não entram no resumo. Os 7% do Presbitério são calculados sobre as categorias de dízimos e ofertas.';
+    }
+
+    function renderFinSetup() {
+      const edit = can('financeiro', 2);
+      const btn = (act, id) => edit ? `<button class="btn-icon" data-action="${act}" data-id="${escapeHtml(id)}" aria-label="Editar" title="Editar">${ICONS.edit}</button>` : '';
+      const KIND_ACC = { banco: 'conta-mãe', corrente: 'corrente', caixa: 'caixa', capital: 'capital', poupanca: 'poupança', aplicacao: 'aplicação' };
+      let html = '';
+      finData().accounts.filter(a => !a.parentId).forEach(a => {
+        html += `<li><span><span class="cell-strong">${escapeHtml(a.name)}</span> <span class="muted">· ${KIND_ACC[a.kind] || a.kind}</span></span>${btn('edit-fin-account', a.id)}</li>`;
+        finData().accounts.filter(c => c.parentId === a.id).forEach(c => {
+          html += `<li class="sub"><span>${escapeHtml(c.name)} <span class="muted">· ${KIND_ACC[c.kind] || c.kind}${Number(c.openingBalance) ? ' · saldo inicial ' + money(c.openingBalance) + (c.openingDate ? ' em ' + formatDatePt(c.openingDate) : '') : ''}</span>${c.active ? '' : ' <span class="fund-tag tag-internal">inativa</span>'}</span>${btn('edit-fin-account', c.id)}</li>`;
+        });
+      });
+      $('fin-accounts-list').innerHTML = html;
+      let ch = '';
+      [['receita', 'Entradas'], ['despesa', 'Saídas'], ['interno', 'Movimento entre contas']].forEach(([k, t]) => {
+        ch += `<li class="grp-title">${t}</li>`;
+        finData().categories.filter(c => c.kind === k).forEach(c => {
+          ch += `<li><span>${escapeHtml(c.name)} <span class="muted">· ${escapeHtml(c.grp || '')}${c.presb ? ' · base dos 7%' : ''}</span>${c.active ? '' : ' <span class="fund-tag tag-internal">inativa</span>'}</span>${btn('edit-fin-category', c.id)}</li>`;
+        });
+      });
+      $('fin-categories-list').innerHTML = ch;
+    }
+
+    // ---- lançamento ------------------------------------------------------------------
+    function finKindSelected() { const r = document.querySelector('input[name="fin-kind"]:checked'); return r ? r.value : 'receita'; }
+    function syncFinKind(selectedCat) {
+      const k = finKindSelected();
+      $('fin-entry-to-group').hidden = k !== 'transferencia';
+      $('fin-entry-cat-group').hidden = k === 'transferencia';
+      $('fin-entry-account-label').innerHTML = (k === 'transferencia' ? 'Sai da conta' : 'Conta') + ' <span class="req">*</span>';
+      if (k !== 'transferencia') $('fin-entry-category').innerHTML = finCategoryOptionsHtml(k, selectedCat ?? $('fin-entry-category').value);
+    }
+    function renderFinFiles(e) {
+      const edit = can('financeiro', 2);
+      const saved = (e && e.files) || [];
+      const kb = (n) => n > 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+      $('fin-entry-files').innerHTML = saved.map(f => `<li><span class="grow">📎 ${escapeHtml(f.name)} <span class="muted">· ${kb(f.size)}</span></span>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="get-fin-file" data-id="${escapeHtml(f.id)}">Abrir</button>
+          ${edit ? `<button type="button" class="btn-icon danger" data-action="delete-fin-file" data-id="${escapeHtml(f.id)}" aria-label="Excluir comprovante" title="Excluir comprovante">${ICONS.trash}</button>` : ''}</li>`).join('')
+        + finPendingFiles.map((f, i) => `<li><span class="grow">⏳ ${escapeHtml(f.name)} <span class="muted">· será enviado ao salvar</span></span>
+          <button type="button" class="btn-icon danger" data-action="drop-fin-file" data-id="${i}" aria-label="Remover" title="Remover">${ICONS.trash}</button></li>`).join('')
+        || '<li><span class="grow muted">Nenhum comprovante anexado.</span></li>';
+    }
+    function openFinEntryModal(id = null) {
+      const e = id ? finData().entries.find(x => x.id === id) : null;
+      if (id && !e) return;
+      const edit = can('financeiro', 2);
+      if (!e && !edit) return;
+      finPendingFiles = [];
+      $('form-fin-entry').reset();
+      $('modal-fin-entry-title').textContent = e ? (edit ? 'Editar lançamento' : 'Lançamento') : 'Novo lançamento';
+      const opts = finAccountOptions(false).map(([v, l]) => `<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join('');
+      $('fin-entry-account').innerHTML = opts;
+      $('fin-entry-to').innerHTML = '<option value="">Escolha…</option>' + opts;
+      document.querySelector(`input[name="fin-kind"][value="${e ? e.kind : 'receita'}"]`).checked = true;
+      $('fin-entry-id').value = e ? e.id : '';
+      $('fin-entry-date').value = e ? e.date : (todayISO().slice(0, 7) === finMonth ? todayISO() : `${finMonth}-01`);
+      $('fin-entry-amount').value = e ? String(Number(e.amount).toFixed(2)).replace('.', ',') : '';
+      $('fin-entry-desc').value = e ? e.description : '';
+      $('fin-entry-account').value = e ? e.accountId : (finAcc('a-sicoob-cc') ? 'a-sicoob-cc' : (finLeafAccounts()[0] || {}).id || '');
+      $('fin-entry-to').value = e ? (e.toAccountId || '') : '';
+      $('fin-entry-method').value = e ? e.method : '';
+      $('fin-entry-fund').value = e ? e.fund : '';
+      $('fin-entry-notes').value = e ? e.notes : '';
+      syncFinKind(e ? e.categoryId : '');
+      renderFinFiles(e);
+      $('fin-file-add').hidden = !edit || !REMOTE;
+      $('fin-entry-updated').textContent = e && e.updatedAt ? `Última alteração em ${new Date(e.updatedAt).toLocaleString('pt-BR')}${e.updatedBy ? ' por ' + e.updatedBy : ''}.` : '';
+      $('form-fin-entry').querySelectorAll('input, select, textarea').forEach(el => { if (el.type !== 'hidden' && el.type !== 'file') el.disabled = !edit; });
+      $('fin-readonly-note').hidden = edit;
+      $('btn-fin-save').hidden = !edit;
+      $('btn-fin-delete').hidden = !edit || !e;
+      $('btn-fin-cancel').textContent = edit ? 'Cancelar' : 'Fechar';
+      openModal('modal-fin-entry', edit ? $('fin-entry-amount') : $('btn-fin-cancel'));
+    }
+
+    async function saveFinEntryFromForm() {
+      if (!can('financeiro', 2)) return;
+      const kind = finKindSelected();
+      const amount = parseMoney($('fin-entry-amount').value);
+      const p = {
+        id: $('fin-entry-id').value || uid('x'), kind, date: $('fin-entry-date').value, amount,
+        description: $('fin-entry-desc').value.trim(), accountId: $('fin-entry-account').value,
+        toAccountId: kind === 'transferencia' ? $('fin-entry-to').value : '', categoryId: kind === 'transferencia' ? '' : $('fin-entry-category').value,
+        method: $('fin-entry-method').value, fund: $('fin-entry-fund').value, notes: $('fin-entry-notes').value.trim()
+      };
+      if (!p.date) { showToast('Informe a data.', 'error'); return; }
+      if (!(amount > 0)) { showToast('Informe um valor maior que zero (ex: 150,00).', 'error'); $('fin-entry-amount').focus(); return; }
+      if (!p.description) { showToast('Informe a descrição.', 'error'); return; }
+      if (kind === 'transferencia' && (!p.toAccountId || p.toAccountId === p.accountId)) { showToast('Escolha uma conta de destino diferente.', 'error'); return; }
+      if (kind !== 'transferencia' && !p.categoryId) { showToast('Escolha a categoria.', 'error'); return; }
+      const isNew = !$('fin-entry-id').value;
+      const files = finPendingFiles.slice();
+      if (!REMOTE) {
+        const list = finData().entries;
+        const old = list.find(x => x.id === p.id);
+        if (old) Object.assign(old, p); else list.push({ ...p, files: [] });
+        closeModal($('modal-fin-entry'));
+        commit(null, null, isNew ? 'Lançamento registrado.' : 'Lançamento atualizado.');
+        return;
+      }
+      $('btn-fin-save').disabled = true;
+      try {
+        const ok = await remoteCall('upsertFinEntry', p, files.length ? null : (isNew ? 'Lançamento registrado.' : 'Lançamento atualizado.'));
+        if (!ok) return;
+        for (const f of files) {
+          const sent = await remoteCall('uploadFinFile', { entryId: p.id, name: f.name, mime: f.mime, data: f.data }, null);
+          if (!sent) return;
+        }
+        if (files.length) showToast(`Lançamento salvo com ${plural(files.length, 'comprovante', 'comprovantes')}.`);
+        finPendingFiles = [];
+        closeModal($('modal-fin-entry'));
+        renderAll();
+      } finally { $('btn-fin-save').disabled = false; }
+    }
+
+    async function deleteFinEntry(id) {
+      const e = finData().entries.find(x => x.id === id);
+      if (!e || !can('financeiro', 2)) return;
+      if (!await confirmDialog(`Excluir o lançamento “${e.description}” de ${formatDatePt(e.date)} (${money(e.amount)})? Os comprovantes dele também serão apagados.`, { title: 'Excluir lançamento', okLabel: 'Excluir', danger: true })) return;
+      closeModal($('modal-fin-entry'));
+      appData.fin.entries = finData().entries.filter(x => x.id !== id);
+      commit('deleteFinEntry', { id }, 'Lançamento excluído.');
+    }
+
+    // fotos viram JPEG de até 1600 px; PDF vai como está (até 3 MB)
+    function blobToBase64(blob) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
+    }
+    async function prepareFinFile(file) {
+      if (file.type === 'application/pdf') {
+        if (file.size > 3 * 1024 * 1024) throw new Error(`“${file.name}” passa de 3 MB.`);
+        return { name: file.name, mime: 'application/pdf', data: await blobToBase64(file) };
+      }
+      if (!/^image\//.test(file.type)) throw new Error(`“${file.name}” não é foto nem PDF.`);
+      const url = URL.createObjectURL(file);
+      try {
+        const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(`Não foi possível ler “${file.name}”.`)); i.src = url; });
+        const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+        const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.8));
+        if (!blob || blob.size > 3 * 1024 * 1024) throw new Error(`“${file.name}” ficou grande demais.`);
+        return { name: file.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', data: await blobToBase64(blob) };
+      } finally { URL.revokeObjectURL(url); }
+    }
+    async function addFinFiles(fileList) {
+      for (const f of Array.from(fileList)) {
+        try { finPendingFiles.push(await prepareFinFile(f)); } catch (e) { showToast(e.message, 'error'); }
+      }
+      const id = $('fin-entry-id').value;
+      renderFinFiles(id ? finData().entries.find(x => x.id === id) : null);
+    }
+    async function openFinFile(id) {
+      try {
+        const r = await api('getFinFile', { id });
+        const bin = atob(r.file.data), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([bytes], { type: r.file.mime }));
+        const a = document.createElement('a');
+        a.href = url; a.download = r.file.name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      } catch (e) { handleApiError(e); }
+    }
+    async function deleteFinFile(id) {
+      if (!can('financeiro', 2)) return;
+      if (!await confirmDialog('Excluir este comprovante?', { title: 'Excluir comprovante', okLabel: 'Excluir', danger: true })) return;
+      const ok = await remoteCall('deleteFinFile', { id }, 'Comprovante excluído.');
+      if (ok) { const eid = $('fin-entry-id').value; renderFinFiles(finData().entries.find(x => x.id === eid)); openModal('modal-fin-entry'); }
+    }
+
+    // ---- contas e categorias ----------------------------------------------------------
+    function openFinAccountModal(id = null) {
+      if (!can('financeiro', 2)) return;
+      const a = id ? finAcc(id) : null;
+      $('form-fin-account').reset();
+      $('modal-fin-account-title').textContent = a ? 'Editar conta' : 'Nova conta';
+      $('fin-acc-id').value = a ? a.id : '';
+      $('fin-acc-name').value = a ? a.name : '';
+      $('fin-acc-kind').value = a ? a.kind : 'corrente';
+      $('fin-acc-parent').innerHTML = '<option value="">Nenhuma (conta independente)</option>' +
+        finData().accounts.filter(x => x.kind === 'banco' && x.id !== (a && a.id)).map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join('');
+      $('fin-acc-parent').value = a ? (a.parentId || '') : (finAcc('a-sicoob') ? 'a-sicoob' : '');
+      $('fin-acc-opening').value = a && Number(a.openingBalance) ? Number(a.openingBalance).toFixed(2).replace('.', ',') : '';
+      $('fin-acc-opening-date').value = a ? a.openingDate : '';
+      $('fin-acc-active').checked = a ? a.active : true;
+      const sync = () => { const banco = $('fin-acc-kind').value === 'banco'; $('fin-acc-parent-group').hidden = banco; $('fin-acc-opening-group').hidden = banco; };
+      $('fin-acc-kind').onchange = sync; sync();
+      openModal('modal-fin-account');
+    }
+    function saveFinAccountFromForm() {
+      const kind = $('fin-acc-kind').value;
+      const opening = $('fin-acc-opening').value.trim() ? parseMoney($('fin-acc-opening').value) : 0;
+      if (!Number.isFinite(opening)) { showToast('Saldo inicial inválido.', 'error'); return; }
+      const p = { id: $('fin-acc-id').value || uid('a'), name: $('fin-acc-name').value.trim(), kind,
+        parentId: kind === 'banco' ? '' : $('fin-acc-parent').value, openingBalance: kind === 'banco' ? 0 : opening,
+        openingDate: $('fin-acc-opening-date').value, active: $('fin-acc-active').checked };
+      if (!p.name) { showToast('Informe o nome.', 'error'); return; }
+      closeModal($('modal-fin-account'));
+      remoteCall('upsertFinAccount', p, 'Conta salva.');
+    }
+    function openFinCategoryModal(id = null) {
+      if (!can('financeiro', 2)) return;
+      const c = id ? finCat(id) : null;
+      $('form-fin-category').reset();
+      $('modal-fin-category-title').textContent = c ? 'Editar categoria' : 'Nova categoria';
+      $('fin-cat-id').value = c ? c.id : '';
+      $('fin-cat-name').value = c ? c.name : '';
+      $('fin-cat-kind').value = c ? c.kind : 'despesa';
+      $('fin-cat-grp').value = c ? c.grp : '';
+      $('fin-cat-presb').checked = !!(c && c.presb);
+      $('fin-cat-active').checked = c ? c.active : true;
+      $('fin-grp-list').innerHTML = [...new Set(finData().categories.map(x => x.grp).filter(Boolean))].map(g => `<option value="${escapeHtml(g)}">`).join('');
+      openModal('modal-fin-category');
+    }
+    function saveFinCategoryFromForm() {
+      const p = { id: $('fin-cat-id').value || uid('c'), name: $('fin-cat-name').value.trim(), kind: $('fin-cat-kind').value,
+        grp: $('fin-cat-grp').value.trim(), presb: $('fin-cat-presb').checked, active: $('fin-cat-active').checked };
+      if (!p.name) { showToast('Informe o nome.', 'error'); return; }
+      closeModal($('modal-fin-category'));
+      remoteCall('upsertFinCategory', p, 'Categoria salva.');
+    }
+
+    // ---- importar extrato (CSV: Data;Descrição;Entrada;Saída;Categoria;Conta;Forma;Fundo;Observações) ----------
+    function importFinFile(file) {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        let entries;
+        try {
+          let text = reader.result;
+          if (text.includes('�')) text = new TextDecoder('windows-1252').decode(new Uint8Array(await file.arrayBuffer()));
+          const rows = parseCsv(text);
+          if (rows.length < 2) throw new Error('A planilha está vazia.');
+          const head = rows[0].map(colKey);
+          const col = (...names) => head.findIndex(h => names.includes(h));
+          const iDate = col('data'), iDesc = col('descricao', 'movimentacaofinanceira', 'historico'), iIn = col('entrada', 'credito'),
+                iOut = col('saida', 'debito'), iVal = col('valor'), iCat = col('categoria'), iAcc = col('conta'), iMet = col('forma'),
+                iFund = col('fundo'), iNotes = col('observacoes', 'obs');
+          if (iDate < 0 || iDesc < 0 || (iVal < 0 && iIn < 0 && iOut < 0)) throw new Error('A planilha precisa das colunas Data, Descrição e Entrada/Saída (ou Valor).');
+          const catBy = {}; finData().categories.forEach(c => { catBy[colKey(c.name)] = c; });
+          const accBy = {}; finLeafAccounts().forEach(a => { accBy[colKey(a.name)] = a; accBy[colKey(finAccName(a.id))] = a; });
+          const filterAcc = $('fin-filter-account').value;
+          const defAcc = (finAcc(filterAcc) && finAcc(filterAcc).kind !== 'banco') ? filterAcc : (finAcc('a-sicoob-cc') ? 'a-sicoob-cc' : (finLeafAccounts()[0] || {}).id);
+          const metBy = {}; Object.entries(FIN_METHOD).forEach(([k, l]) => { metBy[colKey(l)] = k; metBy[k] = k; });
+          entries = rows.slice(1).map((r, n) => {
+            const get = (i) => i >= 0 ? (r[i] || '').trim() : '';
+            const date = csvDate(get(iDate));
+            if (!date) return null;
+            let inn = parseMoney(get(iIn)), out = parseMoney(get(iOut));
+            if (iVal >= 0 && !(inn > 0) && !(out > 0)) { const v = parseMoney(get(iVal)); if (v > 0) inn = v; else if (v < 0) out = -v; }
+            const kind = inn > 0 ? 'receita' : (out > 0 ? 'despesa' : null);
+            if (!kind) return null;
+            let cat = catBy[colKey(get(iCat))];
+            if (!cat || (cat.kind !== kind && cat.kind !== 'interno')) cat = finCat(kind === 'receita' ? 'c-outrec' : 'c-aclass') || finData().categories.find(c => c.kind === kind);
+            const acc = accBy[colKey(get(iAcc))];
+            return { date, kind, description: get(iDesc).slice(0, 200) || 'Sem descrição', amount: kind === 'receita' ? inn : out,
+              accountId: acc ? acc.id : defAcc, categoryId: cat ? cat.id : '', method: metBy[colKey(get(iMet))] || '',
+              fund: /casa ?nova/i.test(get(iFund)) ? 'casa_nova' : '', notes: get(iNotes) };
+          }).filter(Boolean);
+        } catch (e) { showToast(e.message || 'Não foi possível ler a planilha.', 'error'); return; }
+        if (!entries.length) { showToast('Nenhum lançamento encontrado na planilha.', 'error'); return; }
+        const tin = entries.filter(e => e.kind === 'receita').reduce((t, e) => t + e.amount, 0);
+        const tout = entries.filter(e => e.kind === 'despesa').reduce((t, e) => t + e.amount, 0);
+        const noCat = entries.filter(e => e.categoryId === 'c-aclass' || e.categoryId === 'c-outrec').length;
+        const ok = await confirmDialog(`Importar ${plural(entries.length, 'lançamento', 'lançamentos')}? Entradas ${money(tin)}, saídas ${money(tout)}.${noCat ? ` ${noCat} sem categoria reconhecida entram como “A classificar” ou “Outras receitas”.` : ''} Nada do que já foi lançado é apagado.`, { title: 'Importar extrato', okLabel: 'Importar' });
+        if (!ok) return;
+        await remoteCall('importFinEntries', { entries }, 'Extrato importado.');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    /* ==========================================================================
        USUÁRIOS (somente administradores)
        ========================================================================== */
     function renderUsers() {
@@ -3716,6 +4515,22 @@
       $('people-bday-month').addEventListener('change', (e) => { peopleBdayMonth = Number(e.target.value); renderMembros(); });
       $('form-person').addEventListener('submit', (e) => { e.preventDefault(); savePersonFromForm(); });
       $('btn-delete-person').addEventListener('click', () => deletePerson($('person-id').value));
+      // Financeiro
+      $('fin-month').addEventListener('change', (e) => { if (e.target.value) { finMonth = e.target.value; renderFinanceiro(); } });
+      document.querySelectorAll('.fin-tab').forEach(b => b.addEventListener('click', () => { finTab = b.dataset.finTab; renderFinanceiro(); }));
+      document.querySelectorAll('[data-ffilter]').forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', () => renderFinEntries()));
+      $('btn-fin-new').addEventListener('click', () => openFinEntryModal());
+      $('btn-fin-import').addEventListener('click', () => $('fin-import-file').click());
+      $('fin-import-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importFinFile(f); });
+      document.querySelectorAll('input[name="fin-kind"]').forEach(r => r.addEventListener('change', () => syncFinKind()));
+      $('btn-fin-add-file').addEventListener('click', () => $('fin-entry-file-input').click());
+      $('fin-entry-file-input').addEventListener('change', (e) => { const fl = Array.from(e.target.files); e.target.value = ''; if (fl.length) addFinFiles(fl); });
+      $('form-fin-entry').addEventListener('submit', (e) => { e.preventDefault(); saveFinEntryFromForm(); });
+      $('btn-fin-delete').addEventListener('click', () => deleteFinEntry($('fin-entry-id').value));
+      $('btn-fin-new-account').addEventListener('click', () => openFinAccountModal());
+      $('btn-fin-new-category').addEventListener('click', () => openFinCategoryModal());
+      $('form-fin-account').addEventListener('submit', (e) => { e.preventDefault(); saveFinAccountFromForm(); });
+      $('form-fin-category').addEventListener('submit', (e) => { e.preventDefault(); saveFinCategoryFromForm(); });
       // troca rápida da situação direto na lista (só quem edita o rol)
       $('people-list-body').addEventListener('change', (e) => {
         const sel = e.target.closest('.pstatus-select');
@@ -3820,6 +4635,13 @@
           case 'delete-user': deleteUser(id); break;
           case 'open-person': if (!e.target.closest('.pstatus-select')) openPersonModal(id); break;
           case 'delete-person': deletePerson(id); break;
+          case 'open-fin': openFinEntryModal(id); break;
+          case 'delete-fin': deleteFinEntry(id); break;
+          case 'get-fin-file': openFinFile(id); break;
+          case 'delete-fin-file': deleteFinFile(id); break;
+          case 'drop-fin-file': { finPendingFiles.splice(Number(id), 1); const eid = $('fin-entry-id').value; renderFinFiles(eid ? finData().entries.find(x => x.id === eid) : null); break; }
+          case 'edit-fin-account': openFinAccountModal(id); break;
+          case 'edit-fin-category': openFinCategoryModal(id); break;
         }
       });
 

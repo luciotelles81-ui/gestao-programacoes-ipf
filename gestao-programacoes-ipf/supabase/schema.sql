@@ -95,6 +95,130 @@ create table if not exists public.ipf_people (
 );
 create index if not exists ipf_people_name_idx on public.ipf_people (lower(name));
 
+-- FINANCEIRO (etapa 3): contas (conta-mãe e subcontas), categorias, lançamentos e comprovantes
+create table if not exists public.ipf_fin_accounts (
+  id              text primary key,
+  name            text not null,
+  parent_id       text references public.ipf_fin_accounts (id) on delete restrict,
+  kind            text not null default 'corrente' check (kind in ('banco','corrente','caixa','capital','poupanca','aplicacao')),
+  opening_balance numeric(14,2) not null default 0,
+  opening_date    text not null default '',
+  active          boolean not null default true,
+  sort            int not null default 0,
+  created_at      timestamptz not null default now()
+);
+create table if not exists public.ipf_fin_categories (
+  id         text primary key,
+  name       text not null,
+  kind       text not null check (kind in ('receita','despesa','interno')),
+  grp        text not null default '',
+  presb      boolean not null default false,   -- entra na base dos 7% do Presbitério (dízimos e ofertas)
+  active     boolean not null default true,
+  sort       int not null default 0
+);
+create table if not exists public.ipf_fin_entries (
+  id            text primary key,
+  date          text not null,
+  kind          text not null check (kind in ('receita','despesa','transferencia')),
+  description   text not null default '',
+  amount        numeric(14,2) not null check (amount > 0),
+  account_id    text not null references public.ipf_fin_accounts (id),
+  to_account_id text references public.ipf_fin_accounts (id),
+  category_id   text references public.ipf_fin_categories (id),
+  method        text not null default '',
+  fund          text not null default '',
+  notes         text not null default '',
+  created_at    timestamptz not null default now(),
+  created_by    text not null default '',
+  updated_at    timestamptz not null default now(),
+  updated_by    text not null default ''
+);
+create index if not exists ipf_fin_entries_date_idx on public.ipf_fin_entries (date);
+create table if not exists public.ipf_fin_files (
+  id         text primary key,
+  entry_id   text not null references public.ipf_fin_entries (id) on delete cascade,
+  name       text not null default '',
+  mime       text not null default '',
+  size       int not null default 0,
+  data       bytea not null,
+  created_at timestamptz not null default now(),
+  created_by text not null default ''
+);
+create index if not exists ipf_fin_files_entry_idx on public.ipf_fin_files (entry_id);
+
+-- contas e categorias iniciais, iguais às da planilha do caixa (o tesoureiro pode mudar depois)
+insert into public.ipf_fin_accounts (id, name, parent_id, kind, sort) values
+  ('a-sicoob', 'SICOOB', null, 'banco', 1),
+  ('a-sicoob-cc', 'Conta Corrente', 'a-sicoob', 'corrente', 2),
+  ('a-sicoob-projeto', 'Conta Corrente · Projeto Casa Nova', 'a-sicoob', 'corrente', 3),
+  ('a-sicoob-capital', 'Conta Capital', 'a-sicoob', 'capital', 4),
+  ('a-sicoob-poupanca', 'Poupança Cooperada', 'a-sicoob', 'poupanca', 5),
+  ('a-sicoob-rdc', 'Aplicação RDC', 'a-sicoob', 'aplicacao', 6),
+  ('a-sicoob-resgate', 'Aplicação Resgate Automático', 'a-sicoob', 'aplicacao', 7),
+  ('a-caixa', 'Caixa físico (espécie)', null, 'caixa', 8)
+on conflict (id) do nothing;
+
+insert into public.ipf_fin_categories (id, name, kind, grp, presb, sort) values
+  ('c-dizofe', 'Dízimos e ofertas', 'receita', 'Dízimos e ofertas', true, 10),
+  ('c-dizimos', 'Dízimos', 'receita', 'Dízimos e ofertas', true, 11),
+  ('c-ofertas', 'Ofertas', 'receita', 'Dízimos e ofertas', true, 12),
+  ('c-casanova', 'Oferta especial · Projeto Casa Nova', 'receita', 'Ofertas especiais', false, 20),
+  ('c-ofesp', 'Outras ofertas especiais', 'receita', 'Ofertas especiais', false, 21),
+  ('c-rendim', 'Rendimentos e juros', 'receita', 'Outras receitas', false, 30),
+  ('c-outrec', 'Outras receitas', 'receita', 'Outras receitas', false, 31),
+  ('c-congruas', 'Côngruas pastorais', 'despesa', 'Pessoas', false, 100),
+  ('c-ferias', 'Férias do pastor', 'despesa', 'Pessoas', false, 101),
+  ('c-decimo', '13º do pastor', 'despesa', 'Pessoas', false, 102),
+  ('c-saude', 'Plano de saúde', 'despesa', 'Pessoas', false, 103),
+  ('c-ajuda', 'Ajuda de custo', 'despesa', 'Pessoas', false, 104),
+  ('c-telefone', 'Telefonia pastoral', 'despesa', 'Pessoas', false, 105),
+  ('c-inss', 'INSS', 'despesa', 'Pessoas', false, 106),
+  ('c-treinam', 'Treinamentos', 'despesa', 'Pessoas', false, 107),
+  ('c-transp', 'Transporte e deslocamentos', 'despesa', 'Pessoas', false, 108),
+  ('c-livros', 'Livros', 'despesa', 'Pessoas', false, 109),
+  ('c-contador', 'Contador(a)', 'despesa', 'Pessoas', false, 110),
+  ('c-zeladora', 'Zeladoria', 'despesa', 'Pessoas', false, 111),
+  ('c-pastaux', 'Pastor auxiliar', 'despesa', 'Pessoas', false, 112),
+  ('c-instlouvor', 'Instrutor de louvor', 'despesa', 'Pessoas', false, 113),
+  ('c-instcoral', 'Instrutor de coral', 'despesa', 'Pessoas', false, 114),
+  ('c-maoobra', 'Mão de obra e serviços', 'despesa', 'Pessoas', false, 115),
+  ('c-outpess', 'Outras despesas com pessoas', 'despesa', 'Pessoas', false, 119),
+  ('c-aluguel', 'Aluguel do templo', 'despesa', 'Administrativas', false, 200),
+  ('c-energia', 'Energia elétrica', 'despesa', 'Administrativas', false, 201),
+  ('c-agua', 'Água e esgoto', 'despesa', 'Administrativas', false, 202),
+  ('c-iptu', 'IPTU', 'despesa', 'Administrativas', false, 203),
+  ('c-presb', 'Presbitério e Supremo Concílio', 'despesa', 'Administrativas', false, 204),
+  ('c-consumo', 'Material de consumo', 'despesa', 'Administrativas', false, 205),
+  ('c-grafica', 'Serviços gráficos', 'despesa', 'Administrativas', false, 206),
+  ('c-internet', 'Internet', 'despesa', 'Administrativas', false, 207),
+  ('c-expediente', 'Material de expediente', 'despesa', 'Administrativas', false, 208),
+  ('c-tarifas', 'Tarifas bancárias', 'despesa', 'Administrativas', false, 209),
+  ('c-impostos', 'Impostos e IRRF', 'despesa', 'Administrativas', false, 210),
+  ('c-outadm', 'Outras despesas administrativas', 'despesa', 'Administrativas', false, 219),
+  ('c-equip', 'Aquisição de equipamentos', 'despesa', 'Manutenção e patrimônio', false, 300),
+  ('c-manequip', 'Manutenção de equipamentos', 'despesa', 'Manutenção e patrimônio', false, 301),
+  ('c-manmoveis', 'Manutenção de móveis', 'despesa', 'Manutenção e patrimônio', false, 302),
+  ('c-manpredial', 'Manutenção predial e segurança', 'despesa', 'Manutenção e patrimônio', false, 303),
+  ('c-alugequip', 'Aluguel de equipamentos', 'despesa', 'Manutenção e patrimônio', false, 304),
+  ('c-limpeza', 'Material de limpeza', 'despesa', 'Manutenção e patrimônio', false, 305),
+  ('c-imovel', 'Aquisição de imóvel ou terreno', 'despesa', 'Manutenção e patrimônio', false, 306),
+  ('c-outman', 'Outras despesas de manutenção', 'despesa', 'Manutenção e patrimônio', false, 309),
+  ('c-infantil', 'Departamento Infantil', 'despesa', 'Eventos e evangelismo', false, 400),
+  ('c-louvor', 'Ministério de Louvor', 'despesa', 'Eventos e evangelismo', false, 401),
+  ('c-ebd', 'Escola Bíblica Dominical', 'despesa', 'Eventos e evangelismo', false, 402),
+  ('c-familia', 'Ministérios de Família', 'despesa', 'Eventos e evangelismo', false, 403),
+  ('c-diaconia', 'Junta Diaconal', 'despesa', 'Eventos e evangelismo', false, 404),
+  ('c-conselho', 'Conselho', 'despesa', 'Eventos e evangelismo', false, 405),
+  ('c-uph', 'UPH', 'despesa', 'Eventos e evangelismo', false, 406),
+  ('c-saf', 'SAF', 'despesa', 'Eventos e evangelismo', false, 407),
+  ('c-ump', 'UMP', 'despesa', 'Eventos e evangelismo', false, 408),
+  ('c-upa', 'UPA', 'despesa', 'Eventos e evangelismo', false, 409),
+  ('c-missoes', 'Acolhimento e Junta de Missões', 'despesa', 'Eventos e evangelismo', false, 410),
+  ('c-outeventos', 'Outras despesas com eventos', 'despesa', 'Eventos e evangelismo', false, 419),
+  ('c-aclass', 'A classificar', 'despesa', 'A classificar', false, 900),
+  ('c-interno', 'Aplicações, resgates e acertos entre contas', 'interno', 'Movimento entre contas', false, 990)
+on conflict (id) do nothing;
+
 create table if not exists public.ipf_log (
   id        text primary key,
   at        timestamptz not null default clock_timestamp(),
@@ -155,7 +279,8 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['ipf_users','ipf_ministries','ipf_events','ipf_log','ipf_sessions','ipf_login_fails','ipf_outbox','ipf_settings','ipf_people'] loop
+  foreach t in array array['ipf_users','ipf_ministries','ipf_events','ipf_log','ipf_sessions','ipf_login_fails','ipf_outbox','ipf_settings','ipf_people',
+                        'ipf_fin_accounts','ipf_fin_categories','ipf_fin_entries','ipf_fin_files'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -340,6 +465,22 @@ language sql stable set search_path = public as $$
     'notes', x.notes, 'consentAt', ipf_iso(x.consent_at), 'updatedAt', ipf_iso(x.updated_at), 'updatedBy', x.updated_by)
 $$;
 
+create or replace function public.ipf_fin_json() returns jsonb
+language sql stable set search_path = public as $$
+  select jsonb_build_object(
+    'accounts', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name, 'parentId', coalesce(a.parent_id, ''),
+        'kind', a.kind, 'openingBalance', a.opening_balance, 'openingDate', a.opening_date, 'active', a.active, 'sort', a.sort)
+        order by a.sort, a.name) from ipf_fin_accounts a), '[]'::jsonb),
+    'categories', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'kind', c.kind, 'grp', c.grp,
+        'presb', c.presb, 'active', c.active, 'sort', c.sort) order by c.sort, c.name) from ipf_fin_categories c), '[]'::jsonb),
+    'entries', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'date', e.date, 'kind', e.kind, 'description', e.description,
+        'amount', e.amount, 'accountId', e.account_id, 'toAccountId', coalesce(e.to_account_id, ''), 'categoryId', coalesce(e.category_id, ''),
+        'method', e.method, 'fund', e.fund, 'notes', e.notes, 'updatedAt', ipf_iso(e.updated_at), 'updatedBy', e.updated_by,
+        'files', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'mime', f.mime, 'size', f.size) order by f.created_at)
+                           from ipf_fin_files f where f.entry_id = e.id), '[]'::jsonb))
+        order by e.date, e.created_at, e.id) from ipf_fin_entries e), '[]'::jsonb))
+$$;
+
 create or replace function public.ipf_get_all(me public.ipf_users) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object(
@@ -350,6 +491,7 @@ language sql stable set search_path = public as $$
                    else coalesce((select jsonb_agg(ipf_event_json(e) order by e.date, e.time, e.id) from ipf_events e), '[]'::jsonb) end,
     'people', case when (ipf_access(me) ->> 'membros')::int = 0 then '[]'::jsonb
                    else coalesce((select jsonb_agg(ipf_person_json(x) order by lower(x.name), x.id) from ipf_people x), '[]'::jsonb) end,
+    'fin', case when (ipf_access(me) ->> 'financeiro')::int = 0 then null else ipf_fin_json() end,
     'alerts', case when me.role = 'admin' then
         coalesce((select jsonb_agg(ipf_log_json(l) order by l.at desc)
                   from (select * from ipf_log where alert order by at desc limit 200) l), '[]'::jsonb)
@@ -978,6 +1120,214 @@ begin
 end $$;
 
 -- ----------------------------------------------------------------------------
+-- FINANCEIRO (etapa 3): só o tesoureiro e o gestor lançam; o Conselho consulta
+-- ----------------------------------------------------------------------------
+create or replace function public.ipf_money(v jsonb) returns numeric
+language plpgsql immutable set search_path = public as $$
+declare n numeric;
+begin
+  if v is null or jsonb_typeof(v) not in ('number', 'string') then return null; end if;
+  begin n := round((v #>> '{}')::numeric, 2); exception when others then return null; end;
+  return n;
+end $$;
+
+create or replace function public.ipf_fin_entry_from(p jsonb, v_id text) returns public.ipf_fin_entries
+language plpgsql set search_path = public as $$
+declare x ipf_fin_entries; cat ipf_fin_categories;
+begin
+  x.id := v_id;
+  x.date := ipf_date_or_empty(p ->> 'date');
+  x.kind := case when p ->> 'kind' in ('receita','despesa','transferencia') then p ->> 'kind' end;
+  x.description := ipf_str(p, 'description', 200);
+  x.amount := ipf_money(p -> 'amount');
+  x.account_id := ipf_str(p, 'accountId');
+  x.to_account_id := nullif(ipf_str(p, 'toAccountId'), '');
+  x.category_id := nullif(ipf_str(p, 'categoryId'), '');
+  x.method := case when p ->> 'method' in ('especie','cheque','deposito','pix','cartao','debito','boleto') then p ->> 'method' else '' end;
+  x.fund := case when p ->> 'fund' = 'casa_nova' then 'casa_nova' else '' end;
+  x.notes := ipf_str(p, 'notes', 2000);
+  if x.date = '' then perform ipf_fail('Informe a data do lançamento.'); end if;
+  if x.kind is null then perform ipf_fail('Tipo de lançamento inválido.'); end if;
+  if x.amount is null or x.amount <= 0 then perform ipf_fail('Informe um valor maior que zero.'); end if;
+  if x.amount > 99999999 then perform ipf_fail('Valor alto demais.'); end if;
+  if x.description = '' then perform ipf_fail('Informe a descrição.'); end if;
+  if not exists (select 1 from ipf_fin_accounts where id = x.account_id) then perform ipf_fail('Conta inválida.'); end if;
+  if x.kind = 'transferencia' then
+    if x.to_account_id is null or not exists (select 1 from ipf_fin_accounts where id = x.to_account_id) then
+      perform ipf_fail('Escolha a conta de destino da transferência.');
+    end if;
+    if x.to_account_id = x.account_id then perform ipf_fail('A conta de destino precisa ser diferente da de origem.'); end if;
+    x.category_id := null;
+  else
+    x.to_account_id := null;
+    select * into cat from ipf_fin_categories where id = x.category_id;
+    if not found then perform ipf_fail('Escolha a categoria.'); end if;
+    if cat.kind <> 'interno' and cat.kind <> x.kind then perform ipf_fail('A categoria não combina com o tipo do lançamento.'); end if;
+  end if;
+  if exists (select 1 from ipf_fin_accounts where id = x.account_id and kind = 'banco')
+     or exists (select 1 from ipf_fin_accounts where id = x.to_account_id and kind = 'banco') then
+    perform ipf_fail('Lance na subconta (por exemplo, Conta Corrente), não na conta-mãe do banco.');
+  end if;
+  return x;
+end $$;
+
+create or replace function public.ipf_fin_entry_label(x public.ipf_fin_entries) returns text
+language sql stable set search_path = public as $$
+  select ipf_date_br(x.date) || ' · ' || x.description || ' · R$ ' || to_char(x.amount, 'FM999999990.00')
+$$;
+
+create or replace function public.ipf_upsert_fin_entry(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare v_id text := ipf_valid_id(p ->> 'id', 'x'); x ipf_fin_entries; ex ipf_fin_entries; changes text[] := '{}';
+begin
+  x := ipf_fin_entry_from(p, v_id);
+  select * into ex from ipf_fin_entries where id = v_id for update;
+  if found then
+    if ex.date is distinct from x.date then changes := changes || ('Data: ' || ipf_date_br(ex.date) || ' → ' || ipf_date_br(x.date)); end if;
+    if ex.amount is distinct from x.amount then changes := changes || ('Valor: ' || ex.amount || ' → ' || x.amount); end if;
+    if ex.description is distinct from x.description then changes := changes || ('Descrição: ' || ex.description || ' → ' || x.description); end if;
+    if ex.kind is distinct from x.kind then changes := changes || ('Tipo: ' || ex.kind || ' → ' || x.kind); end if;
+    if ex.account_id is distinct from x.account_id or ex.to_account_id is distinct from x.to_account_id then changes := changes || 'Conta alterada'::text; end if;
+    if ex.category_id is distinct from x.category_id then
+      changes := changes || ('Categoria: ' || coalesce((select name from ipf_fin_categories where id = ex.category_id), '(vazio)') || ' → '
+                             || coalesce((select name from ipf_fin_categories where id = x.category_id), '(vazio)'));
+    end if;
+    if ex.method is distinct from x.method or ex.fund is distinct from x.fund or ex.notes is distinct from x.notes then
+      changes := changes || 'Forma, fundo ou observações alterados'::text;
+    end if;
+    update ipf_fin_entries set date = x.date, kind = x.kind, description = x.description, amount = x.amount,
+      account_id = x.account_id, to_account_id = x.to_account_id, category_id = x.category_id, method = x.method,
+      fund = x.fund, notes = x.notes, updated_at = now(), updated_by = me.username
+     where id = v_id;
+    if cardinality(changes) > 0 then
+      perform ipf_log_add(me, 'editou', 'financeiro', v_id, ipf_fin_entry_label(x), '', array_to_string(changes, ' | '));
+    end if;
+  else
+    x.created_at := now(); x.updated_at := now(); x.created_by := me.username; x.updated_by := me.username;
+    insert into ipf_fin_entries select x.*;
+    perform ipf_log_add(me, 'criou', 'financeiro', v_id, ipf_fin_entry_label(x), '', '');
+  end if;
+end $$;
+
+create or replace function public.ipf_delete_fin_entry(v_id text, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare ex ipf_fin_entries;
+begin
+  select * into ex from ipf_fin_entries where id = v_id;
+  if not found then return; end if;
+  delete from ipf_fin_entries where id = v_id;
+  perform ipf_log_add(me, 'excluiu', 'financeiro', v_id, ipf_fin_entry_label(ex), '', '');
+end $$;
+
+-- extrato em lote (planilha): cada linha vira um lançamento; nada é apagado
+create or replace function public.ipf_import_fin_entries(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare r jsonb; x ipf_fin_entries; n int := 0; tot_in numeric := 0; tot_out numeric := 0;
+begin
+  if jsonb_typeof(p -> 'entries') <> 'array' then perform ipf_fail('Planilha inválida.'); end if;
+  if jsonb_array_length(p -> 'entries') > 5000 then perform ipf_fail('Planilha grande demais (máximo de 5000 linhas).'); end if;
+  for r in select * from jsonb_array_elements(p -> 'entries') loop
+    if jsonb_typeof(r) <> 'object' then continue; end if;
+    begin
+      x := ipf_fin_entry_from(r - 'id', 'x-' || left(replace(gen_random_uuid()::text, '-', ''), 12));
+    exception when others then
+      perform ipf_fail('Linha ' || (n + 1) || ' (' || coalesce(r ->> 'description', '') || '): ' || sqlerrm);
+    end;
+    x.created_at := clock_timestamp(); x.updated_at := x.created_at; x.created_by := me.username; x.updated_by := me.username;
+    insert into ipf_fin_entries select x.*;
+    n := n + 1;
+    if x.kind = 'receita' then tot_in := tot_in + x.amount; elsif x.kind = 'despesa' then tot_out := tot_out + x.amount; end if;
+  end loop;
+  perform ipf_log_add(me, 'importou', 'financeiro', '', 'Extrato', '',
+    n || ' lançamento(s): entradas R$ ' || tot_in || ', saídas R$ ' || tot_out);
+end $$;
+
+create or replace function public.ipf_upsert_fin_account(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare v_id text := ipf_valid_id(p ->> 'id', 'a'); v_name text := ipf_str(p, 'name', 80);
+  v_parent text := nullif(ipf_str(p, 'parentId'), ''); v_kind text := coalesce(p ->> 'kind', 'corrente');
+  v_open numeric := coalesce(ipf_money(p -> 'openingBalance'), 0); ex ipf_fin_accounts;
+begin
+  if v_name = '' then perform ipf_fail('Informe o nome da conta.'); end if;
+  if v_kind not in ('banco','corrente','caixa','capital','poupanca','aplicacao') then v_kind := 'corrente'; end if;
+  if v_parent is not null then
+    if v_parent = v_id or not exists (select 1 from ipf_fin_accounts where id = v_parent and parent_id is null) then
+      perform ipf_fail('Conta-mãe inválida.');
+    end if;
+    if exists (select 1 from ipf_fin_accounts where parent_id = v_id) then perform ipf_fail('Esta conta já tem subcontas.'); end if;
+  end if;
+  if v_kind = 'banco' and v_parent is not null then perform ipf_fail('A conta-mãe do banco não pode ficar dentro de outra.'); end if;
+  if v_kind = 'banco' and exists (select 1 from ipf_fin_entries where account_id = v_id or to_account_id = v_id) then
+    perform ipf_fail('Esta conta já tem lançamentos; não pode virar conta-mãe.');
+  end if;
+  select * into ex from ipf_fin_accounts where id = v_id for update;
+  if found then
+    update ipf_fin_accounts set name = v_name, parent_id = v_parent, kind = v_kind,
+      opening_balance = case when v_kind = 'banco' then 0 else v_open end,
+      opening_date = ipf_date_or_empty(p ->> 'openingDate'), active = coalesce((p ->> 'active')::boolean, true)
+     where id = v_id;
+    perform ipf_log_add(me, 'editou', 'conta', v_id, v_name, '',
+      case when ex.opening_balance <> v_open then 'Saldo inicial: ' || ex.opening_balance || ' → ' || v_open else '' end);
+  else
+    insert into ipf_fin_accounts (id, name, parent_id, kind, opening_balance, opening_date, sort)
+    values (v_id, v_name, v_parent, v_kind, case when v_kind = 'banco' then 0 else v_open end, ipf_date_or_empty(p ->> 'openingDate'),
+            coalesce((select max(sort) from ipf_fin_accounts), 0) + 1);
+    perform ipf_log_add(me, 'criou', 'conta', v_id, v_name, '', '');
+  end if;
+end $$;
+
+create or replace function public.ipf_upsert_fin_category(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare v_id text := ipf_valid_id(p ->> 'id', 'c'); v_name text := ipf_str(p, 'name', 80); v_kind text := p ->> 'kind';
+  v_grp text := ipf_str(p, 'grp', 60);
+begin
+  if v_name = '' then perform ipf_fail('Informe o nome da categoria.'); end if;
+  if v_kind not in ('receita','despesa','interno') then perform ipf_fail('Tipo de categoria inválido.'); end if;
+  if exists (select 1 from ipf_fin_categories where id = v_id) then
+    if exists (select 1 from ipf_fin_categories where id = v_id and kind <> v_kind)
+       and exists (select 1 from ipf_fin_entries where category_id = v_id) then
+      perform ipf_fail('Esta categoria já tem lançamentos; o tipo não pode mudar.');
+    end if;
+    update ipf_fin_categories set name = v_name, kind = v_kind, grp = v_grp, presb = coalesce((p ->> 'presb')::boolean, false),
+      active = coalesce((p ->> 'active')::boolean, true) where id = v_id;
+    perform ipf_log_add(me, 'editou', 'categoria', v_id, v_name, '', '');
+  else
+    insert into ipf_fin_categories (id, name, kind, grp, presb, sort)
+    values (v_id, v_name, v_kind, v_grp, coalesce((p ->> 'presb')::boolean, false), coalesce((select max(sort) from ipf_fin_categories where kind = v_kind), 0) + 1);
+    perform ipf_log_add(me, 'criou', 'categoria', v_id, v_name, '', '');
+  end if;
+end $$;
+
+-- comprovantes (recibos e notas fiscais): imagem ou PDF de até 3 MB, guardados no próprio banco
+create or replace function public.ipf_upload_fin_file(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare v_entry text := ipf_str(p, 'entryId'); v_mime text := lower(ipf_str(p, 'mime', 80)); v_data bytea; ex ipf_fin_entries;
+begin
+  select * into ex from ipf_fin_entries where id = v_entry;
+  if not found then perform ipf_fail('Lançamento não encontrado.'); end if;
+  if v_mime not in ('image/jpeg','image/png','image/webp','application/pdf') then perform ipf_fail('Envie uma foto (JPG ou PNG) ou um PDF.'); end if;
+  begin v_data := decode(coalesce(p ->> 'data', ''), 'base64'); exception when others then perform ipf_fail('Arquivo inválido.'); end;
+  if length(v_data) = 0 then perform ipf_fail('Arquivo vazio.'); end if;
+  if length(v_data) > 3 * 1024 * 1024 then perform ipf_fail('O comprovante passa de 3 MB. Envie uma foto menor ou um PDF mais leve.'); end if;
+  if (select count(*) from ipf_fin_files where entry_id = v_entry) >= 10 then perform ipf_fail('Máximo de 10 comprovantes por lançamento.'); end if;
+  insert into ipf_fin_files (id, entry_id, name, mime, size, data, created_by)
+  values ('f-' || left(replace(gen_random_uuid()::text, '-', ''), 12), v_entry, coalesce(nullif(ipf_str(p, 'name', 120), ''), 'comprovante'),
+          v_mime, length(v_data), v_data, me.username);
+  perform ipf_log_add(me, 'anexou', 'financeiro', v_entry, ipf_fin_entry_label(ex), '', 'Comprovante: ' || ipf_str(p, 'name', 120));
+end $$;
+
+create or replace function public.ipf_delete_fin_file(v_id text, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare f ipf_fin_files; ex ipf_fin_entries;
+begin
+  select * into f from ipf_fin_files where id = v_id;
+  if not found then return; end if;
+  select * into ex from ipf_fin_entries where id = f.entry_id;
+  delete from ipf_fin_files where id = v_id;
+  perform ipf_log_add(me, 'excluiu', 'financeiro', f.entry_id, ipf_fin_entry_label(ex), '', 'Comprovante: ' || f.name);
+end $$;
+
+-- ----------------------------------------------------------------------------
 -- PONTO DE ENTRADA DO SITE
 -- POST /rest/v1/rpc/ipf_api  { "req": { "action", "token", "payload" } }
 -- ----------------------------------------------------------------------------
@@ -1012,6 +1362,13 @@ begin
       end if;
       return jsonb_build_object('ok', true, 'data', ipf_get_all(me), 'me', ipf_user_json(me, true));
     end if;
+    if v_action = 'getFinFile' then
+      perform ipf_require(me, 'financeiro', 1);
+      return coalesce((select jsonb_build_object('ok', true, 'file', jsonb_build_object('id', f.id, 'name', f.name, 'mime', f.mime,
+                         'data', translate(encode(f.data, 'base64'), E'\n', '')))
+                         from ipf_fin_files f where f.id = ipf_str(p, 'id')),
+                      jsonb_build_object('ok', false, 'error', 'Comprovante não encontrado.', 'code', 'ERROR'));
+    end if;
     if v_action = 'getLog' then
       perform ipf_require_admin(me);
       return jsonb_build_object('ok', true, 'log', ipf_get_log(1000), 'notify', ipf_notify_status());
@@ -1032,6 +1389,13 @@ begin
       when 'upsertPerson' then perform ipf_require(me, 'membros', 2); perform ipf_upsert_person(p, me);
       when 'deletePerson' then perform ipf_require(me, 'membros', 2); perform ipf_delete_person(ipf_str(p, 'id'), me);
       when 'importPeople' then perform ipf_require(me, 'membros', 2); perform ipf_import_people(p, me);
+      when 'upsertFinEntry' then perform ipf_require(me, 'financeiro', 2); perform ipf_upsert_fin_entry(p, me);
+      when 'deleteFinEntry' then perform ipf_require(me, 'financeiro', 2); perform ipf_delete_fin_entry(ipf_str(p, 'id'), me);
+      when 'importFinEntries' then perform ipf_require(me, 'financeiro', 2); perform ipf_import_fin_entries(p, me);
+      when 'upsertFinAccount' then perform ipf_require(me, 'financeiro', 2); perform ipf_upsert_fin_account(p, me);
+      when 'upsertFinCategory' then perform ipf_require(me, 'financeiro', 2); perform ipf_upsert_fin_category(p, me);
+      when 'uploadFinFile' then perform ipf_require(me, 'financeiro', 2); perform ipf_upload_fin_file(p, me);
+      when 'deleteFinFile' then perform ipf_require(me, 'financeiro', 2); perform ipf_delete_fin_file(ipf_str(p, 'id'), me);
       else perform ipf_fail('Ação desconhecida: ' || v_action);
     end case;
 
