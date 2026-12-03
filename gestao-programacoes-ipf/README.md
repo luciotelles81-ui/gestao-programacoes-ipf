@@ -26,14 +26,10 @@ Aplicação web de arquivo único (`index.html`) para organizar as programaçõe
   | Patrimônio | | Conselho |
   | Painel do Gestor, Usuários, Registro de ações | | |
 
-<<<<<<< HEAD
   O gestor (administrador) edita tudo. O Secretário do Conselho também conta como Conselho. EBD, Financeiro, Atas e Patrimônio aparecem como "em breve" até serem construídos. Na primeira aplicação do banco, quem já usava o sistema sem ser administrador vira "Líder de ministério ou sociedade", para não perder o acesso às programações.
 - **Membros** (rol): lista com busca por nome, telefone, e-mail ou família, filtros por situação, sociedade, bairro e cadastros incompletos, e contadores de comungantes e não comungantes. A ficha guarda dados pessoais, contato, endereço, família, batismo, profissão de fé, admissão, sociedades internas, ofícios, aluno da EBD e a autorização LGPD de cada pessoa. Mostra os aniversariantes do mês e uma lista de atenção pastoral (não comungantes com 14 anos ou mais sem profissão de fé, cadastros sem sexo ou nascimento, sem autorização LGPD ou sem contato). O Conselho só consulta a ficha.
   - **Importar planilha** (CSV separado por `;`, com as colunas da exportação; só a coluna Nome é obrigatória): cadastra quem ainda não está no rol (o mesmo nome, ignorando acentos) e, para quem já está, só preenche os campos vazios. Dá para importar o rol, completar sexo e nascimento na planilha e importar de novo.
   - **Exportar planilha**: baixa o rol no mesmo formato. Os dados pessoais nunca ficam no repositório.
-=======
-  O gestor (administrador) edita tudo. O Secretário do Conselho também conta como Conselho. Membros, EBD, Financeiro, Atas e Patrimônio aparecem como "em breve" até serem construídos. Na primeira aplicação do banco, quem já usava o sistema sem ser administrador vira "Líder de ministério ou sociedade", para não perder o acesso às programações.
->>>>>>> origin/claude/project-thread-dg2tu8
 - **Painel do Gestor** (administradores): logins ativos, aceites da LGPD, alertas, quem acessa cada módulo, pendências (login sem função, sem e-mail, sem aceite) e atalhos para usuários, registro e backup.
 - **Aviso de privacidade (LGPD)**: no primeiro acesso, cada login lê e aceita o aviso; o aceite fica registrado com data. O aviso pode ser relido pelo menu.
 - **Trocar minha senha**: qualquer login troca a própria senha pelo menu. Senhas novas têm ao menos 6 caracteres.
