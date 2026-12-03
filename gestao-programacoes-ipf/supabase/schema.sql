@@ -60,6 +60,41 @@ create table if not exists public.ipf_events (
 );
 create index if not exists ipf_events_date_idx on public.ipf_events (date);
 
+-- etapa 2 (dez/2026): rol de membros. Datas em texto AAAA-MM-DD, como nas programações.
+create table if not exists public.ipf_people (
+  id               text primary key,
+  name             text not null,
+  sex              text not null default '' check (sex in ('', 'M', 'F')),
+  birth_date       text not null default '',
+  marital_status   text not null default '',
+  wedding_date     text not null default '',
+  status           text not null default 'comungante'
+                   check (status in ('comungante','nao_comungante','rol_separado','congregado','visitante','ex_membro','falecido')),
+  mobile           text not null default '',
+  phone            text not null default '',
+  email            text not null default '',
+  address          text not null default '',
+  district         text not null default '',
+  zip              text not null default '',
+  city             text not null default '',
+  family           text not null default '',
+  societies        text[] not null default '{}',
+  offices          text[] not null default '{}',
+  ebd_student      boolean not null default false,
+  baptism_date     text not null default '',
+  baptism_church   text not null default '',
+  profession_date  text not null default '',
+  admission_date   text not null default '',
+  admission_type   text not null default '',
+  origin_church    text not null default '',
+  notes            text not null default '',
+  consent_at       timestamptz,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now(),
+  updated_by       text not null default ''
+);
+create index if not exists ipf_people_name_idx on public.ipf_people (lower(name));
+
 create table if not exists public.ipf_log (
   id        text primary key,
   at        timestamptz not null default clock_timestamp(),
@@ -120,7 +155,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['ipf_users','ipf_ministries','ipf_events','ipf_log','ipf_sessions','ipf_login_fails','ipf_outbox','ipf_settings'] loop
+  foreach t in array array['ipf_users','ipf_ministries','ipf_events','ipf_log','ipf_sessions','ipf_login_fails','ipf_outbox','ipf_settings','ipf_people'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -293,6 +328,18 @@ language sql stable set search_path = public as $$
     'details', l.details, 'alert', l.alert)
 $$;
 
+create or replace function public.ipf_person_json(x public.ipf_people) returns jsonb
+language sql stable set search_path = public as $$
+  select jsonb_build_object(
+    'id', x.id, 'name', x.name, 'sex', x.sex, 'birthDate', x.birth_date, 'maritalStatus', x.marital_status,
+    'weddingDate', x.wedding_date, 'status', x.status, 'mobile', x.mobile, 'phone', x.phone, 'email', x.email,
+    'address', x.address, 'district', x.district, 'zip', x.zip, 'city', x.city, 'family', x.family,
+    'societies', to_jsonb(x.societies), 'offices', to_jsonb(x.offices), 'ebdStudent', x.ebd_student,
+    'baptismDate', x.baptism_date, 'baptismChurch', x.baptism_church, 'professionDate', x.profession_date,
+    'admissionDate', x.admission_date, 'admissionType', x.admission_type, 'originChurch', x.origin_church,
+    'notes', x.notes, 'consentAt', ipf_iso(x.consent_at), 'updatedAt', ipf_iso(x.updated_at), 'updatedBy', x.updated_by)
+$$;
+
 create or replace function public.ipf_get_all(me public.ipf_users) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object(
@@ -301,6 +348,8 @@ language sql stable set search_path = public as $$
                      'description', m.description) order by m.created_at, m.id) from ipf_ministries m), '[]'::jsonb) end,
     'events', case when (ipf_access(me) ->> 'programacoes')::int = 0 then '[]'::jsonb
                    else coalesce((select jsonb_agg(ipf_event_json(e) order by e.date, e.time, e.id) from ipf_events e), '[]'::jsonb) end,
+    'people', case when (ipf_access(me) ->> 'membros')::int = 0 then '[]'::jsonb
+                   else coalesce((select jsonb_agg(ipf_person_json(x) order by lower(x.name), x.id) from ipf_people x), '[]'::jsonb) end,
     'alerts', case when me.role = 'admin' then
         coalesce((select jsonb_agg(ipf_log_json(l) order by l.at desc)
                   from (select * from ipf_log where alert order by at desc limit 200) l), '[]'::jsonb)
@@ -310,6 +359,12 @@ $$;
 -- ----------------------------------------------------------------------------
 -- REGISTRO DE AÇÕES E ALERTAS
 -- ----------------------------------------------------------------------------
+create or replace function public.ipf_person_status_names() returns jsonb
+language sql immutable set search_path = public as $$
+  select '{"comungante":"Comungante","nao_comungante":"Não comungante","rol_separado":"Rol separado","congregado":"Congregado",
+           "visitante":"Visitante","ex_membro":"Ex-membro","falecido":"Falecido"}'::jsonb
+$$;
+
 create or replace function public.ipf_diff(before jsonb, after jsonb, keys text[]) returns text
 language plpgsql stable set search_path = public as $$
 declare
@@ -317,7 +372,11 @@ declare
     "phone":"WhatsApp","leader":"Responsável","color":"Cor","title":"Título","ministryId":"Ministério","status":"Status",
     "date":"Data","time":"Horário","location":"Local","responsible":"Responsável","description":"Descrição",
     "responsibleEmail":"E-mail do responsável","responsiblePhone":"WhatsApp do responsável","createdBy":"Dono",
-    "profiles":"Funções"}';
+    "profiles":"Funções","sex":"Sexo","birthDate":"Nascimento","maritalStatus":"Estado civil",
+    "weddingDate":"Casamento","mobile":"Celular","address":"Endereço","district":"Bairro","zip":"CEP","city":"Cidade",
+    "family":"Família","societies":"Sociedades","offices":"Ofícios","ebdStudent":"Aluno da EBD","baptismDate":"Batismo",
+    "baptismChurch":"Igreja do batismo","professionDate":"Profissão de fé","admissionDate":"Admissão",
+    "admissionType":"Forma de admissão","originChurch":"Igreja de origem","notes":"Observações"}';
   k text; a text; b text; fa text; fb text; lbl text;
   out text[] := '{}';
 begin
@@ -329,6 +388,23 @@ begin
     if k = 'ministryId' then fa := ipf_ministry_name(a); fb := ipf_ministry_name(b); end if;
     if k = 'createdBy' then fa := ipf_username_of(a); fb := ipf_username_of(b); end if;
     if k = 'date' then fa := ipf_date_br(a); fb := ipf_date_br(b); end if;
+    if k in ('birthDate', 'weddingDate', 'baptismDate', 'professionDate', 'admissionDate') then
+      fa := ipf_date_br(a); fb := ipf_date_br(b);
+    end if;
+    if k = 'status' then
+      fa := coalesce(ipf_person_status_names() ->> a, a); fb := coalesce(ipf_person_status_names() ->> b, b);
+    end if;
+    if k in ('societies', 'offices') then
+      select coalesce(string_agg(x, ', '), '') into fa from jsonb_array_elements_text(coalesce(before -> k, '[]'::jsonb)) x;
+      select coalesce(string_agg(x, ', '), '') into fb from jsonb_array_elements_text(coalesce(after -> k, '[]'::jsonb)) x;
+    end if;
+    if k = 'ebdStudent' then
+      fa := case when a = 'true' then 'sim' else 'não' end; fb := case when b = 'true' then 'sim' else 'não' end;
+    end if;
+    if k = 'sex' then
+      fa := case a when 'M' then 'Masculino' when 'F' then 'Feminino' else '' end;
+      fb := case b when 'M' then 'Masculino' when 'F' then 'Feminino' else '' end;
+    end if;
     if k = 'active' then
       fa := case when upper(a) = 'TRUE' then 'ativo' else 'inativo' end;
       fb := case when upper(b) = 'TRUE' then 'ativo' else 'inativo' end;
@@ -737,6 +813,171 @@ begin
 end $$;
 
 -- ----------------------------------------------------------------------------
+-- MEMBROS (etapa 2): só quem edita o módulo Membros chega aqui (Secretário do Conselho e gestor)
+-- ----------------------------------------------------------------------------
+create or replace function public.ipf_date_or_empty(v text) returns text
+language sql immutable set search_path = public as $$
+  select case when coalesce(v, '') ~ '^\d{4}-\d{2}-\d{2}$' then v else '' end
+$$;
+
+create or replace function public.ipf_clean_list(v jsonb, allowed text[]) returns text[]
+language sql immutable set search_path = public as $$
+  select coalesce(array_agg(distinct x order by x), '{}')
+    from jsonb_array_elements_text(case when jsonb_typeof(v) = 'array' then v else '[]'::jsonb end) x
+   where x = any(allowed)
+$$;
+
+-- monta uma linha de ipf_people a partir do JSON do site (sem gravar)
+create or replace function public.ipf_person_from(p jsonb, v_id text) returns public.ipf_people
+language plpgsql set search_path = public as $$
+declare x ipf_people;
+begin
+  x.id := v_id;
+  x.name := ipf_str(p, 'name', 120);
+  x.sex := case when p ->> 'sex' in ('M', 'F') then p ->> 'sex' else '' end;
+  x.birth_date := ipf_date_or_empty(p ->> 'birthDate');
+  x.marital_status := ipf_str(p, 'maritalStatus', 30);
+  x.wedding_date := ipf_date_or_empty(p ->> 'weddingDate');
+  x.status := case when p ->> 'status' in ('comungante','nao_comungante','rol_separado','congregado','visitante','ex_membro','falecido')
+                   then p ->> 'status' else 'comungante' end;
+  x.mobile := ipf_str(p, 'mobile', 30);
+  x.phone := ipf_str(p, 'phone', 30);
+  x.email := lower(ipf_str(p, 'email', 120));
+  x.address := ipf_str(p, 'address', 200);
+  x.district := ipf_str(p, 'district', 80);
+  x.zip := ipf_str(p, 'zip', 12);
+  x.city := ipf_str(p, 'city', 80);
+  x.family := ipf_str(p, 'family', 80);
+  x.societies := ipf_clean_list(p -> 'societies', array['UCP','UPA','UMP','SAF','UPH']);
+  x.offices := ipf_clean_list(p -> 'offices', array['pastor','presbitero','diacono','evangelista','missionario','candidato']);
+  x.ebd_student := coalesce(p -> 'ebdStudent', 'false'::jsonb) = 'true'::jsonb;
+  x.baptism_date := ipf_date_or_empty(p ->> 'baptismDate');
+  x.baptism_church := ipf_str(p, 'baptismChurch', 120);
+  x.profession_date := ipf_date_or_empty(p ->> 'professionDate');
+  x.admission_date := ipf_date_or_empty(p ->> 'admissionDate');
+  x.admission_type := ipf_str(p, 'admissionType', 60);
+  x.origin_church := ipf_str(p, 'originChurch', 120);
+  x.notes := ipf_str(p, 'notes', 2000);
+  if x.name = '' then perform ipf_fail('Informe o nome da pessoa.'); end if;
+  if x.email <> '' and not ipf_is_email(x.email) then perform ipf_fail('E-mail inválido: ' || x.email); end if;
+  return x;
+end $$;
+
+create or replace function public.ipf_upsert_person(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare
+  v_id text := ipf_valid_id(p ->> 'id', 'p');
+  x ipf_people; ex ipf_people; nw ipf_people; changes text;
+  v_consent boolean := coalesce(p -> 'consent', 'false'::jsonb) = 'true'::jsonb;
+begin
+  x := ipf_person_from(p, v_id);
+  select * into ex from ipf_people where id = v_id for update;
+  if found then
+    update ipf_people set name = x.name, sex = x.sex, birth_date = x.birth_date, marital_status = x.marital_status,
+      wedding_date = x.wedding_date, status = x.status, mobile = x.mobile, phone = x.phone, email = x.email,
+      address = x.address, district = x.district, zip = x.zip, city = x.city, family = x.family,
+      societies = x.societies, offices = x.offices, ebd_student = x.ebd_student, baptism_date = x.baptism_date,
+      baptism_church = x.baptism_church, profession_date = x.profession_date, admission_date = x.admission_date,
+      admission_type = x.admission_type, origin_church = x.origin_church, notes = x.notes,
+      consent_at = case when v_consent then coalesce(ex.consent_at, now()) else null end,
+      updated_at = now(), updated_by = me.username
+     where id = v_id returning * into nw;
+    changes := ipf_diff(ipf_person_json(ex), ipf_person_json(nw),
+      array['name','sex','birthDate','maritalStatus','weddingDate','status','mobile','phone','email','address','district',
+            'zip','city','family','societies','offices','ebdStudent','baptismDate','baptismChurch','professionDate',
+            'admissionDate','admissionType','originChurch','notes']);
+    if (ex.consent_at is null) <> (nw.consent_at is null) then
+      changes := concat_ws(' | ', nullif(changes, ''), case when nw.consent_at is null then 'Consentimento LGPD retirado' else 'Consentimento LGPD registrado' end);
+    end if;
+    if coalesce(changes, '') <> '' then perform ipf_log_add(me, 'editou', 'membro', v_id, x.name, '', changes); end if;
+  else
+    insert into ipf_people (id, name, sex, birth_date, marital_status, wedding_date, status, mobile, phone, email, address,
+      district, zip, city, family, societies, offices, ebd_student, baptism_date, baptism_church, profession_date,
+      admission_date, admission_type, origin_church, notes, consent_at, updated_by)
+    values (v_id, x.name, x.sex, x.birth_date, x.marital_status, x.wedding_date, x.status, x.mobile, x.phone, x.email,
+      x.address, x.district, x.zip, x.city, x.family, x.societies, x.offices, x.ebd_student, x.baptism_date,
+      x.baptism_church, x.profession_date, x.admission_date, x.admission_type, x.origin_church, x.notes,
+      case when v_consent then now() end, me.username);
+    perform ipf_log_add(me, 'criou', 'membro', v_id, x.name, '', '');
+  end if;
+end $$;
+
+create or replace function public.ipf_delete_person(v_id text, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare ex ipf_people;
+begin
+  select * into ex from ipf_people where id = v_id;
+  if not found then return; end if;
+  delete from ipf_people where id = v_id;
+  perform ipf_log_add(me, 'excluiu', 'membro', v_id, ex.name, '', '');
+end $$;
+
+-- importação em lote (planilha): cadastra quem ainda não está no rol (mesmo nome, sem acentos) e,
+-- para quem já está, só preenche os campos que estão vazios (nunca apaga nem troca o que já foi digitado)
+create or replace function public.ipf_import_people(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare r jsonb; x ipf_people; ex ipf_people; n_new int := 0; n_upd int := 0; n_same int := 0;
+begin
+  if jsonb_typeof(p -> 'people') <> 'array' then perform ipf_fail('Planilha inválida.'); end if;
+  if jsonb_array_length(p -> 'people') > 2000 then perform ipf_fail('Planilha grande demais (máximo de 2000 linhas).'); end if;
+  for r in select * from jsonb_array_elements(p -> 'people') loop
+    if jsonb_typeof(r) <> 'object' or ipf_str(r, 'name') = '' then continue; end if;
+    x := ipf_person_from(r - 'id', 'p-' || left(replace(gen_random_uuid()::text, '-', ''), 12));
+    select * into ex from ipf_people where ipf_norm(name) = ipf_norm(x.name) order by created_at limit 1 for update;
+    if not found then
+      x.created_at := now(); x.updated_at := now(); x.updated_by := me.username;
+      insert into ipf_people select x.*;
+      n_new := n_new + 1;
+      continue;
+    end if;
+    update ipf_people set
+      sex = case when sex = '' then x.sex else sex end,
+      birth_date = case when birth_date = '' then x.birth_date else birth_date end,
+      marital_status = case when marital_status = '' then x.marital_status else marital_status end,
+      wedding_date = case when wedding_date = '' then x.wedding_date else wedding_date end,
+      mobile = case when mobile = '' then x.mobile else mobile end,
+      phone = case when phone = '' then x.phone else phone end,
+      email = case when email = '' then x.email else email end,
+      address = case when address = '' then x.address else address end,
+      district = case when district = '' then x.district else district end,
+      zip = case when zip = '' then x.zip else zip end,
+      city = case when city = '' then x.city else city end,
+      family = case when family = '' then x.family else family end,
+      societies = case when cardinality(societies) = 0 then x.societies else societies end,
+      offices = case when cardinality(offices) = 0 then x.offices else offices end,
+      baptism_date = case when baptism_date = '' then x.baptism_date else baptism_date end,
+      baptism_church = case when baptism_church = '' then x.baptism_church else baptism_church end,
+      profession_date = case when profession_date = '' then x.profession_date else profession_date end,
+      admission_date = case when admission_date = '' then x.admission_date else admission_date end,
+      admission_type = case when admission_type = '' then x.admission_type else admission_type end,
+      origin_church = case when origin_church = '' then x.origin_church else origin_church end,
+      notes = case when notes = '' then x.notes else notes end
+     where id = ex.id
+       and (   (sex = '' and x.sex <> '') or (birth_date = '' and x.birth_date <> '')
+            or (marital_status = '' and x.marital_status <> '') or (wedding_date = '' and x.wedding_date <> '')
+            or (mobile = '' and x.mobile <> '') or (phone = '' and x.phone <> '') or (email = '' and x.email <> '')
+            or (address = '' and x.address <> '') or (district = '' and x.district <> '') or (zip = '' and x.zip <> '')
+            or (city = '' and x.city <> '') or (family = '' and x.family <> '')
+            or (cardinality(societies) = 0 and cardinality(x.societies) > 0)
+            or (cardinality(offices) = 0 and cardinality(x.offices) > 0)
+            or (baptism_date = '' and x.baptism_date <> '') or (baptism_church = '' and x.baptism_church <> '')
+            or (profession_date = '' and x.profession_date <> '') or (admission_date = '' and x.admission_date <> '')
+            or (admission_type = '' and x.admission_type <> '') or (origin_church = '' and x.origin_church <> '')
+            or (notes = '' and x.notes <> ''));
+    if found then
+      update ipf_people set updated_at = now(), updated_by = me.username where id = ex.id;
+      n_upd := n_upd + 1;
+    else
+      n_same := n_same + 1;
+    end if;
+  end loop;
+  perform ipf_log_add(me, 'importou', 'membro', '', 'Rol de membros', '',
+    concat_ws(', ', n_new || ' pessoa(s) cadastrada(s)',
+              case when n_upd > 0 then n_upd || ' cadastro(s) completado(s)' end,
+              case when n_same > 0 then n_same || ' sem novidade' end));
+end $$;
+
+-- ----------------------------------------------------------------------------
 -- PONTO DE ENTRADA DO SITE
 -- POST /rest/v1/rpc/ipf_api  { "req": { "action", "token", "payload" } }
 -- ----------------------------------------------------------------------------
@@ -788,6 +1029,9 @@ begin
         if me.role <> 'admin' and me.id <> coalesce(p ->> 'id', '') then perform ipf_fail('Sem permissão.', 'FORBIDDEN'); end if;
         perform ipf_set_password(ipf_str(p, 'id'), p ->> 'password', me);
       when 'importAll' then perform ipf_require_admin(me); perform ipf_import_all(p, me);
+      when 'upsertPerson' then perform ipf_require(me, 'membros', 2); perform ipf_upsert_person(p, me);
+      when 'deletePerson' then perform ipf_require(me, 'membros', 2); perform ipf_delete_person(ipf_str(p, 'id'), me);
+      when 'importPeople' then perform ipf_require(me, 'membros', 2); perform ipf_import_people(p, me);
       else perform ipf_fail('Ação desconhecida: ' || v_action);
     end case;
 

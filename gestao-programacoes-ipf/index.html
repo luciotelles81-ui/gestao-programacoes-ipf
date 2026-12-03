@@ -226,6 +226,22 @@
     .gestor-list li:last-child { border-bottom: none; }
     .gestor-list .muted { color: var(--text-muted); }
     .gestor-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    /* Membros */
+    .intro-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .modal-box.lg { max-width: 780px; }
+    .form-section { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 1.1rem 0 0.6rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+    .form-section.first { margin-top: 0; padding-top: 0; border-top: none; }
+    .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+    .check-grid { display: flex; flex-wrap: wrap; gap: 0.45rem 1.1rem; margin: 0.35rem 0 0.4rem; }
+    .pstatus { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--surface-hover); color: var(--text-2); white-space: nowrap; }
+    .pstatus.comungante { background: var(--done-soft); color: var(--done); }
+    .pstatus.nao_comungante { background: var(--prog-soft); color: var(--prog); }
+    .pstatus.visitante, .pstatus.congregado { background: var(--accent-soft); color: var(--accent); }
+    .person-row { cursor: pointer; }
+    .person-row:hover td { background: var(--surface-hover); }
+    .cell-sub { display: block; font-size: 0.74rem; color: var(--text-muted); margin-top: 0.1rem; }
+    .incomplete-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--prog); margin-left: 0.4rem; vertical-align: middle; }
+    .consent-box { background: var(--surface-hover); border-radius: var(--radius-sm); padding: 0.7rem 0.8rem; }
     .module-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
     .module-card { padding: 1.1rem 1.2rem; }
     .module-card h4 { margin: 0 0 0.35rem; font-size: 0.98rem; }
@@ -630,7 +646,7 @@
       .content-body { padding: 1rem; }
       .app-topbar { padding: 0 1rem; }
       .topbar-new-label { display: none; }
-      .form-row { grid-template-columns: 1fr; }
+      .form-row, .form-row.three { grid-template-columns: 1fr; }
       .filter-item, .filter-item.grow { flex: 1 1 100%; }
       .filter-item label { min-width: 88px; }
       .search-box { max-width: none; flex-basis: 100%; }
@@ -773,7 +789,7 @@
           <button class="nav-item" data-view="mod-membros" data-module="membros">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
             Membros
-            <span class="nav-soon">em breve</span>
+            <span class="nav-count" id="nav-count-people">0</span>
           </button>
           <button class="nav-item" data-view="mod-ebd" data-module="ebd">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -1085,6 +1101,87 @@
             </div>
           </section>
 
+          <!-- ============ MEMBROS ============ -->
+          <section id="view-membros" class="view-panel">
+            <div class="view-intro">
+              <p id="people-intro">Rol de membros da igreja: cadastro, sociedades, aniversariantes e dados para a estatística do Presbitério.</p>
+              <div class="intro-actions" id="people-edit-actions">
+                <button class="btn btn-secondary" id="btn-people-export" title="Baixa a planilha (CSV) no mesmo formato da importação">Exportar planilha</button>
+                <button class="btn btn-secondary" id="btn-people-import">Importar planilha</button>
+                <input type="file" id="people-import-file" accept=".csv,text/csv" hidden>
+                <button class="btn btn-primary" id="btn-new-person">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Cadastrar pessoa
+                </button>
+              </div>
+            </div>
+            <div class="kpi-grid" id="people-kpis"></div>
+            <div class="card filter-panel">
+              <div class="filter-row split">
+                <div class="search-box">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <label for="filter-person-search" class="sr-only">Buscar</label>
+                  <input type="search" id="filter-person-search" class="form-control" placeholder="Buscar por nome, telefone, e-mail ou família…" data-pfilter>
+                </div>
+                <div class="filter-row">
+                  <button type="button" class="btn btn-secondary btn-sm filter-toggle" data-filter-toggle aria-expanded="false">Filtros ▾</button>
+                  <span class="filter-results-badge" id="people-filter-count">0 pessoas</span>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-people-clear">Limpar filtros</button>
+                </div>
+              </div>
+              <div class="filter-row" style="padding-top: 0.5rem; border-top: 1px solid var(--border);">
+                <div class="filter-item grow">
+                  <label for="filter-person-status">Situação</label>
+                  <select id="filter-person-status" class="form-control" data-pfilter></select>
+                </div>
+                <div class="filter-item grow">
+                  <label for="filter-person-society">Sociedade</label>
+                  <select id="filter-person-society" class="form-control" data-pfilter></select>
+                </div>
+                <div class="filter-item grow">
+                  <label for="filter-person-district">Bairro</label>
+                  <select id="filter-person-district" class="form-control" data-pfilter></select>
+                </div>
+                <label class="form-check" style="font-size: 0.8rem; color: var(--text-muted);">
+                  <input type="checkbox" id="filter-person-incomplete" data-pfilter> Só cadastros incompletos
+                </label>
+              </div>
+            </div>
+            <div class="card table-wrap" style="margin-bottom:1.25rem;">
+              <div class="table-scroll">
+                <table class="data-table" id="people-table">
+                  <thead>
+                    <tr>
+                      <th>Nome</th>
+                      <th style="width: 150px;">Situação</th>
+                      <th style="width: 130px;">Nascimento</th>
+                      <th style="width: 160px;">Celular</th>
+                      <th style="width: 170px;">Bairro</th>
+                      <th class="text-right" style="width: 100px;">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="people-list-body"></tbody>
+                </table>
+              </div>
+              <div id="people-empty-state" class="empty-state" hidden>
+                <div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+                <strong id="people-empty-title">Nenhuma pessoa encontrada</strong>
+                <p id="people-empty-text">Ajuste os filtros.</p>
+              </div>
+            </div>
+            <div class="dashboard-layout">
+              <div class="card panel-box">
+                <div class="panel-head"><h3 class="panel-title" id="people-bday-title">Aniversariantes do mês</h3>
+                  <select id="people-bday-month" class="form-control" style="width:auto;height:34px;padding:0.3rem 0.6rem;font-size:0.82rem;" aria-label="Mês"></select></div>
+                <ul class="gestor-list" id="people-bdays"></ul>
+              </div>
+              <div class="card panel-box">
+                <div class="panel-head"><h3 class="panel-title">Atenção pastoral</h3></div>
+                <ul class="gestor-list" id="people-attention"></ul>
+              </div>
+            </div>
+          </section>
+
           <!-- ============ MÓDULOS EM CONSTRUÇÃO ============ -->
           <section id="view-modulo" class="view-panel">
             <div class="card panel-box" id="modulo-box"></div>
@@ -1183,6 +1280,146 @@
   </div>
 
   <!-- ======================= MODAIS ======================= -->
+  <div class="modal-overlay" id="modal-person" role="dialog" aria-modal="true" aria-labelledby="modal-person-title">
+    <div class="modal-box lg">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-person-title">Cadastrar pessoa</h4>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-person">
+        <input type="hidden" id="person-id">
+        <div class="readonly-note" id="person-readonly-note" hidden>Você pode consultar esta ficha. Só o Secretário do Conselho altera o rol de membros.</div>
+        <div class="form-section first">Dados pessoais</div>
+        <div class="form-group">
+          <label class="form-label" for="person-name">Nome completo <span class="req">*</span></label>
+          <input type="text" id="person-name" class="form-control" required maxlength="120">
+        </div>
+        <div class="form-row three">
+          <div class="form-group">
+            <label class="form-label" for="person-sex">Sexo</label>
+            <select id="person-sex" class="form-control"><option value="">Não informado</option><option value="M">Masculino</option><option value="F">Feminino</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-birth">Nascimento</label>
+            <input type="date" id="person-birth" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-status">Situação no rol</label>
+            <select id="person-status" class="form-control"></select>
+          </div>
+        </div>
+        <div class="form-row three">
+          <div class="form-group">
+            <label class="form-label" for="person-marital">Estado civil</label>
+            <select id="person-marital" class="form-control">
+              <option value="">Não informado</option><option>Solteiro(a)</option><option>Casado(a)</option><option>Viúvo(a)</option><option>Divorciado(a)</option><option>Separado(a)</option><option>União estável</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-wedding">Data de casamento</label>
+            <input type="date" id="person-wedding" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-family">Família</label>
+            <input type="text" id="person-family" class="form-control" maxlength="80" list="families-list" placeholder="ex: Família Souza">
+            <datalist id="families-list"></datalist>
+          </div>
+        </div>
+        <div class="form-section">Contato e endereço</div>
+        <div class="form-row three">
+          <div class="form-group">
+            <label class="form-label" for="person-mobile">Celular / WhatsApp</label>
+            <input type="tel" id="person-mobile" class="form-control" maxlength="30" placeholder="(84) 98765-4321">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-phone">Telefone</label>
+            <input type="tel" id="person-phone" class="form-control" maxlength="30">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-email">E-mail</label>
+            <input type="email" id="person-email" class="form-control" maxlength="120" autocapitalize="none" spellcheck="false">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="person-address">Endereço</label>
+          <input type="text" id="person-address" class="form-control" maxlength="200" placeholder="Rua, número e complemento">
+        </div>
+        <div class="form-row three">
+          <div class="form-group">
+            <label class="form-label" for="person-district">Bairro</label>
+            <input type="text" id="person-district" class="form-control" maxlength="80" list="districts-list">
+            <datalist id="districts-list"></datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-city">Cidade</label>
+            <input type="text" id="person-city" class="form-control" maxlength="80" list="cities-list">
+            <datalist id="cities-list"></datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-zip">CEP</label>
+            <input type="text" id="person-zip" class="form-control" maxlength="12" inputmode="numeric">
+          </div>
+        </div>
+        <div class="form-section">Vida na igreja</div>
+        <div class="form-row three">
+          <div class="form-group">
+            <label class="form-label" for="person-baptism">Batismo</label>
+            <input type="date" id="person-baptism" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-baptism-church">Igreja do batismo</label>
+            <input type="text" id="person-baptism-church" class="form-control" maxlength="120">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-profession">Profissão de fé</label>
+            <input type="date" id="person-profession" class="form-control">
+          </div>
+        </div>
+        <div class="form-row three">
+          <div class="form-group">
+            <label class="form-label" for="person-admission">Data de admissão</label>
+            <input type="date" id="person-admission" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-admission-type">Forma de admissão</label>
+            <select id="person-admission-type" class="form-control">
+              <option value="">Não informada</option><option>Batismo</option><option>Profissão de fé</option><option>Batismo e profissão de fé</option><option>Transferência</option><option>Jurisdição</option><option>Restauração</option><option>Rol inicial (2026)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="person-origin">Igreja de origem</label>
+            <input type="text" id="person-origin" class="form-control" maxlength="120">
+          </div>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Sociedades internas</span>
+          <div class="check-grid" id="person-societies"></div>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Ofícios e ministério</span>
+          <div class="check-grid" id="person-offices"></div>
+        </div>
+        <label class="form-check" style="margin-bottom:1rem;"><input type="checkbox" id="person-ebd"> Aluno(a) da Escola Dominical</label>
+        <div class="form-group">
+          <label class="form-label" for="person-notes">Observações</label>
+          <textarea id="person-notes" class="form-control" rows="2" maxlength="2000"></textarea>
+        </div>
+        <div class="form-group consent-box">
+          <label class="form-check"><input type="checkbox" id="person-consent"> A pessoa autorizou o uso destes dados pela igreja (LGPD)</label>
+          <p class="form-hint" id="person-consent-hint">Marque quando a pessoa (ou o responsável, se for menor) concordar. Os dados só são usados para a vida da igreja e a estatística do Presbitério.</p>
+        </div>
+        <p class="form-hint" id="person-updated" style="margin-bottom:0.75rem;"></p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-danger" id="btn-delete-person" style="margin-right: auto;" hidden>Excluir</button>
+          <button type="button" class="btn btn-secondary" data-close-modal id="btn-cancel-person">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-person">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="modal-event" role="dialog" aria-modal="true" aria-labelledby="modal-event-title">
     <div class="modal-box">
       <div class="modal-header">
@@ -1593,6 +1830,7 @@
         users: (data.users || []).map(u => ({ ...u, active: u.active !== false })),
         ministries: data.ministries || [],
         events: data.events || [],
+        people: data.people || [],
         alerts: data.alerts || []
       };
       if (me) currentUser = appData.users.find(u => u.id === me.id) || me;
@@ -1686,7 +1924,7 @@
       patrimonio: { name: 'Patrimônio', desc: 'Imóveis, inventário com QR Code, documentos com vencimento e manutenção.' },
       gestor: { name: 'Painel do Gestor', desc: 'Usuários, funções, permissões, registro de ações e backup.' }
     };
-    const READY_MODULES = ['programacoes', 'gestor'];
+    const READY_MODULES = ['programacoes', 'membros', 'gestor'];
     function accessOf(u) {
       if (!u) return {};
       const p = Array.isArray(u.profiles) ? u.profiles : [];
@@ -1935,7 +2173,7 @@
     function switchView(viewName, pushHash = true) {
       if (!viewAllowed(viewName)) viewName = homeView();
       currentView = viewName;
-      const panel = viewName.startsWith('mod-') ? 'modulo' : viewName;
+      const panel = viewName === 'mod-membros' ? 'membros' : (viewName.startsWith('mod-') ? 'modulo' : viewName);
 
       document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `view-${panel}`));
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
@@ -2031,7 +2269,9 @@
       if (currentView === 'users' && isAdmin()) renderUsers();
       if (currentView === 'audit' && isAdmin()) { markAlertsSeen(); renderAudit(); }
       if (currentView === 'gestor' && isAdmin()) renderGestor();
-      if (currentView && currentView.startsWith('mod-')) renderModulo(currentView.slice(4));
+      $('nav-count-people').textContent = peopleList().filter(p => IN_ROL.includes(p.status)).length;
+      if (currentView === 'mod-membros') renderMembros();
+      else if (currentView && currentView.startsWith('mod-')) renderModulo(currentView.slice(4));
       renderAlertBadge();
     }
 
@@ -2587,6 +2827,7 @@
         kpi('ic-total', active.length, 'Logins ativos', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>') +
         kpi('ic-done', `${active.length - noPrivacy.length}/${active.length}`, 'Aceitaram o aviso de privacidade', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/></svg>') +
         kpi('ic-pend', (appData.alerts || []).length, 'Alertas no registro', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/><line x1=\"12\" y1=\"9\" x2=\"12\" y2=\"13\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/></svg>') +
+        kpi('ic-done', peopleList().filter(p => IN_ROL.includes(p.status)).length, 'Pessoas no rol de membros', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg>') +
         kpi('ic-prog', yearEvents, `Programações em ${currentYearStr()}`, '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg>');
 
       const SHORT = { conselho: 'Conselho', secretario: 'Secretário', tesoureiro: 'Tesoureiro', professor: 'Professor', lider: 'Líder' };
@@ -2619,6 +2860,353 @@
       $('modulo-box').innerHTML = `<div class="panel-head"><h3 class="panel-title">${escapeHtml(info.name)}</h3><span class="badge badge-user">em breve</span></div>
         <p class="modal-text" style="margin-bottom:0.75rem;">${escapeHtml(info.desc)}</p>
         <p class="modal-text">Este módulo está em construção. Quando for publicado, o seu perfil poderá <strong>${lvl >= 2 ? 'consultar e editar' : 'consultar'}</strong> as informações dele.</p>`;
+    }
+
+    /* ==========================================================================
+       MEMBROS (rol): Secretário do Conselho e gestor editam; Conselho consulta
+       ========================================================================== */
+    const PERSON_STATUS = {
+      comungante: 'Comungante', nao_comungante: 'Não comungante', rol_separado: 'Rol separado', congregado: 'Congregado',
+      visitante: 'Visitante', ex_membro: 'Ex-membro', falecido: 'Falecido'
+    };
+    const IN_ROL = ['comungante', 'nao_comungante'];
+    const SOCIETIES = { UCP: 'UCP (crianças)', UPA: 'UPA (adolescentes)', UMP: 'UMP (jovens)', SAF: 'SAF (mulheres)', UPH: 'UPH (homens)' };
+    const OFFICES = { pastor: 'Pastor', presbitero: 'Presbítero', diacono: 'Diácono', evangelista: 'Evangelista', missionario: 'Missionário', candidato: 'Candidato ao ministério' };
+    const PROFESSION_AGE = 14;   // idade a partir da qual o não comungante é lembrado para a profissão de fé
+    const peopleList = () => appData.people || (appData.people = []);
+    let peopleBdayMonth = new Date().getMonth();
+
+    function ageOf(birth) {
+      const b = parseISO(birth);
+      if (!b) return null;
+      const t = new Date();
+      let a = t.getFullYear() - b.getFullYear();
+      if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--;
+      return a >= 0 && a < 130 ? a : null;
+    }
+    const personIncomplete = (p) => !p.sex || !p.birthDate;
+    const pstatus = (st) => `<span class="pstatus ${escapeHtml(st)}">${escapeHtml(PERSON_STATUS[st] || st)}</span>`;
+
+    function syncPeopleFilters() {
+      const list = peopleList();
+      const counts = {};
+      list.forEach(p => { counts[p.status] = (counts[p.status] || 0) + 1; });
+      fillSelect($('filter-person-status'), 'No rol (membros)',
+        [['__all', `Todas as situações (${list.length})`], ...Object.entries(PERSON_STATUS).map(([k, v]) => [k, `${v} (${counts[k] || 0})`])]);
+      fillSelect($('filter-person-society'), 'Todas', Object.keys(SOCIETIES).map(k => [k, k]));
+      const districts = [...new Set(list.map(p => (p.district || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      fillSelect($('filter-person-district'), 'Todos', [...districts.map(d => [d, d]), ['__none', 'Sem bairro']]);
+      const dl = (id, key) => { $(id).innerHTML = [...new Set(list.map(p => (p[key] || '').trim()).filter(Boolean))].sort().map(v => `<option value="${escapeHtml(v)}">`).join(''); };
+      dl('districts-list', 'district'); dl('cities-list', 'city'); dl('families-list', 'family');
+    }
+
+    function filteredPeople() {
+      const st = $('filter-person-status').value, soc = $('filter-person-society').value, dist = $('filter-person-district').value;
+      const onlyInc = $('filter-person-incomplete').checked;
+      const q = normalize($('filter-person-search').value);
+      const qd = q.replace(/\D/g, '');
+      return peopleList().filter(p => {
+        if (st === '' && !IN_ROL.includes(p.status)) return false;
+        if (st && st !== '__all' && p.status !== st) return false;
+        if (soc && !(p.societies || []).includes(soc)) return false;
+        if (dist === '__none' ? !!(p.district || '').trim() : (dist && (p.district || '').trim() !== dist)) return false;
+        if (onlyInc && !personIncomplete(p)) return false;
+        if (q) {
+          const hay = normalize([p.name, p.email, p.family, p.district, p.city].join(' '));
+          const digits = ((p.mobile || '') + ' ' + (p.phone || '')).replace(/\D/g, '');
+          if (!hay.includes(q) && !(qd.length >= 3 && digits.includes(qd))) return false;
+        }
+        return true;
+      }).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    }
+
+    function renderMembros() {
+      const edit = can('membros', 2);
+      $('people-edit-actions').hidden = !edit;
+      $('people-intro').textContent = edit
+        ? 'Rol de membros da igreja: cadastro, sociedades, aniversariantes e dados para a estatística do Presbitério.'
+        : 'Consulta do rol de membros. Só o Secretário do Conselho altera os cadastros.';
+      syncPeopleFilters();
+      const list = peopleList();
+      const rol = list.filter(p => IN_ROL.includes(p.status));
+      const com = rol.filter(p => p.status === 'comungante').length;
+      const inc = rol.filter(personIncomplete).length;
+      const kpi = (cls, val, label, svg) => `<div class="card stat-card"><div class="stat-icon ${cls}">${svg}</div><div><div class="stat-val">${val}</div><div class="stat-lbl">${label}</div></div></div>`;
+      const ic = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
+      $('people-kpis').innerHTML =
+        kpi('ic-total', rol.length, 'Pessoas no rol', ic('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>')) +
+        kpi('ic-done', com, 'Comungantes', ic('<polyline points="20 6 9 17 4 12"/>')) +
+        kpi('ic-prog', rol.length - com, 'Não comungantes', ic('<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>')) +
+        kpi('ic-pend', inc, 'Cadastros sem sexo ou nascimento', ic('<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'));
+
+      const rows = filteredPeople();
+      $('people-filter-count').textContent = plural(rows.length, 'pessoa', 'pessoas');
+      $('people-list-body').innerHTML = rows.map(p => {
+        const age = ageOf(p.birthDate);
+        const tags = (p.societies || []).map(k => `<span class="profile-tag">${escapeHtml(k)}</span>`)
+          .concat((p.offices || []).map(k => `<span class="profile-tag">${escapeHtml(OFFICES[k] || k)}</span>`));
+        return `<tr class="person-row" data-action="open-person" data-id="${escapeHtml(p.id)}">
+          <td data-label="Nome"><span class="cell-strong">${escapeHtml(p.name)}</span>${personIncomplete(p) ? '<span class="incomplete-dot" title="Cadastro incompleto (sexo ou nascimento)"></span>' : ''}
+            ${p.family ? `<span class="cell-sub">${escapeHtml(p.family)}</span>` : ''}${tags.length ? `<div class="profile-tags">${tags.join('')}</div>` : ''}</td>
+          <td data-label="Situação">${pstatus(p.status)}</td>
+          <td data-label="Nascimento">${p.birthDate ? `${formatDatePt(p.birthDate)}${age !== null ? `<span class="cell-sub">${age} anos</span>` : ''}` : '<span class="muted">—</span>'}</td>
+          <td data-label="Celular">${escapeHtml(p.mobile || p.phone || '—')}</td>
+          <td data-label="Bairro">${escapeHtml(p.district || '—')}${p.city ? `<span class="cell-sub">${escapeHtml(p.city)}</span>` : ''}</td>
+          <td class="text-right"><div class="row-actions">
+            <button class="btn-icon" data-action="open-person" data-id="${escapeHtml(p.id)}" aria-label="${edit ? 'Editar' : 'Ver ficha'}" title="${edit ? 'Editar' : 'Ver ficha'}">${ICONS.edit}</button>
+            ${edit ? `<button class="btn-icon danger" data-action="delete-person" data-id="${escapeHtml(p.id)}" aria-label="Excluir" title="Excluir">${ICONS.trash}</button>` : ''}
+          </div></td></tr>`;
+      }).join('');
+      const empty = rows.length === 0;
+      $('people-empty-state').hidden = !empty;
+      $('people-table').hidden = empty;
+      if (empty) {
+        $('people-empty-title').textContent = list.length ? 'Nenhuma pessoa encontrada' : 'O rol ainda está vazio';
+        $('people-empty-text').textContent = list.length ? 'Ajuste a busca ou os filtros.'
+          : (edit ? 'Use “Importar planilha” para trazer o rol atual ou “Cadastrar pessoa”.' : 'O Secretário do Conselho ainda não cadastrou o rol.');
+      }
+
+      // aniversariantes
+      const msel = $('people-bday-month');
+      if (!msel.options.length) msel.innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
+      msel.value = String(peopleBdayMonth);
+      const mm = pad(peopleBdayMonth + 1);
+      const bdays = list.filter(p => !['ex_membro', 'falecido'].includes(p.status) && (p.birthDate || '').slice(5, 7) === mm)
+        .sort((a, b) => a.birthDate.slice(8).localeCompare(b.birthDate.slice(8)) || a.name.localeCompare(b.name, 'pt-BR'));
+      const today = todayISO().slice(5);
+      $('people-bday-title').textContent = 'Aniversariantes';
+      $('people-bdays').innerHTML = bdays.length ? bdays.map(p => {
+        const isToday = p.birthDate.slice(5) === today;
+        return `<li><span>${isToday ? '🎉 ' : ''}<span class="cell-strong">${escapeHtml(p.birthDate.slice(8))}/${mm}</span> · ${escapeHtml(p.name)}</span><span class="muted">${escapeHtml(p.mobile || '')}</span></li>`;
+      }).join('') : `<li><span class="muted">Nenhum aniversariante com data de nascimento cadastrada em ${MONTHS[peopleBdayMonth].toLowerCase()}.</span></li>`;
+
+      // atenção pastoral
+      const att = [];
+      const prof = list.filter(p => p.status === 'nao_comungante' && !p.professionDate && (ageOf(p.birthDate) ?? -1) >= PROFESSION_AGE);
+      if (prof.length) att.push([`${prof.length} não comungante(s) com ${PROFESSION_AGE} anos ou mais`, 'idade para a profissão de fé: ' + prof.map(p => p.name).join(', ')]);
+      if (inc) att.push([`${inc} cadastro(s) sem sexo ou nascimento`, 'necessários para a estatística do Presbitério']);
+      const noConsent = rol.filter(p => !p.consentAt).length;
+      if (noConsent) att.push([`${noConsent} sem autorização LGPD registrada`, 'marque na ficha quando a pessoa autorizar']);
+      const noContact = rol.filter(p => !p.mobile && !p.phone && !p.email).length;
+      if (noContact) att.push([`${noContact} sem telefone nem e-mail`, '']);
+      $('people-attention').innerHTML = att.length ? att.map(([t, d]) => `<li><span>${escapeHtml(t)}</span><span class="muted" style="text-align:right">${escapeHtml(d)}</span></li>`).join('')
+        : '<li><span class="muted">Nada pendente.</span></li>';
+    }
+
+    function openPersonModal(id = null) {
+      const p = id ? peopleList().find(x => x.id === id) : null;
+      if (id && !p) return;
+      const edit = can('membros', 2);
+      if (!p && !edit) return;
+      $('form-person').reset();
+      $('modal-person-title').textContent = p ? (edit ? 'Editar cadastro' : 'Ficha de ' + p.name.split(' ')[0]) : 'Cadastrar pessoa';
+      $('person-status').innerHTML = Object.entries(PERSON_STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+      const mine = (key) => p && Array.isArray(p[key]) ? p[key] : [];
+      $('person-societies').innerHTML = Object.entries(SOCIETIES).map(([k, l]) => `<label class="form-check"><input type="checkbox" name="person-society" value="${k}" ${mine('societies').includes(k) ? 'checked' : ''}> ${escapeHtml(l)}</label>`).join('');
+      $('person-offices').innerHTML = Object.entries(OFFICES).map(([k, l]) => `<label class="form-check"><input type="checkbox" name="person-office" value="${k}" ${mine('offices').includes(k) ? 'checked' : ''}> ${escapeHtml(l)}</label>`).join('');
+      const v = (k) => p ? (p[k] || '') : '';
+      $('person-id').value = v('id');
+      $('person-name').value = v('name');
+      $('person-sex').value = v('sex');
+      $('person-birth').value = v('birthDate');
+      $('person-status').value = p ? p.status : 'comungante';
+      $('person-marital').value = v('maritalStatus');
+      if (p && p.maritalStatus && $('person-marital').value !== p.maritalStatus) {
+        $('person-marital').append(new Option(p.maritalStatus, p.maritalStatus)); $('person-marital').value = p.maritalStatus;
+      }
+      $('person-wedding').value = v('weddingDate');
+      $('person-family').value = v('family');
+      $('person-mobile').value = v('mobile');
+      $('person-phone').value = v('phone');
+      $('person-email').value = v('email');
+      $('person-address').value = v('address');
+      $('person-district').value = v('district');
+      $('person-city').value = p ? v('city') : 'Parnamirim';
+      $('person-zip').value = v('zip');
+      $('person-baptism').value = v('baptismDate');
+      $('person-baptism-church').value = v('baptismChurch');
+      $('person-profession').value = v('professionDate');
+      $('person-admission').value = v('admissionDate');
+      $('person-admission-type').value = v('admissionType');
+      if (p && p.admissionType && $('person-admission-type').value !== p.admissionType) {
+        $('person-admission-type').append(new Option(p.admissionType, p.admissionType)); $('person-admission-type').value = p.admissionType;
+      }
+      $('person-origin').value = v('originChurch');
+      $('person-ebd').checked = !!(p && p.ebdStudent);
+      $('person-notes').value = v('notes');
+      $('person-consent').checked = !!(p && p.consentAt);
+      $('person-consent-hint').textContent = p && p.consentAt
+        ? `Autorização registrada em ${new Date(p.consentAt).toLocaleDateString('pt-BR')}.`
+        : 'Marque quando a pessoa (ou o responsável, se for menor) concordar. Os dados só são usados para a vida da igreja e a estatística do Presbitério.';
+      $('person-updated').textContent = p && p.updatedAt ? `Última alteração em ${new Date(p.updatedAt).toLocaleString('pt-BR')}${p.updatedBy ? ' por ' + p.updatedBy : ''}.` : '';
+      $('form-person').querySelectorAll('input, select, textarea').forEach(el => { if (el.type !== 'hidden') el.disabled = !edit; });
+      $('person-readonly-note').hidden = edit;
+      $('btn-save-person').hidden = !edit;
+      $('btn-delete-person').hidden = !edit || !p;
+      $('btn-cancel-person').textContent = edit ? 'Cancelar' : 'Fechar';
+      openModal('modal-person', edit ? $('person-name') : $('btn-cancel-person'));
+    }
+
+    function personPayload(p) {
+      const keys = ['id', 'name', 'sex', 'birthDate', 'maritalStatus', 'weddingDate', 'status', 'mobile', 'phone', 'email', 'address', 'district',
+        'zip', 'city', 'family', 'societies', 'offices', 'ebdStudent', 'baptismDate', 'baptismChurch', 'professionDate', 'admissionDate',
+        'admissionType', 'originChurch', 'notes'];
+      const out = {};
+      keys.forEach(k => { out[k] = p[k]; });
+      out.consent = !!p.consentAt;
+      return out;
+    }
+
+    function savePersonFromForm() {
+      if (!can('membros', 2)) return;
+      const id = $('person-id').value;
+      const name = $('person-name').value.trim().replace(/\s+/g, ' ');
+      const email = $('person-email').value.trim().toLowerCase();
+      if (!name) { showToast('Informe o nome.', 'error'); $('person-name').focus(); return; }
+      if (email && !isEmail(email)) { showToast('E-mail inválido.', 'error'); $('person-email').focus(); return; }
+      const dup = peopleList().find(x => x.id !== id && normalize(x.name) === normalize(name));
+      if (dup) { showToast(`Já existe ${dup.name} no cadastro.`, 'error'); return; }
+      const old = id ? peopleList().find(x => x.id === id) : null;
+      const checked = (n) => Array.from(document.querySelectorAll(`input[name="${n}"]:checked`)).map(i => i.value);
+      const p = {
+        ...(old || {}), id: id || uid('p'), name, email,
+        sex: $('person-sex').value, birthDate: $('person-birth').value, status: $('person-status').value,
+        maritalStatus: $('person-marital').value, weddingDate: $('person-wedding').value, family: $('person-family').value.trim(),
+        mobile: $('person-mobile').value.trim(), phone: $('person-phone').value.trim(), address: $('person-address').value.trim(),
+        district: $('person-district').value.trim(), city: $('person-city').value.trim(), zip: $('person-zip').value.trim(),
+        baptismDate: $('person-baptism').value, baptismChurch: $('person-baptism-church').value.trim(),
+        professionDate: $('person-profession').value, admissionDate: $('person-admission').value,
+        admissionType: $('person-admission-type').value, originChurch: $('person-origin').value.trim(),
+        societies: checked('person-society'), offices: checked('person-office'), ebdStudent: $('person-ebd').checked,
+        notes: $('person-notes').value.trim(),
+        consentAt: $('person-consent').checked ? ((old && old.consentAt) || new Date().toISOString()) : '',
+        updatedAt: new Date().toISOString(), updatedBy: currentUser.username
+      };
+      if (old) Object.assign(old, p); else peopleList().push(p);
+      closeModal($('modal-person'));
+      commit('upsertPerson', personPayload(p), old ? 'Cadastro atualizado.' : 'Pessoa cadastrada.');
+    }
+
+    async function deletePerson(id) {
+      const p = peopleList().find(x => x.id === id);
+      if (!p || !can('membros', 2)) return;
+      if (!await confirmDialog(`Excluir o cadastro de “${p.name}”? Para quem saiu da igreja, prefira mudar a situação para Ex-membro, Rol separado ou Falecido, assim o histórico fica guardado.`, { title: 'Excluir cadastro', okLabel: 'Excluir', danger: true })) return;
+      closeModal($('modal-person'));
+      appData.people = peopleList().filter(x => x.id !== id);
+      commit('deletePerson', { id }, 'Cadastro excluído.');
+    }
+
+    // ---- planilha (CSV com ; ou ,) -------------------------------------------------
+    const PEOPLE_COLUMNS = [
+      ['name', 'Nome'], ['sex', 'Sexo'], ['birthDate', 'Nascimento'], ['status', 'Situação'], ['mobile', 'Celular'], ['phone', 'Telefone'],
+      ['email', 'E-mail'], ['address', 'Endereço'], ['district', 'Bairro'], ['zip', 'CEP'], ['city', 'Cidade'], ['family', 'Família'],
+      ['societies', 'Sociedade'], ['offices', 'Ofício'], ['maritalStatus', 'Estado civil'], ['weddingDate', 'Casamento'],
+      ['baptismDate', 'Batismo'], ['professionDate', 'Profissão de fé'], ['admissionDate', 'Admissão'], ['admissionType', 'Forma de admissão'],
+      ['originChurch', 'Igreja de origem'], ['notes', 'Observações']
+    ];
+    const COLUMN_ALIASES = { nomecompleto: 'name', datadenascimento: 'birthDate', situacaonorol: 'status', whatsapp: 'mobile', celularwhatsapp: 'mobile',
+      sociedades: 'societies', oficios: 'offices', profissaodefe: 'professionDate', datadeadmissao: 'admissionDate', observacao: 'notes', obs: 'notes' };
+
+    function parseCsv(text) {
+      text = text.replace(/^﻿/, '');
+      const firstLine = text.split(/\r?\n/, 1)[0];
+      const sep = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ';' : ',';
+      const rows = []; let row = [], cur = '', q = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) {
+          if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+          else cur += c;
+        } else if (c === '"') q = true;
+        else if (c === sep) { row.push(cur); cur = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(cur); rows.push(row); row = []; cur = '';
+        } else cur += c;
+      }
+      if (cur || row.length) { row.push(cur); rows.push(row); }
+      return rows.filter(r => r.some(v => v.trim()));
+    }
+    const colKey = (h) => normalize(h).replace(/[^a-z0-9]/g, '');
+    function csvDate(v) {
+      v = (v || '').trim();
+      let m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (m) return `${m[3]}-${pad(+m[2])}-${pad(+m[1])}`;
+      m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+    }
+    function csvToPeople(rows) {
+      const head = rows[0].map(colKey);
+      const byLabel = {};
+      PEOPLE_COLUMNS.forEach(([k, label]) => { byLabel[colKey(label)] = k; byLabel[colKey(k)] = k; });
+      Object.assign(byLabel, COLUMN_ALIASES);
+      const idx = head.map(h => byLabel[h] || null);
+      if (!idx.includes('name')) throw new Error('A planilha precisa ter uma coluna “Nome”.');
+      const statusByLabel = {};
+      Object.entries(PERSON_STATUS).forEach(([k, l]) => { statusByLabel[colKey(l)] = k; statusByLabel[colKey(k)] = k; });
+      const officeByLabel = {};
+      Object.entries(OFFICES).forEach(([k, l]) => { officeByLabel[colKey(l)] = k; officeByLabel[colKey(k)] = k; });
+      return rows.slice(1).map(r => {
+        const o = {};
+        idx.forEach((k, i) => { if (k) o[k] = (r[i] || '').trim(); });
+        const sx = colKey(o.sex || '');
+        o.sex = sx.startsWith('m') ? 'M' : sx.startsWith('f') ? 'F' : '';
+        o.status = statusByLabel[colKey(o.status || '')] || 'comungante';
+        ['birthDate', 'weddingDate', 'baptismDate', 'professionDate', 'admissionDate'].forEach(k => { o[k] = csvDate(o[k]); });
+        o.societies = (o.societies || '').toUpperCase().split(/[^A-Z]+/).filter(x => SOCIETIES[x]);
+        o.offices = (o.offices || '').split(/[,;/]+/).map(x => officeByLabel[colKey(x)]).filter(Boolean);
+        o.email = (o.email || '').toLowerCase();
+        if (o.email && !isEmail(o.email)) { o.notes = [o.notes, 'E-mail na planilha: ' + o.email].filter(Boolean).join(' | '); o.email = ''; }
+        o.name = (o.name || '').replace(/\s+/g, ' ');
+        return o;
+      }).filter(o => o.name);
+    }
+
+    function importPeopleFile(file) {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        let people;
+        try {
+          let text = reader.result;
+          if (text.includes('�')) {   // planilha salva em ANSI/Windows-1252 pelo Excel
+            text = new TextDecoder('windows-1252').decode(new Uint8Array(await file.arrayBuffer()));
+          }
+          const rows = parseCsv(text);
+          if (rows.length < 2) throw new Error('A planilha está vazia.');
+          people = csvToPeople(rows);
+        } catch (e) { showToast(e.message || 'Não foi possível ler a planilha.', 'error'); return; }
+        if (!people.length) { showToast('Nenhuma pessoa encontrada na planilha.', 'error'); return; }
+        if (people.length > 2000) { showToast('A planilha tem mais de 2000 linhas.', 'error'); return; }
+        const known = new Set(peopleList().map(p => normalize(p.name)));
+        const novos = people.filter(p => !known.has(normalize(p.name))).length;
+        const ok = await confirmDialog(`A planilha tem ${plural(people.length, 'pessoa', 'pessoas')}: ${plural(novos, 'nova', 'novas')} e ${people.length - novos} que já estão no cadastro. Quem já está só recebe os campos que estiverem vazios; nada que já foi digitado é apagado.`, { title: 'Importar planilha do rol', okLabel: 'Importar' });
+        if (!ok) return;
+        if (REMOTE) { await remoteCall('importPeople', { people }, 'Planilha importada.'); renderAll(); return; }
+        people.forEach(o => {
+          const ex = peopleList().find(p => normalize(p.name) === normalize(o.name));
+          if (!ex) peopleList().push({ ...o, id: uid('p'), updatedAt: new Date().toISOString(), updatedBy: currentUser.username });
+          else Object.keys(o).forEach(k => { const empty = Array.isArray(ex[k]) ? !ex[k].length : !ex[k]; if (empty && k !== 'status') ex[k] = o[k]; });
+        });
+        commit(null, null, 'Planilha importada.');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function exportPeopleCsv() {
+      const cell = (v) => { v = Array.isArray(v) ? v.join(', ') : String(v ?? ''); return /[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+      const out = (p, k) => k === 'status' ? PERSON_STATUS[p.status] || p.status
+        : k === 'sex' ? (p.sex === 'M' ? 'Masculino' : p.sex === 'F' ? 'Feminino' : '')
+        : k === 'offices' ? (p.offices || []).map(o => OFFICES[o] || o)
+        : /Date$/.test(k) ? (p[k] ? formatDatePt(p[k]) : '') : p[k];
+      const lines = [PEOPLE_COLUMNS.map(([, l]) => l).join(';')]
+        .concat([...peopleList()].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(p => PEOPLE_COLUMNS.map(([k]) => cell(out(p, k))).join(';')));
+      const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rol-de-membros-${todayISO()}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      showToast('Planilha exportada. Ela contém dados pessoais: guarde com cuidado.', 'info');
     }
 
     /* ==========================================================================
@@ -3113,6 +3701,18 @@
       $('btn-quick-new-event').addEventListener('click', () => openEventModal());
       $('btn-open-new-ministry').addEventListener('click', () => openMinistryModal());
       $('btn-open-new-user').addEventListener('click', () => openUserModal());
+      $('btn-new-person').addEventListener('click', () => openPersonModal());
+      $('btn-people-import').addEventListener('click', () => $('people-import-file').click());
+      $('people-import-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importPeopleFile(f); });
+      $('btn-people-export').addEventListener('click', exportPeopleCsv);
+      document.querySelectorAll('[data-pfilter]').forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', () => renderMembros()));
+      $('btn-people-clear').addEventListener('click', () => {
+        document.querySelectorAll('[data-pfilter]').forEach(el => { if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
+        renderMembros();
+      });
+      $('people-bday-month').addEventListener('change', (e) => { peopleBdayMonth = Number(e.target.value); renderMembros(); });
+      $('form-person').addEventListener('submit', (e) => { e.preventDefault(); savePersonFromForm(); });
+      $('btn-delete-person').addEventListener('click', () => deletePerson($('person-id').value));
 
       // Filtros
       document.querySelectorAll('[data-filter]').forEach(el => {
@@ -3206,6 +3806,8 @@
           case 'reset-pass': openResetPassModal(id); break;
           case 'edit-user': openUserModal(id); break;
           case 'delete-user': deleteUser(id); break;
+          case 'open-person': e.stopPropagation(); openPersonModal(id); break;
+          case 'delete-person': deletePerson(id); break;
         }
       });
 
