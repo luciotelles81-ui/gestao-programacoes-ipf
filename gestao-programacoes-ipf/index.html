@@ -226,6 +226,7 @@
     .gestor-list li:last-child { border-bottom: none; }
     .gestor-list .muted { color: var(--text-muted); }
     .gestor-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+<<<<<<< HEAD
     /* Membros */
     .intro-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .modal-box.lg { max-width: 780px; }
@@ -242,6 +243,8 @@
     .cell-sub { display: block; font-size: 0.74rem; color: var(--text-muted); margin-top: 0.1rem; }
     .incomplete-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--prog); margin-left: 0.4rem; vertical-align: middle; }
     .consent-box { background: var(--surface-hover); border-radius: var(--radius-sm); padding: 0.7rem 0.8rem; }
+=======
+>>>>>>> origin/claude/project-thread-dg2tu8
     .module-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
     .module-card { padding: 1.1rem 1.2rem; }
     .module-card h4 { margin: 0 0 0.35rem; font-size: 0.98rem; }
@@ -789,7 +792,11 @@
           <button class="nav-item" data-view="mod-membros" data-module="membros">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
             Membros
+<<<<<<< HEAD
             <span class="nav-count" id="nav-count-people">0</span>
+=======
+            <span class="nav-soon">em breve</span>
+>>>>>>> origin/claude/project-thread-dg2tu8
           </button>
           <button class="nav-item" data-view="mod-ebd" data-module="ebd">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -1101,6 +1108,7 @@
             </div>
           </section>
 
+<<<<<<< HEAD
           <!-- ============ MEMBROS ============ -->
           <section id="view-membros" class="view-panel">
             <div class="view-intro">
@@ -1182,6 +1190,8 @@
             </div>
           </section>
 
+=======
+>>>>>>> origin/claude/project-thread-dg2tu8
           <!-- ============ MÓDULOS EM CONSTRUÇÃO ============ -->
           <section id="view-modulo" class="view-panel">
             <div class="card panel-box" id="modulo-box"></div>
@@ -1924,7 +1934,11 @@
       patrimonio: { name: 'Patrimônio', desc: 'Imóveis, inventário com QR Code, documentos com vencimento e manutenção.' },
       gestor: { name: 'Painel do Gestor', desc: 'Usuários, funções, permissões, registro de ações e backup.' }
     };
+<<<<<<< HEAD
     const READY_MODULES = ['programacoes', 'membros', 'gestor'];
+=======
+    const READY_MODULES = ['programacoes', 'gestor'];
+>>>>>>> origin/claude/project-thread-dg2tu8
     function accessOf(u) {
       if (!u) return {};
       const p = Array.isArray(u.profiles) ? u.profiles : [];
@@ -2173,7 +2187,11 @@
     function switchView(viewName, pushHash = true) {
       if (!viewAllowed(viewName)) viewName = homeView();
       currentView = viewName;
+<<<<<<< HEAD
       const panel = viewName === 'mod-membros' ? 'membros' : (viewName.startsWith('mod-') ? 'modulo' : viewName);
+=======
+      const panel = viewName.startsWith('mod-') ? 'modulo' : viewName;
+>>>>>>> origin/claude/project-thread-dg2tu8
 
       document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `view-${panel}`));
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
@@ -2269,9 +2287,13 @@
       if (currentView === 'users' && isAdmin()) renderUsers();
       if (currentView === 'audit' && isAdmin()) { markAlertsSeen(); renderAudit(); }
       if (currentView === 'gestor' && isAdmin()) renderGestor();
+<<<<<<< HEAD
       $('nav-count-people').textContent = peopleList().filter(p => IN_ROL.includes(p.status)).length;
       if (currentView === 'mod-membros') renderMembros();
       else if (currentView && currentView.startsWith('mod-')) renderModulo(currentView.slice(4));
+=======
+      if (currentView && currentView.startsWith('mod-')) renderModulo(currentView.slice(4));
+>>>>>>> origin/claude/project-thread-dg2tu8
       renderAlertBadge();
     }
 
@@ -2827,7 +2849,10 @@
         kpi('ic-total', active.length, 'Logins ativos', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/></svg>') +
         kpi('ic-done', `${active.length - noPrivacy.length}/${active.length}`, 'Aceitaram o aviso de privacidade', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/></svg>') +
         kpi('ic-pend', (appData.alerts || []).length, 'Alertas no registro', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/><line x1=\"12\" y1=\"9\" x2=\"12\" y2=\"13\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/></svg>') +
+<<<<<<< HEAD
         kpi('ic-done', peopleList().filter(p => IN_ROL.includes(p.status)).length, 'Pessoas no rol de membros', '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/></svg>') +
+=======
+>>>>>>> origin/claude/project-thread-dg2tu8
         kpi('ic-prog', yearEvents, `Programações em ${currentYearStr()}`, '<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/></svg>');
 
       const SHORT = { conselho: 'Conselho', secretario: 'Secretário', tesoureiro: 'Tesoureiro', professor: 'Professor', lider: 'Líder' };
@@ -2863,6 +2888,7 @@
     }
 
     /* ==========================================================================
+<<<<<<< HEAD
        MEMBROS (rol): Secretário do Conselho e gestor editam; Conselho consulta
        ========================================================================== */
     const PERSON_STATUS = {
@@ -3210,6 +3236,8 @@
     }
 
     /* ==========================================================================
+=======
+>>>>>>> origin/claude/project-thread-dg2tu8
        USUÁRIOS (somente administradores)
        ========================================================================== */
     function renderUsers() {
