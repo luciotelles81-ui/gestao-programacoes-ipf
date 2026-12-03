@@ -21,16 +21,21 @@ Aplicação web de arquivo único (`index.html`) para organizar as programaçõe
   | Programações (dashboard, programações, ministérios) | Líderes de ministério ou sociedade, Conselho | |
   | Membros | Secretário do Conselho | Conselho |
   | Financeiro | Tesoureiro | Conselho |
-  | EBD | Professores | Conselho |
+  | EBD | Secretário da EBD (salas, temas e alunos); Professores (chamada e temas da sua sala) | Conselho |
   | Atas e documentos | Secretário do Conselho | Conselho |
   | Patrimônio | | Conselho |
   | Painel do Gestor, Usuários, Registro de ações | | |
 
-  O gestor (administrador) edita tudo. O Secretário do Conselho também conta como Conselho. EBD, Atas e Patrimônio aparecem como "em breve" até serem construídos. Na primeira aplicação do banco, quem já usava o sistema sem ser administrador vira "Líder de ministério ou sociedade", para não perder o acesso às programações.
+  O gestor (administrador) edita tudo. O Secretário do Conselho também conta como Conselho. Atas e Patrimônio aparecem como "em breve" até serem construídos. Na primeira aplicação do banco, quem já usava o sistema sem ser administrador vira "Líder de ministério ou sociedade", para não perder o acesso às programações.
 - **Membros** (rol): lista com busca por nome, telefone, e-mail ou família, filtros por situação, sociedade, bairro e cadastros incompletos, e contadores de comungantes e não comungantes. A ficha guarda dados pessoais, contato, endereço, família, batismo, profissão de fé, admissão, sociedades internas, ofícios, aluno da EBD e a autorização LGPD de cada pessoa. Mostra os aniversariantes do mês e uma lista de atenção pastoral (não comungantes com 14 anos ou mais sem profissão de fé, cadastros sem sexo ou nascimento, sem autorização LGPD ou sem contato). O Conselho só consulta a ficha.
   - A situação (comungante, não comungante, visitante etc.) pode ser trocada direto na lista, sem abrir a ficha.
   - **Importar planilha** (CSV separado por `;`, com as colunas da exportação; só a coluna Nome é obrigatória): cadastra quem ainda não está no rol (o mesmo nome, ignorando acentos) e, para quem já está, só preenche os campos vazios. Dá para importar o rol, completar sexo e nascimento na planilha e importar de novo.
   - **Exportar planilha**: baixa o rol no mesmo formato. Os dados pessoais nunca ficam no repositório.
+- **EBD** (Escola Bíblica Dominical):
+  - **Salas e temas**: o Secretário da EBD cadastra as salas (público, local e os logins de professor que fazem a chamada), matricula os alunos do rol (cada pessoa fica em uma sala) e cadastra os temas com o material e as lições. O botão "Preencher os domingos" cria uma lição para cada domingo do período. O professor também edita os temas da sua sala.
+  - **Chamada pelo celular**: o professor escolhe a sala e o domingo, marca os presentes, conta os visitantes sem cadastro e registra Bíblias e oferta. A chamada separa comungantes, não comungantes e visitantes pela situação de cada pessoa no rol. Salvar de novo a mesma data atualiza a chamada.
+  - **Domingo**: painel com cada sala, a lição, os presentes por grupo, os alunos presentes e as salas que ainda não fizeram a chamada.
+  - **Frequência**: médias por sala, por mês (para a estatística do Presbitério) e por aluno, com destaque para quem está abaixo de 50%.
 - **Financeiro** (tesouraria): o tesoureiro lança entradas, saídas e transferências entre contas; o Conselho só consulta.
   - **Contas**: a conta-mãe SICOOB com as subcontas (Conta Corrente, Conta Corrente do Projeto Casa Nova, Conta Capital, Poupança Cooperada, Aplicação RDC, Aplicação Resgate Automático) e o Caixa físico. Cada subconta tem saldo inicial e data; a conta-mãe soma as subcontas e não recebe lançamentos.
   - **Categorias**: as da planilha do caixa, em grupos (Dízimos e ofertas, Pessoas, Administrativas, Manutenção e patrimônio, Eventos e evangelismo). As marcadas "entra nos 7%" formam a base da contribuição ao Presbitério. Aplicações, resgates e transferências não contam como receita nem como despesa.
