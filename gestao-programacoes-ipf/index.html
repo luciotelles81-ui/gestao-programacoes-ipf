@@ -732,6 +732,68 @@
       .filter-panel:not(.open) [data-clear-filters] { display: none; }
     }
 
+    /* Início */
+    .home-hello { margin-bottom: 1.1rem; }
+    .home-hello h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+    .home-hello p { margin: 0.25rem 0 0; color: var(--text-2); font-size: 0.95rem; }
+    .home-tasks { padding: 1rem 1.2rem; margin-bottom: 1.25rem; box-shadow: none; border-left: 4px solid var(--sidebar-active); }
+    .home-tasks h2, .home-box h2 { font-size: 1.05rem; margin: 0 0 0.6rem; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+    .home-role { font-size: 0.78rem; font-weight: 600; color: var(--accent-text); background: var(--accent-soft); padding: 0.1rem 0.55rem; border-radius: 999px; }
+    .home-task-list { list-style: none; margin: 0; padding: 0; }
+    .home-task-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; padding: 0.55rem 0; border-top: 1px solid var(--border); font-size: 0.92rem; }
+    .sev { width: 10px; height: 10px; border-radius: 50%; }
+    .sev-alta { background: var(--pend); } .sev-media { background: var(--prog); }
+    .home-cta { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap; background: var(--accent-soft); border-radius: var(--radius-sm); padding: 0.8rem 1rem; margin-bottom: 0.5rem; font-weight: 600; }
+    .home-cta .btn { min-height: 46px; padding: 0.6rem 1.3rem; font-size: 0.98rem; }
+    .home-empty { margin: 0; color: var(--text-2); font-size: 0.9rem; }
+    .home-main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.25rem; margin-bottom: 1.5rem; }
+    .home-box { padding: 1.15rem 1.25rem; box-shadow: none; }
+    .home-box-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+    .link-btn { border: 0; background: none; padding: 0.25rem 0; color: var(--accent-text); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+    .link-btn:hover { text-decoration: underline; }
+    .home-next { display: flex; gap: 1rem; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.4rem; }
+    .home-next-date { width: 74px; flex-shrink: 0; text-align: center; background: var(--sidebar-active); color: #fff; border-radius: var(--radius-sm); padding: 0.5rem 0; line-height: 1.1; }
+    .home-next-date span { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .home-next-date b { display: block; font-size: 1.9rem; }
+    .home-next-info { min-width: 0; }
+    .home-next-info em { font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--accent-text); }
+    .home-next-info strong { display: block; font-size: 1.25rem; margin: 0.1rem 0; }
+    .home-next-info p { margin: 0 0 0.45rem; color: var(--text-2); font-size: 0.9rem; }
+    .home-up-list { list-style: none; margin: 0; padding: 0; }
+    .home-up-list li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; padding: 0.65rem 0; border-top: 1px solid var(--border); }
+    .home-up-list li:first-child { border-top: 0; }
+    .home-up-list .d { text-align: center; font-size: 0.7rem; font-weight: 600; color: var(--text-2); line-height: 1.1; text-transform: uppercase; }
+    .home-up-list .d b { display: block; font-size: 1.15rem; color: var(--text); }
+    .home-up-list .t { min-width: 0; }
+    .home-up-list .t strong { display: block; font-size: 0.93rem; }
+    .home-up-list .t span { font-size: 0.82rem; color: var(--text-2); }
+    .home-side { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+    .home-bday-list { list-style: none; margin: 0; padding: 0; }
+    .home-bday-list li { padding: 0.45rem 0; border-top: 1px solid var(--border); font-size: 0.92rem; }
+    .home-bday-list li:first-child { border-top: 0; }
+    .home-bday-list b { display: inline-block; width: 3.2rem; color: var(--accent-text); }
+    .home-bday-list .today { font-size: 0.75rem; font-weight: 700; color: var(--accent-text); background: var(--accent-soft); padding: 0.05rem 0.45rem; border-radius: 999px; }
+    .home-big { font-size: 0.9rem; color: var(--text-2); } .home-big b { font-size: 1.6rem; color: var(--text); margin-right: 0.3rem; }
+    .home-bars { display: flex; gap: 0.75rem; align-items: flex-end; height: 110px; margin-top: 0.6rem; }
+    .home-bars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 0.25rem; }
+    .home-bars i { display: block; width: 100%; max-width: 38px; background: var(--sidebar-active); border-radius: 4px 4px 0 0; }
+    .home-bars span { font-size: 0.72rem; color: var(--text-2); } .home-bars .n { font-weight: 600; color: var(--text); }
+    .home-ind-title { font-size: 1.05rem; margin: 0 0 0.7rem; }
+    .home-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .home-stat { background: var(--surface); padding: 1rem 1.15rem; display: flex; flex-direction: column; text-align: left; border: 0; font: inherit; color: inherit; }
+    button.home-stat { cursor: pointer; } button.home-stat:hover { background: var(--surface-hover); }
+    .home-stat b { font-size: 1.55rem; font-variant-numeric: tabular-nums; }
+    .home-stat span { font-size: 0.88rem; font-weight: 600; }
+    .home-stat em { font-style: normal; font-size: 0.8rem; color: var(--text-2); margin-top: 0.15rem; }
+    @media (max-width: 1000px) { .home-main { grid-template-columns: minmax(0, 1fr); } .home-stats { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 720px) {
+      .home-hello h1 { font-size: 1.35rem; }
+      .home-task-list li { grid-template-columns: 10px minmax(0, 1fr); } .home-task-list li .btn { grid-column: 2; justify-self: start; }
+      .home-cta .btn { width: 100%; }
+      .home-up-list li { grid-template-columns: 44px minmax(0, 1fr); } .home-up-list .event-tag { grid-column: 2; justify-self: start; }
+      .home-next { align-items: flex-start; } .home-next-date { width: 60px; } .home-next-info strong { font-size: 1.1rem; }
+    }
+
     /* ==========================================================================
        RESPONSIVO
        ========================================================================== */
@@ -910,9 +972,9 @@
         </div>
 
         <nav class="sidebar-nav">
-          <button class="nav-item" data-view="gestor" data-module="gestor">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
-            Painel do Gestor
+          <button class="nav-item" data-view="home">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Início
           </button>
           <div class="nav-label" data-nav-group="igreja">Igreja</div>
           <button class="nav-item" data-view="mod-membros" data-module="membros">
@@ -935,6 +997,10 @@
             Financeiro
           </button>
           <div class="nav-label" data-nav-group="admin">Administração</div>
+          <button class="nav-item" data-view="gestor" data-module="gestor">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
+            Painel do Gestor
+          </button>
           <button class="nav-item" data-view="users" id="nav-users-btn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             Usuários
@@ -979,6 +1045,33 @@
             <button type="button" class="fin-tab" data-view-tab="ministries">Ministérios</button>
           </div>
           <div class="year-note" id="year-note" hidden></div>
+
+          <!-- ============ INÍCIO (igual para todos; muda só "Suas tarefas") ============ -->
+          <section id="view-home" class="view-panel" aria-labelledby="page-title">
+            <div class="home-hello"><h1 id="home-hello"></h1><p id="home-date"></p></div>
+            <section class="card home-tasks" aria-labelledby="home-tasks-title">
+              <h2 id="home-tasks-title">Suas tarefas <span class="home-role" id="home-role"></span></h2>
+              <div id="home-tasks"></div>
+            </section>
+            <div class="home-main">
+              <section class="card home-box" aria-labelledby="home-prog-title">
+                <div class="home-box-head"><h2 id="home-prog-title">Próximas programações</h2><button type="button" class="link-btn" data-home-go="dashboard" id="home-cal-link">Ver calendário</button></div>
+                <div id="home-upcoming"></div>
+              </section>
+              <div class="home-side">
+                <section class="card home-box" aria-labelledby="home-bday-title">
+                  <h2 id="home-bday-title">Aniversariantes da semana</h2>
+                  <div id="home-bdays"></div>
+                </section>
+                <section class="card home-box" id="home-ebd-box" aria-labelledby="home-ebd-title">
+                  <h2 id="home-ebd-title">Presença na EBD</h2>
+                  <div id="home-ebd"></div>
+                </section>
+              </div>
+            </div>
+            <h2 class="home-ind-title" id="home-ind-title">Indicadores da igreja</h2>
+            <div class="home-stats" id="home-stats"></div>
+          </section>
 
           <!-- ============ DASHBOARD ============ -->
           <section id="view-dashboard" class="view-panel active" aria-labelledby="page-title">
@@ -2495,6 +2588,7 @@
         people: data.people || [],
         fin: data.fin || null,
         ebd: data.ebd || null,
+        home: data.home || null,
         alerts: data.alerts || []
       };
       if (me) currentUser = appData.users.find(u => u.id === me.id) || me;
@@ -2829,13 +2923,9 @@
     }
 
     // a primeira tela que cada login pode abrir
-    function homeView() {
-      if (isAdmin()) return 'gestor';
-      if (can('programacoes')) return 'dashboard';
-      const m = ['membros', 'ebd', 'financeiro', 'documentos', 'patrimonio'].find(k => can(k));
-      return m ? 'mod-' + m : 'mod-none';
-    }
+    function homeView() { return 'home'; }
     function viewAllowed(v) {
+      if (v === 'home') return true;
       if (['dashboard', 'events', 'ministries'].includes(v)) return can('programacoes');
       if (['gestor', 'users', 'audit'].includes(v)) return isAdmin();
       if (v === 'mod-none') return true;
@@ -2858,7 +2948,7 @@
       $('btn-quick-new-event').hidden = !(['dashboard', 'events'].includes(viewName) && can('programacoes', 2));
       toggleAccountMenu(false);
 
-      const titles = { dashboard: 'Programações', events: 'Programações', ministries: 'Programações', users: 'Usuários', audit: 'Registro de ações',
+      const titles = { home: 'Início', dashboard: 'Programações', events: 'Programações', ministries: 'Programações', users: 'Usuários', audit: 'Registro de ações',
                        gestor: 'Painel do Gestor', 'mod-none': 'Bem-vindo(a)' };
       const title = titles[viewName] || (MODULES[viewName.slice(4)] || {}).name || 'Gestão IPF';
       $('page-title').textContent = title;
@@ -2957,6 +3047,7 @@
       if (currentView === 'users' && isAdmin()) renderUsers();
       if (currentView === 'audit' && isAdmin()) { markAlertsSeen(); renderAudit(); }
       if (currentView === 'gestor' && isAdmin()) renderGestor();
+      if (currentView === 'home') renderHome();
       $('nav-count-people').textContent = peopleList().filter(p => IN_ROL.includes(p.status)).length;
       if (currentView === 'mod-membros') renderMembros();
       else if (currentView === 'mod-financeiro') renderFinanceiro();
@@ -3505,6 +3596,151 @@
        PAINEL DO GESTOR E MÓDULOS
        ========================================================================== */
     const LEVEL_LABEL = ['—', 'Consultar', 'Editar'];
+    /* ==========================================================================
+       INÍCIO: a mesma tela para todos (programações e indicadores, sem valores do
+       financeiro) e um bloco "Suas tarefas" que muda conforme a função
+       ========================================================================== */
+    // dados do banco (ipf_home_json); sem banco, calcula com o que este login tem
+    function homeData() {
+      if (appData.home) return appData.home;
+      const t = todayISO(), lim = toISODate(new Date(Date.now() + 30 * 86400000)), y = currentYearStr();
+      const people = peopleList(), ev = appData.events || [];
+      const upcoming = ev.filter(e => e.date >= t && e.date <= lim).sort((a, b) => eventSortKey(a).localeCompare(eventSortKey(b))).slice(0, 8)
+        .map(e => { const m = ministryById(e.ministryId); return { ...e, ministryName: m ? m.name : '', ministryColor: m ? m.color : '' }; });
+      const now = parseISO(t);
+      const birthdays = people.filter(p => !['ex_membro', 'falecido'].includes(p.status) && /^\d{4}-\d{2}-\d{2}$/.test(p.birthDate || ''))
+        .map(p => { let d = new Date(now.getFullYear(), Number(p.birthDate.slice(5, 7)) - 1, Number(p.birthDate.slice(8, 10)));
+                    if (d < now) d = new Date(now.getFullYear() + 1, d.getMonth(), d.getDate()); return { name: p.name, date: toISODate(d), t: d - now }; })
+        .filter(b => b.t <= 6 * 86400000).sort((a, b) => a.t - b.t || a.name.localeCompare(b.name, 'pt-BR'));
+      const byDate = {};
+      ((appData.ebd || {}).classes || []).forEach(c => { byDate[c.date] = (byDate[c.date] || 0) + ebdTotal(c); });
+      const ebd = Object.keys(byDate).sort().slice(-4).map(d => ({ date: d, total: byDate[d] }));
+      const yearEv = ev.filter(e => (e.date || '').startsWith(y));
+      const ebdD = appData.ebd || { rooms: [], students: [] };
+      const active = new Set(ebdD.rooms.filter(r => r.active).map(r => r.id));
+      return { upcoming, birthdays, ebd, stats: {
+        rol: people.filter(p => IN_ROL.includes(p.status)).length, com: people.filter(p => p.status === 'comungante').length,
+        naoCom: people.filter(p => p.status === 'nao_comungante').length,
+        newMembers: people.filter(p => IN_ROL.includes(p.status) && (p.admissionDate || '').startsWith(y)).length,
+        ebdStudents: ebdD.students.filter(s => active.has(s.roomId)).length, ebdRooms: active.size,
+        eventsYear: yearEv.length, eventsDone: yearEv.filter(e => e.status === 'Concluída').length, ministries: (appData.ministries || []).length } };
+    }
+
+    // cada item: [gravidade (alta|media|cta), texto, botão, ação]
+    function homeTasks() {
+      const tasks = [];
+      const t = todayISO();
+      if (isAdmin()) {
+        const active = appData.users.filter(u => u.active);
+        const noPriv = REMOTE ? active.filter(u => !u.privacyAcceptedAt).length : 0;
+        if (noPriv) tasks.push(['alta', `${plural(noPriv, 'login ainda não aceitou', 'logins ainda não aceitaram')} o aviso de privacidade`, 'Ver quem', 'gestor']);
+        const noProf = active.filter(u => u.role !== 'admin' && !(u.profiles || []).length).length;
+        if (noProf) tasks.push(['media', `${plural(noProf, 'login sem função definida', 'logins sem função definida')}`, 'Definir', 'users']);
+      }
+      // EBD: chamada de quem dá aula; salas sem chamada para quem coordena
+      if (appData.ebd && can('ebd', 2)) {
+        const last = ebdLastSunday();
+        const isSunday = new Date().getDay() === 0;
+        const mine = ebdCallRooms().filter(r => ebdTeachesRoom(r));
+        mine.forEach(r => {
+          const lesson = ebdLessonOn(r.id, last);
+          if (!ebdClass(r.id, last)) tasks.push(['cta', `${isSunday ? 'Hoje' : 'Domingo, ' + formatDatePt(last).slice(0, 5)} · ${r.name}${lesson && lesson.title ? ' · ' + lesson.title : ''}${isSunday ? '' : ' · chamada não foi feita'}`, 'Fazer a chamada', 'call:' + r.id + ':' + last]);
+        });
+        if (ebdManager()) {
+          const missing = ebdActiveRooms().filter(r => !ebdClass(r.id, last));
+          if (missing.length && !isSunday) tasks.push(['alta', `${plural(missing.length, 'sala sem chamada', 'salas sem chamada')} no domingo ${formatDatePt(last).slice(0, 5)}: ${missing.map(r => r.name).join(', ')}`, 'Ver salas', 'mod-ebd']);
+        }
+      }
+      // Membros
+      if (can('membros', 2)) {
+        const inc = peopleList().filter(p => IN_ROL.includes(p.status) && personIncomplete(p)).length;
+        if (inc) tasks.push(['alta', `${plural(inc, 'cadastro sem sexo ou nascimento', 'cadastros sem sexo ou nascimento')} (estatística do Presbitério)`, 'Completar', 'mod-membros']);
+      }
+      if (can('membros')) {
+        const prof = peopleList().filter(p => p.status === 'nao_comungante' && (ageOf(p.birthDate) || 0) >= PROFESSION_AGE).length;
+        if (prof) tasks.push(['media', `${plural(prof, 'não comungante já tem', 'não comungantes já têm')} ${PROFESSION_AGE} anos ou mais: lembrar da profissão de fé`, 'Ver', 'mod-membros']);
+      }
+      // Financeiro: só contagem, sem valores
+      if (can('financeiro', 2) && appData.fin) {
+        const from = toISODate(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
+        const noFile = appData.fin.entries.filter(e => e.date >= from && e.kind !== 'transferencia' && !(e.files || []).length).length;
+        if (noFile) tasks.push(['alta', `${plural(noFile, 'lançamento', 'lançamentos')} deste mês ou do anterior sem comprovante`, 'Anexar', 'mod-financeiro']);
+      }
+      // Programações pendentes nos próximos 7 dias que este login pode atualizar
+      if (can('programacoes', 2)) {
+        const lim = toISODate(new Date(Date.now() + 7 * 86400000));
+        const pend = (appData.events || []).filter(e => e.date >= t && e.date <= lim && e.status === 'Pendente' && canEditEvent(e));
+        if (pend.length) tasks.push(['media', `${plural(pend.length, 'programação desta semana ainda pendente', 'programações desta semana ainda pendentes')}: ${pend.slice(0, 3).map(e => e.title).join(', ')}${pend.length > 3 ? '…' : ''}`, 'Abrir', 'events']);
+      }
+      return tasks;
+    }
+
+    function homeGo(target) {
+      if (target.startsWith('call:')) {
+        const [, room, date] = target.split(':');
+        ebdCallRoom = room; ebdCallDate = date; ebdTab = 'call';
+        switchView('mod-ebd'); window.scrollTo(0, 0); return;
+      }
+      switchView(target);
+    }
+
+    function renderHome() {
+      const h = new Date().getHours();
+      $('home-hello').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${(currentUser.name || '').split(' ')[0]}`;
+      const d = new Date();
+      $('home-date').textContent = `${WEEKDAYS[d.getDay()].replace(/^./, c => c.toUpperCase())}${d.getDay() > 0 && d.getDay() < 6 ? '-feira' : ''}, ${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
+      const roles = isAdmin() ? ['Gestor do sistema', ...profileLabels(currentUser)] : profileLabels(currentUser);
+      $('home-role').textContent = roles.join(' · ');
+      $('home-role').hidden = !roles.length;
+
+      const tasks = homeTasks();
+      const cta = tasks.filter(x => x[0] === 'cta'), rest = tasks.filter(x => x[0] !== 'cta');
+      $('home-tasks').innerHTML = !tasks.length ? '<p class="home-empty">Nada pendente para você agora.</p>'
+        : cta.map(([, txt, btn, go]) => `<div class="home-cta"><span>${escapeHtml(txt)}</span><button type="button" class="btn btn-primary" data-home-go="${escapeHtml(go)}">${escapeHtml(btn)}</button></div>`).join('')
+          + (rest.length ? `<ul class="home-task-list">${rest.map(([sev, txt, btn, go]) => `<li><span class="sev sev-${sev}" aria-hidden="true"></span><span class="txt">${escapeHtml(txt)}</span><button type="button" class="btn btn-secondary btn-sm" data-home-go="${escapeHtml(go)}">${escapeHtml(btn)}</button></li>`).join('')}</ul>` : '');
+
+      const data = homeData();
+      const st = data.stats || {};
+      $('home-cal-link').hidden = !can('programacoes');
+      const up = data.upcoming || [];
+      const wd = (iso) => WEEKDAYS[(parseISO(iso) || new Date()).getDay()].slice(0, 3);
+      const tag = (e) => e.ministryName ? `<span class="event-tag" style="background:${readableBg(e.ministryColor || FALLBACK_COLOR)}">${escapeHtml(e.ministryName)}</span>` : '';
+      const meta = (e) => [e.time, e.location].filter(Boolean).map(escapeHtml).join(' · ') || 'Horário a definir';
+      if (!up.length) $('home-upcoming').innerHTML = '<p class="home-empty">Nenhuma programação nos próximos 30 dias.</p>';
+      else {
+        const f = up[0], days = Math.round(((parseISO(f.date) || new Date()) - parseISO(todayISO())) / 86400000);
+        const when = days === 0 ? 'É hoje' : days === 1 ? 'É amanhã' : `Faltam ${days} dias`;
+        const pd = parseISO(f.date);
+        $('home-upcoming').innerHTML = `
+          <div class="home-next">
+            <div class="home-next-date"><span>${wd(f.date)}</span><b>${pd.getDate()}</b><span>${MONTHS_SHORT[pd.getMonth()]}</span></div>
+            <div class="home-next-info"><em>Próxima · ${when}</em><strong>${escapeHtml(f.title)}</strong><p>${meta(f)}</p>${tag(f)}</div>
+          </div>
+          <ul class="home-up-list">${up.slice(1).map(e => { const dd = parseISO(e.date); return `<li><div class="d"><b>${dd.getDate()}</b>${wd(e.date)}</div><div class="t"><strong>${escapeHtml(e.title)}</strong><span>${meta(e)}</span></div>${tag(e)}</li>`; }).join('')}</ul>`;
+      }
+
+      const bd = data.birthdays || [];
+      $('home-bdays').innerHTML = bd.length ? `<ul class="home-bday-list">${bd.map(b => `<li><b>${escapeHtml(formatDatePt(b.date).slice(0, 5))}</b>${escapeHtml(b.name)}${b.date === todayISO() ? ' <span class="today">hoje</span>' : ''}</li>`).join('')}</ul>`
+        : '<p class="home-empty">Nenhum aniversariante nos próximos 7 dias.</p>';
+
+      const eb = data.ebd || [];
+      $('home-ebd-box').hidden = !eb.length;
+      if (eb.length) {
+        const max = Math.max(...eb.map(x => x.total), 1), avg = Math.round(eb.reduce((a, x) => a + x.total, 0) / eb.length);
+        $('home-ebd').innerHTML = `<div class="home-big"><b>${avg}</b> pessoas por domingo, em média</div>
+          <div class="home-bars">${eb.map(x => `<div title="${x.total} pessoas"><span class="n">${x.total}</span><i style="height:${Math.max(6, Math.round(x.total / max * 70))}px"></i><span>${escapeHtml(formatDatePt(x.date).slice(0, 5))}</span></div>`).join('')}</div>`;
+      }
+
+      const y = currentYearStr();
+      $('home-ind-title').textContent = `Indicadores da igreja em ${y}`;
+      const card = (n, l, sub, go) => `<${go ? `button type="button" data-home-go="${go}"` : 'div'} class="home-stat"><b>${n}</b><span>${l}</span><em>${sub}</em></${go ? 'button' : 'div'}>`;
+      $('home-stats').innerHTML =
+        card(st.rol || 0, 'membros no rol', `${st.com || 0} comungantes · ${st.naoCom || 0} não comungantes`, can('membros') ? 'mod-membros' : '') +
+        card(st.newMembers || 0, 'novos membros', `admitidos em ${y}`, can('membros') ? 'mod-membros' : '') +
+        card(st.ebdStudents || 0, 'alunos na EBD', plural(st.ebdRooms || 0, 'sala ativa', 'salas ativas'), can('ebd') ? 'mod-ebd' : '') +
+        card(`${st.eventsDone || 0} de ${st.eventsYear || 0}`, 'programações realizadas', `${pct(st.eventsDone || 0, st.eventsYear || 0)}% do ano · ${plural(st.ministries || 0, 'ministério', 'ministérios')}`, can('programacoes') ? 'events' : '');
+    }
+
     function renderGestor() {
       const users = appData.users;
       const active = users.filter(u => u.active);
@@ -5217,6 +5453,7 @@
 
       $('btn-theme').addEventListener('click', cycleTheme);
       $('account-toggle').addEventListener('click', () => toggleAccountMenu());
+      $('view-home').addEventListener('click', (e) => { const b = e.target.closest('[data-home-go]'); if (b) homeGo(b.dataset.homeGo); });
       document.querySelectorAll('#prog-tabs [data-view-tab]').forEach(t => t.addEventListener('click', () => switchView(t.dataset.viewTab)));
       $('btn-export').addEventListener('click', exportBackup);
       $('btn-import').addEventListener('click', () => $('import-file').click());

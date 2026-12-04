@@ -565,6 +565,47 @@ language sql stable set search_path = public as $$
         'updatedAt', ipf_iso(c.updated_at), 'updatedBy', c.updated_by) order by c.date, c.room_id) from ipf_ebd_classes c), '[]'::jsonb))
 $$;
 
+-- Tela Início (igual para todos os logins): próximas programações, aniversariantes da semana,
+-- presença na EBD e indicadores gerais. Só contagens e nomes: nenhum valor do financeiro e nenhum dado pessoal além do nome.
+create or replace function public.ipf_home_json() returns jsonb
+language sql stable set search_path = public as $$
+  with hoje as (select (now() at time zone 'America/Sao_Paulo')::date as d),
+  ano as (select to_char(d, 'YYYY') as y from hoje),
+  prox as (
+    select e.* from ipf_events e, hoje
+     where e.date ~ '^\d{4}-\d{2}-\d{2}$' and e.date::date between hoje.d and hoje.d + 30
+     order by e.date, e.time, e.id limit 8),
+  niver as (
+    select x.name, d.dia from ipf_people x, hoje,
+      lateral (select make_date(extract(year from hoje.d)::int, substr(x.birth_date, 6, 2)::int, 1) as m1) m,
+      lateral (select (m.m1 + least(substr(x.birth_date, 9, 2)::int,
+                 extract(day from m.m1 + interval '1 month - 1 day')::int) - 1) as dia) d0,
+      lateral (select case when d0.dia < hoje.d then (d0.dia + interval '1 year')::date else d0.dia end as dia) d
+     where x.status not in ('ex_membro', 'falecido') and x.birth_date ~ '^\d{4}-\d{2}-\d{2}$'
+       and d.dia between hoje.d and hoje.d + 6),
+  ebd as (
+    select c.date, sum(c.n_com + c.n_naocom + c.n_visit)::int as total, count(*)::int as salas
+      from ipf_ebd_classes c group by c.date order by c.date desc limit 4)
+  select jsonb_build_object(
+    'upcoming', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'title', e.title, 'date', e.date, 'time', e.time,
+        'location', e.location, 'status', e.status, 'ministryName', ipf_ministry_name(e.ministry_id),
+        'ministryColor', coalesce((select m.color from ipf_ministries m where m.id = e.ministry_id), ''))
+        order by e.date, e.time, e.id) from prox e), '[]'::jsonb),
+    'birthdays', coalesce((select jsonb_agg(jsonb_build_object('name', n.name, 'date', to_char(n.dia, 'YYYY-MM-DD')) order by n.dia, n.name)
+        from niver n), '[]'::jsonb),
+    'ebd', coalesce((select jsonb_agg(jsonb_build_object('date', b.date, 'total', b.total, 'rooms', b.salas) order by b.date) from ebd b), '[]'::jsonb),
+    'stats', jsonb_build_object(
+      'rol', (select count(*) from ipf_people where status in ('comungante', 'nao_comungante')),
+      'com', (select count(*) from ipf_people where status = 'comungante'),
+      'naoCom', (select count(*) from ipf_people where status = 'nao_comungante'),
+      'newMembers', (select count(*) from ipf_people, ano where status in ('comungante', 'nao_comungante') and admission_date like ano.y || '-%'),
+      'ebdStudents', (select count(*) from ipf_ebd_students s join ipf_ebd_rooms r on r.id = s.room_id where r.active),
+      'ebdRooms', (select count(*) from ipf_ebd_rooms where active),
+      'eventsYear', (select count(*) from ipf_events, ano where date like ano.y || '-%'),
+      'eventsDone', (select count(*) from ipf_events, ano where date like ano.y || '-%' and status = 'Concluída'),
+      'ministries', (select count(*) from ipf_ministries)))
+$$;
+
 create or replace function public.ipf_get_all(me public.ipf_users) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object(
@@ -577,6 +618,7 @@ language sql stable set search_path = public as $$
                    else coalesce((select jsonb_agg(ipf_person_json(x) order by lower(x.name), x.id) from ipf_people x), '[]'::jsonb) end,
     'fin', case when (ipf_access(me) ->> 'financeiro')::int = 0 then null else ipf_fin_json() end,
     'ebd', case when (ipf_access(me) ->> 'ebd')::int = 0 then null else ipf_ebd_json(me) end,
+    'home', ipf_home_json(),
     'alerts', case when me.role = 'admin' then
         coalesce((select jsonb_agg(ipf_log_json(l) order by l.at desc)
                   from (select * from ipf_log where alert order by at desc limit 200) l), '[]'::jsonb)
