@@ -38,7 +38,7 @@
       --surface-hover: #f1f5f9;
       --text: #0f172a;
       --text-2: #334155;
-      --text-muted: #64748b;
+      --text-muted: #566375;
       --border: #e2e8f0;
       --border-strong: #cbd5e1;
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
@@ -48,8 +48,11 @@
       --prog: #d97706;  --prog-soft: #fffbeb;  --prog-border: #fde68a;
       --done: #059669;  --done-soft: #ecfdf5;  --done-border: #a7f3d0;
       --danger-soft: #fee2e2; --danger-text: #b91c1c;
+      /* texto sobre os fundos claros das etiquetas: tons mais escuros, contraste acima de 4,5:1 */
+      --pend-text: #b91c1c; --prog-text: #b45309; --done-text: #047857; --accent-text: #256a3a;
 
       --sidebar-bg: #121821;
+      --sidebar-active: #2f7d47;   /* verde IPF um pouco mais escuro: texto branco legível (5:1) */
       --sidebar-text: #f8fafc;
       --sidebar-muted: #94a3b8;
       --sidebar-hover: #1f2733;
@@ -82,6 +85,7 @@
         --prog: #fbbf24; --prog-soft: rgba(251, 191, 36, 0.12);  --prog-border: rgba(251, 191, 36, 0.3);
         --done: #34d399; --done-soft: rgba(52, 211, 153, 0.12);  --done-border: rgba(52, 211, 153, 0.3);
         --danger-soft: rgba(248, 113, 113, 0.14); --danger-text: #fca5a5;
+        --pend-text: #f87171; --prog-text: #fbbf24; --done-text: #34d399; --accent-text: #4caf6c;
         --sidebar-bg: #0a0e13;
         --sidebar-hover: #18202a;
         --sidebar-border: #1b232e;
@@ -108,6 +112,7 @@
       --prog: #fbbf24; --prog-soft: rgba(251, 191, 36, 0.12);  --prog-border: rgba(251, 191, 36, 0.3);
       --done: #34d399; --done-soft: rgba(52, 211, 153, 0.12);  --done-border: rgba(52, 211, 153, 0.3);
       --danger-soft: rgba(248, 113, 113, 0.14); --danger-text: #fca5a5;
+      --pend-text: #f87171; --prog-text: #fbbf24; --done-text: #34d399; --accent-text: #4caf6c;
       --sidebar-bg: #0a0e13;
       --sidebar-hover: #18202a;
       --sidebar-border: #1b232e;
@@ -198,19 +203,32 @@
     .sidebar-brand span { font-size: 0.85rem; line-height: 1.25; font-weight: 700; }
 
     .user-mini-card {
-      margin: 1rem 0.75rem 0.5rem; padding: 0.7rem;
+      margin: 1rem 0.75rem 0.5rem; padding: 0.7rem; width: calc(100% - 1.5rem);
       background: rgba(255, 255, 255, 0.05); border-radius: var(--radius-sm);
       display: flex; align-items: center; gap: 0.7rem;
+      border: 1px solid transparent; color: inherit; text-align: left; cursor: pointer;
+    }
+    .user-mini-card:hover { background: var(--sidebar-hover); }
+    .user-mini-card[aria-expanded="true"] { border-color: var(--sidebar-border); }
+    .user-mini-card .user-mini-info { flex: 1; min-width: 0; }
+    .user-mini-name, .user-mini-role { display: block; }
+    .account-chevron { color: var(--sidebar-muted); flex-shrink: 0; transition: transform 0.15s ease; }
+    .user-mini-card[aria-expanded="true"] .account-chevron { transform: rotate(180deg); }
+    /* Minha conta: tema, senha, privacidade e sair, abertos ao tocar no nome */
+    .account-menu {
+      margin: 0 0.75rem 0.5rem; padding: 0.3rem; border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.04); border: 1px solid var(--sidebar-border);
+      display: flex; flex-direction: column; gap: 0.15rem;
     }
     .avatar-circle {
       width: 36px; height: 36px; border-radius: 50%;
-      background: var(--brand); color: #fff;
+      background: var(--sidebar-active); color: #fff;
       display: flex; align-items: center; justify-content: center;
       font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
     }
     .user-mini-info { line-height: 1.25; overflow: hidden; }
-    .user-mini-name { font-size: 0.875rem; font-weight: 600; color: #fff; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-    .user-mini-role { font-size: 0.72rem; color: var(--sidebar-muted); }
+    .user-mini-name { font-size: 0.875rem; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+    .user-mini-role { font-size: 0.75rem; color: var(--sidebar-muted); }
 
     .sidebar-nav { flex: 1; padding: 0.75rem 0.5rem; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto; }
     .nav-item {
@@ -222,14 +240,14 @@
     }
     .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
     .sidebar-nav > * { flex-shrink: 0; }
-    .nav-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sidebar-muted); opacity: 0.75; padding: 0.9rem 0.85rem 0.3rem; }
+    .nav-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sidebar-muted); padding: 0.9rem 0.85rem 0.3rem; }
     .nav-label:first-child { padding-top: 0.2rem; }
     .nav-soon { white-space: nowrap; margin-left: auto; font-size: 0.62rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; background: rgba(255,255,255,0.08); padding: 0.1rem 0.4rem; border-radius: 999px; }
     .access-matrix th, .access-matrix td { text-align: center; white-space: nowrap; }
     .access-matrix th:first-child, .access-matrix td:first-child { text-align: left; }
     .lvl { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.5rem; border-radius: 999px; }
-    .lvl-2 { background: var(--done-soft); color: var(--done); }
-    .lvl-1 { background: var(--prog-soft); color: var(--prog); }
+    .lvl-2 { background: var(--done-soft); color: var(--done-text); }
+    .lvl-1 { background: var(--prog-soft); color: var(--prog-text); }
     .lvl-0 { color: var(--text-muted); }
     .gestor-list { list-style: none; margin: 0; padding: 0; }
     .gestor-list li { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
@@ -244,13 +262,13 @@
     .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
     .check-grid { display: flex; flex-wrap: wrap; gap: 0.45rem 1.1rem; margin: 0.35rem 0 0.4rem; }
     .pstatus { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; background: var(--surface-hover); color: var(--text-2); white-space: nowrap; }
-    .pstatus.comungante { background: var(--done-soft); color: var(--done); }
-    .pstatus.nao_comungante { background: var(--prog-soft); color: var(--prog); }
-    .pstatus.visitante, .pstatus.congregado { background: var(--accent-soft); color: var(--accent); }
+    .pstatus.comungante { background: var(--done-soft); color: var(--done-text); }
+    .pstatus.nao_comungante { background: var(--prog-soft); color: var(--prog-text); }
+    .pstatus.visitante, .pstatus.congregado { background: var(--accent-soft); color: var(--accent-text); }
     .person-row { cursor: pointer; }
     .pstatus-select { height: auto; min-height: 0; padding: 0.3rem 1.9rem 0.3rem 0.7rem; line-height: 1.3; font-size: 0.78rem; font-weight: 600; border-radius: 999px; width: auto; min-width: 165px; background-position: right 0.55rem center; cursor: pointer; }
-    .pstatus-select.comungante { background: var(--done-soft); color: var(--done); border-color: var(--done-border); }
-    .pstatus-select.nao_comungante { background: var(--prog-soft); color: var(--prog); border-color: var(--prog-border); }
+    .pstatus-select.comungante { background: var(--done-soft); color: var(--done-text); border-color: var(--done-border); }
+    .pstatus-select.nao_comungante { background: var(--prog-soft); color: var(--prog-text); border-color: var(--prog-border); }
     .person-row:hover td { background: var(--surface-hover); }
     .cell-sub { display: block; font-size: 0.74rem; color: var(--text-muted); margin-top: 0.1rem; }
     .incomplete-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--prog); margin-left: 0.4rem; vertical-align: middle; }
@@ -261,10 +279,10 @@
     .fin-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
     .fin-panel[hidden] { display: none; }
     .money { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
-    .money.in { color: var(--done); }
+    .money.in { color: var(--done-text); }
     .money.out { color: var(--danger-text, #b91c1c); }
     .money.neg { color: var(--danger-text, #b91c1c); }
-    .fund-tag { font-size: 0.66rem; font-weight: 700; padding: 0.08rem 0.4rem; border-radius: 999px; background: var(--prog-soft); color: var(--prog); margin-left: 0.35rem; white-space: nowrap; }
+    .fund-tag { font-size: 0.66rem; font-weight: 700; padding: 0.08rem 0.4rem; border-radius: 999px; background: var(--prog-soft); color: var(--prog-text); margin-left: 0.35rem; white-space: nowrap; }
     .tag-internal { background: var(--surface-hover); color: var(--text-muted); }
     .acc-row.parent td { font-weight: 700; background: var(--surface-2); }
     .acc-row.child td:first-child { padding-left: 2rem; }
@@ -314,7 +332,7 @@
     .pct-low { color: var(--danger-text, #b91c1c); font-weight: 600; }
     .section-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin: 0 0 0.6rem; }
     @media (max-width: 640px) {
-      .lesson-row { grid-template-columns: 1fr 36px; }
+      .lesson-row { grid-template-columns: 1fr 44px; }
       .lesson-row input[type=date] { grid-column: 1; }
       .lesson-row .lesson-title { grid-column: 1; }
       .lesson-row .lesson-teacher { grid-column: 1; }
@@ -326,18 +344,17 @@
     .module-card { padding: 1.1rem 1.2rem; }
     .module-card h4 { margin: 0 0 0.35rem; font-size: 0.98rem; }
     .module-card p { margin: 0; font-size: 0.84rem; color: var(--text-2); }
-    .nav-item.active { background: var(--brand); color: #fff; font-weight: 600; }
+    .nav-item.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
     .nav-item .nav-count {
       margin-left: auto; font-size: 0.7rem; font-weight: 600;
       background: rgba(255,255,255,0.1); padding: 0.05rem 0.45rem; border-radius: 999px;
     }
 
-    .sidebar-footer { padding: 0.75rem; border-top: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 0.35rem; }
     .sidebar-btn {
-      display: flex; align-items: center; gap: 0.6rem; width: 100%;
+      display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 40px;
       padding: 0.5rem 0.75rem; border-radius: var(--radius-sm);
-      background: transparent; border: none; color: var(--sidebar-muted);
-      font-size: 0.8rem; font-weight: 500; cursor: pointer; text-align: left;
+      background: transparent; border: none; color: #cbd5e1;
+      font-size: 0.85rem; font-weight: 500; cursor: pointer; text-align: left;
     }
     .sidebar-btn:hover { background: var(--sidebar-hover); color: #fff; }
     .sidebar-btn.danger:hover { background: rgba(220, 38, 38, 0.18); color: #fca5a5; }
@@ -351,7 +368,7 @@
     .topbar-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
     .topbar-title { font-size: 1.2rem; font-weight: 700; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .topbar-right { display: flex; gap: 0.5rem; align-items: center; }
-    .menu-toggle-btn { display: none; }
+    .btn-icon.menu-toggle-btn { display: none; }
 
     .content-body { padding: 1.5rem; flex: 1; max-width: 1400px; width: 100%; margin: 0 auto; }
 
@@ -361,7 +378,7 @@
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
     .view-intro { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-    .view-intro p { color: var(--text-muted); font-size: 0.9rem; margin: 0; }
+    .view-intro p { color: var(--text-2); font-size: 0.9rem; margin: 0; }
 
     /* ==========================================================================
        COMPONENTES
@@ -542,16 +559,16 @@
       white-space: nowrap; border: 1px solid;
     }
     .status-pill .dot { width: 6px; height: 6px; background: currentColor; }
-    .st-pend { background: var(--pend-soft); color: var(--pend); border-color: var(--pend-border); }
-    .st-prog { background: var(--prog-soft); color: var(--prog); border-color: var(--prog-border); }
-    .st-done { background: var(--done-soft); color: var(--done); border-color: var(--done-border); }
+    .st-pend { background: var(--pend-soft); color: var(--pend-text); border-color: var(--pend-border); }
+    .st-prog { background: var(--prog-soft); color: var(--prog-text); border-color: var(--prog-border); }
+    .st-done { background: var(--done-soft); color: var(--done-text); border-color: var(--done-border); }
     .badge {
       display: inline-flex; align-items: center; font-size: 0.74rem; font-weight: 600;
       padding: 0.2rem 0.55rem; border-radius: 999px;
     }
-    .badge-active { background: var(--done-soft); color: var(--done); }
-    .badge-inactive { background: var(--pend-soft); color: var(--pend); }
-    .badge-admin { background: var(--accent-soft); color: var(--accent); }
+    .badge-active { background: var(--done-soft); color: var(--done-text); }
+    .badge-inactive { background: var(--pend-soft); color: var(--pend-text); }
+    .badge-admin { background: var(--accent-soft); color: var(--accent-text); }
     .badge-user { background: var(--surface-hover); color: var(--text-muted); }
     .profile-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.3rem; }
     .profile-tag { font-size: 0.68rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--surface-hover); color: var(--text-2); white-space: nowrap; }
@@ -600,8 +617,13 @@
     .data-table tr.is-past td:first-child .cell-strong { color: var(--text-muted); }
     .cell-strong { font-weight: 600; }
     .cell-sub { font-size: 0.75rem; color: var(--text-muted); }
-    .cell-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cell-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; max-width: min(340px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .row-actions { display: inline-flex; align-items: center; gap: 0.2rem; }
+    /* o botão de apagar fica separado dos outros, para não ser tocado sem querer */
+    .row-actions .btn-icon.danger { margin-left: 0.6rem; }
+    .sub-tabs { margin-bottom: 1.25rem; }
+    .access-matrix.keep-table th:first-child, .access-matrix.keep-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+    .access-matrix.keep-table th:first-child { background: var(--surface-2); }
     .text-right { text-align: right; }
 
     .empty-state { padding: 2.5rem 1rem; text-align: center; color: var(--text-muted); }
@@ -670,6 +692,7 @@
       border: 0; background: transparent; font-weight: 700; font-size: 0.9rem; color: var(--text);
       padding: 0 0.25rem; height: 100%; cursor: pointer; outline: none;
     }
+    .year-picker:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
     .year-note {
       display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
       padding: 0.6rem 0.9rem; margin-bottom: 1rem; border-radius: var(--radius-sm);
@@ -719,7 +742,7 @@
     @media (max-width: 900px) {
       .app-sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); }
       .app-sidebar.open { transform: none; box-shadow: var(--shadow-lg); }
-      .menu-toggle-btn { display: inline-flex; }
+      .btn-icon.menu-toggle-btn { display: inline-flex; }
       .sidebar-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 40; }
       .sidebar-backdrop.active { display: block; }
     }
@@ -747,6 +770,20 @@
       .cal-event-pill { font-size: 0; width: 80%; height: 4px; padding: 0; border-radius: 2px; }
       .cal-more { font-size: 0.58rem; padding: 0; }
 
+      /* Alvos de toque de 44 px no celular */
+      .btn, .btn-sm { min-height: 44px; }
+      .btn-sm { padding: 0.45rem 0.8rem; font-size: 0.82rem; }
+      .btn-icon { width: 44px; height: 44px; }
+      .form-control, .filter-item .form-control, .search-box .form-control { min-height: 44px; }
+      .year-picker { height: 46px; }
+      .nav-item, .sidebar-btn { min-height: 44px; }
+      .fin-tab { min-height: 44px; }
+      .sub-tabs { flex-wrap: nowrap; overflow-x: auto; }
+      .sub-tabs .fin-tab { flex: 1; white-space: nowrap; }
+      /* nos cartões: ações numa linha, com apagar na ponta oposta */
+      .data-table td.text-right .row-actions { display: flex; width: 100%; gap: 0.5rem; }
+      .row-actions .btn-icon.danger { margin-left: auto; }
+
       /* Tabelas viram cartões */
       .data-table thead { display: none; }
       .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
@@ -768,6 +805,8 @@
       .data-table.keep-table td, .data-table.keep-table th { display: table-cell; width: auto; padding: 0.4rem 0.55rem; }
     }
     @media (max-width: 420px) {
+      .year-picker select { max-width: 92px; }
+      .topbar-left { gap: 0.4rem; }
       .stat-card { padding: 0.75rem; }
       .stat-icon { display: none; }
       .stat-val { font-size: 1.25rem; }
@@ -843,91 +882,19 @@
           </a>
         </div>
 
-        <div class="user-mini-card">
-          <div class="avatar-circle" id="user-avatar">AD</div>
-          <div class="user-mini-info">
-            <div class="user-mini-name" id="user-display-name">—</div>
-            <div class="user-mini-role" id="user-display-role">—</div>
-          </div>
-        </div>
-
-        <nav class="sidebar-nav">
-          <div class="nav-label" data-nav-group="gestor">Gestão</div>
-          <button class="nav-item" data-view="gestor" data-module="gestor">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
-            Painel do Gestor
-          </button>
-          <div class="nav-label" data-nav-group="programacoes">Programações</div>
-          <button class="nav-item active" data-view="dashboard" data-module="programacoes">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-            Dashboard
-          </button>
-          <button class="nav-item" data-view="events" data-module="programacoes">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            Programações
-            <span class="nav-count" id="nav-count-events">0</span>
-          </button>
-          <button class="nav-item" data-view="ministries" data-module="programacoes">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            Ministérios
-            <span class="nav-count" id="nav-count-ministries">0</span>
-          </button>
-          <div class="nav-label" data-nav-group="modulos">Módulos</div>
-          <button class="nav-item" data-view="mod-membros" data-module="membros">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-            Membros
-            <span class="nav-count" id="nav-count-people">0</span>
-          </button>
-          <button class="nav-item" data-view="mod-ebd" data-module="ebd">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-            EBD
-          </button>
-          <button class="nav-item" data-view="mod-financeiro" data-module="financeiro">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-            Financeiro
-          </button>
-          <button class="nav-item" data-view="mod-documentos" data-module="documentos">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-            Atas
-            <span class="nav-soon">em breve</span>
-          </button>
-          <button class="nav-item" data-view="mod-patrimonio" data-module="patrimonio">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            Patrimônio
-            <span class="nav-soon">em breve</span>
-          </button>
-          <div class="nav-label" data-nav-group="admin">Administração</div>
-          <button class="nav-item" data-view="users" id="nav-users-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            Usuários
-          </button>
-          <button class="nav-item" data-view="audit" id="nav-audit-btn">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            Registro de ações
-            <span class="nav-count alert" id="nav-count-alerts" hidden title="Alertas novos">0</span>
-          </button>
-        </nav>
-
-        <div class="sidebar-footer">
+        <button type="button" class="user-mini-card" id="account-toggle" aria-expanded="false" aria-controls="account-menu" title="Minha conta">
+          <span class="avatar-circle" id="user-avatar">AD</span>
+          <span class="user-mini-info">
+            <span class="user-mini-name" id="user-display-name">—</span>
+            <span class="user-mini-role" id="user-display-role">—</span>
+          </span>
+          <svg class="account-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="account-menu" id="account-menu" hidden>
           <button class="sidebar-btn" id="btn-theme">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
             <span id="btn-theme-label">Tema: automático</span>
           </button>
-          <div id="admin-tools">
-            <button class="sidebar-btn" id="btn-export">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              Exportar backup
-            </button>
-            <button class="sidebar-btn" id="btn-import">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-              Importar backup
-            </button>
-            <input type="file" id="import-file" accept="application/json,.json" hidden>
-            <button class="sidebar-btn" id="btn-reset-demo">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-              Restaurar demonstração
-            </button>
-          </div>
           <button class="sidebar-btn" id="btn-my-password">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             Trocar minha senha
@@ -941,6 +908,44 @@
             Sair
           </button>
         </div>
+
+        <nav class="sidebar-nav">
+          <button class="nav-item" data-view="gestor" data-module="gestor">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg>
+            Painel do Gestor
+          </button>
+          <div class="nav-label" data-nav-group="igreja">Igreja</div>
+          <button class="nav-item" data-view="mod-membros" data-module="membros">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            Membros
+            <span class="nav-count" id="nav-count-people">0</span>
+          </button>
+          <button class="nav-item" data-view="mod-ebd" data-module="ebd">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            Escola Dominical
+          </button>
+          <button class="nav-item" data-view="dashboard" data-views="dashboard events ministries" data-module="programacoes">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Programações
+            <span class="nav-count" id="nav-count-events">0</span>
+          </button>
+          <div class="nav-label" data-nav-group="financeiro">Tesouraria</div>
+          <button class="nav-item" data-view="mod-financeiro" data-module="financeiro">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            Financeiro
+          </button>
+          <div class="nav-label" data-nav-group="admin">Administração</div>
+          <button class="nav-item" data-view="users" id="nav-users-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Usuários
+          </button>
+          <button class="nav-item" data-view="audit" id="nav-audit-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            Registro de ações
+            <span class="nav-count alert" id="nav-count-alerts" hidden title="Alertas novos">0</span>
+          </button>
+        </nav>
+
       </aside>
 
       <main class="app-main">
@@ -955,7 +960,7 @@
             <span class="sync-status" id="sync-status" role="status" title="Clique para atualizar" hidden>
               <span class="dot"></span><span class="sync-label" id="sync-label">Banco conectado</span>
             </span>
-            <label class="year-picker" title="Ano das programações">
+            <label class="year-picker" id="year-picker" title="Ano das programações">
               <span class="sr-only">Ano</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
               <select id="year-select" aria-label="Ano das programações"></select>
@@ -968,6 +973,11 @@
         </header>
 
         <div class="content-body">
+          <div class="fin-tabs sub-tabs" id="prog-tabs" role="tablist" aria-label="Programações" hidden>
+            <button type="button" class="fin-tab" data-view-tab="dashboard">Calendário</button>
+            <button type="button" class="fin-tab" data-view-tab="events">Lista</button>
+            <button type="button" class="fin-tab" data-view-tab="ministries">Ministérios</button>
+          </div>
           <div class="year-note" id="year-note" hidden></div>
 
           <!-- ============ DASHBOARD ============ -->
@@ -1166,7 +1176,7 @@
             <div class="kpi-grid" id="gestor-kpis"></div>
             <div class="card panel-box" style="margin-bottom:1.25rem;">
               <div class="panel-head"><h3 class="panel-title">Quem acessa cada módulo</h3></div>
-              <div class="table-scroll"><table class="data-table access-matrix" id="gestor-matrix"></table></div>
+              <div class="table-scroll"><table class="data-table access-matrix keep-table" id="gestor-matrix"></table></div>
               <p class="form-hint" style="margin-top:0.75rem;">Editar: cadastra e altera. Consultar: só vê. O gestor (administrador) edita tudo. As funções de cada login são marcadas em Usuários.</p>
             </div>
             <div class="dashboard-layout">
@@ -1176,7 +1186,12 @@
                 <div class="gestor-actions" style="margin-top:1.25rem;">
                   <button class="btn btn-primary btn-sm" data-goto="users">Gerenciar usuários</button>
                   <button class="btn btn-secondary btn-sm" data-goto="audit">Registro de ações</button>
-                  <button class="btn btn-secondary btn-sm" id="gestor-export">Exportar backup</button>
+                </div>
+                <div class="gestor-actions" id="admin-tools" style="margin-top:0.6rem;">
+                  <button class="btn btn-secondary btn-sm" id="btn-export"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Exportar backup</button>
+                  <button class="btn btn-secondary btn-sm" id="btn-import"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Importar backup</button>
+                  <input type="file" id="import-file" accept="application/json,.json" hidden>
+                  <button class="btn btn-secondary btn-sm" id="btn-reset-demo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Restaurar demonstração</button>
                 </div>
               </div>
               <div class="card panel-box">
@@ -2640,6 +2655,15 @@
     }
 
     function safeColor(c) { return /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : FALLBACK_COLOR; }
+    // fundo para texto branco: escurece a cor do ministério (mesmo tom) até o texto ficar legível (contraste >= 4,5:1)
+    function readableBg(c) {
+      let h = safeColor(c).slice(1);
+      if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split('').map(x => x + x).join('');
+      let rgb = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+      const lum = (v) => { const [r, g, b] = v.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      for (let i = 0; i < 20 && 1.05 / (lum(rgb) + 0.05) < 4.5; i++) rgb = rgb.map(x => Math.round(x * 0.9));
+      return '#' + rgb.map(x => x.toString(16).padStart(2, '0')).join('');
+    }
 
     function formatDatePt(dateStr) {
       if (!dateStr) return 'Sem data';
@@ -2671,7 +2695,7 @@
 
     function ministryTag(ministry, extraStyle = '') {
       if (!ministry) return `<span class="event-tag muted" style="${extraStyle}">Sem ministério</span>`;
-      return `<span class="event-tag" style="background: ${safeColor(ministry.color)};${extraStyle}">${escapeHtml(ministry.name)}</span>`;
+      return `<span class="event-tag" style="background: ${readableBg(ministry.color)};${extraStyle}">${escapeHtml(ministry.name)}</span>`;
     }
 
     function statusPill(status) {
@@ -2786,10 +2810,10 @@
       document.querySelectorAll('.sidebar-nav [data-nav-group]').forEach(l => {
         const g = l.dataset.navGroup;
         l.hidden = g === 'admin' ? !isAdmin()
-          : g === 'modulos' ? !['membros', 'ebd', 'financeiro', 'documentos', 'patrimonio'].some(m => can(m))
+          : g === 'igreja' ? !['membros', 'ebd', 'programacoes'].some(m => can(m))
           : !can(g);
       });
-      $('btn-quick-new-event').hidden = !can('programacoes', 2);
+      document.querySelector('.sidebar-brand').setAttribute('href', '#' + homeView());
       const initials = currentUser.name.split(/\s+/).filter(Boolean).map(n => n[0]).slice(0, 2).join('').toUpperCase();
       $('user-avatar').textContent = initials || 'US';
       $('nav-users-btn').hidden = !isAdmin();
@@ -2825,9 +2849,16 @@
       const panel = { 'mod-membros': 'membros', 'mod-ebd': 'ebd', 'mod-financeiro': 'financeiro' }[viewName] || (viewName.startsWith('mod-') ? 'modulo' : viewName);
 
       document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `view-${panel}`));
-      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewName || (b.dataset.views || '').split(' ').includes(viewName)));
+      // Programações: uma entrada no menu, com abas; ano e "Cadastrar programação" só nessas telas
+      const isProg = PROG_VIEWS.includes(viewName);
+      $('prog-tabs').hidden = !isProg;
+      document.querySelectorAll('#prog-tabs [data-view-tab]').forEach(t => { const on = t.dataset.viewTab === viewName; t.classList.toggle('active', on); t.setAttribute('aria-selected', on); });
+      $('year-picker').hidden = !isProg;
+      $('btn-quick-new-event').hidden = !(['dashboard', 'events'].includes(viewName) && can('programacoes', 2));
+      toggleAccountMenu(false);
 
-      const titles = { dashboard: 'Dashboard', events: 'Programações', ministries: 'Ministérios', users: 'Usuários', audit: 'Registro de ações',
+      const titles = { dashboard: 'Programações', events: 'Programações', ministries: 'Programações', users: 'Usuários', audit: 'Registro de ações',
                        gestor: 'Painel do Gestor', 'mod-none': 'Bem-vindo(a)' };
       const title = titles[viewName] || (MODULES[viewName.slice(4)] || {}).name || 'Gestão IPF';
       $('page-title').textContent = title;
@@ -2837,6 +2868,15 @@
       renderAll();
       if (viewName === 'audit') loadAuditLog();
       closeSidebar();
+    }
+
+    const PROG_VIEWS = ['dashboard', 'events', 'ministries'];
+    function toggleAccountMenu(open) {
+      const btn = $('account-toggle'), menu = $('account-menu');
+      if (!btn || !menu) return;
+      const show = open === undefined ? menu.hidden : open;
+      menu.hidden = !show;
+      btn.setAttribute('aria-expanded', show);
     }
 
     function openSidebar() {
@@ -2898,7 +2938,7 @@
     function renderYearNote() {
       const note = $('year-note');
       const cy = currentYearStr();
-      if (selectedYear === 'all' || selectedYear === cy) { note.hidden = true; return; }
+      if (selectedYear === 'all' || selectedYear === cy || !PROG_VIEWS.includes(currentView)) { note.hidden = true; return; }
       note.hidden = false;
       const past = selectedYear < cy;
       note.innerHTML = `<span>${past ? `Você está vendo o <strong>histórico de ${selectedYear}</strong>.` : `Você está vendo o <strong>planejamento de ${selectedYear}</strong>.`}</span>
@@ -2911,7 +2951,6 @@
       renderYearNote();
       syncFilterDropdowns();
       $('nav-count-events').textContent = appData.events.filter(inSelectedYear).length;
-      $('nav-count-ministries').textContent = appData.ministries.length;
       if (currentView === 'dashboard') renderDashboard();
       if (currentView === 'events') renderEvents();
       if (currentView === 'ministries') renderMinistries();
@@ -3072,7 +3111,7 @@
           const pill = document.createElement('button');
           pill.type = 'button';
           pill.className = 'cal-event-pill' + (evt.status === 'Concluída' ? ' is-done' : '');
-          pill.style.backgroundColor = ministry ? safeColor(ministry.color) : FALLBACK_COLOR;
+          pill.style.backgroundColor = readableBg(ministry ? ministry.color : FALLBACK_COLOR);
           pill.dataset.eventId = evt.id;
           pill.textContent = `${evt.time ? evt.time + ' ' : ''}${evt.title}`;
           pill.title = `${evt.time || ''} ${evt.title} · ${evt.status} · ${evt.location || ''}`.trim();
@@ -5144,7 +5183,6 @@
       });
 
       document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.goto)));
-      $('gestor-export').addEventListener('click', () => $('btn-export').click());
       $('btn-privacy').addEventListener('click', () => openPrivacyModal(false));
       $('privacy-accept').addEventListener('click', acceptPrivacy);
       $('privacy-decline').addEventListener('click', () => {
@@ -5178,6 +5216,8 @@
       });
 
       $('btn-theme').addEventListener('click', cycleTheme);
+      $('account-toggle').addEventListener('click', () => toggleAccountMenu());
+      document.querySelectorAll('#prog-tabs [data-view-tab]').forEach(t => t.addEventListener('click', () => switchView(t.dataset.viewTab)));
       $('btn-export').addEventListener('click', exportBackup);
       $('btn-import').addEventListener('click', () => $('import-file').click());
       $('import-file').addEventListener('change', (e) => {
