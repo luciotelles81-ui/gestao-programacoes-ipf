@@ -73,3 +73,10 @@
   .cs-checks li { flex-direction: column; gap: 0.3rem; }
   .cs-checks li > .cs-chip { min-width: 0; }
 }
+
+/* Importação em lote */
+.cs-import-list { max-height: 50vh; overflow: auto; margin-top: .75rem; }
+.cs-import-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.cs-import-table th, .cs-import-table td { padding: .35rem .5rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.cs-import-table th { position: sticky; top: 0; background: var(--surface); }
+.cs-import-name { word-break: break-word; }

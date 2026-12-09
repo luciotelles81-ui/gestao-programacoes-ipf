@@ -172,8 +172,8 @@ begin
   select * into a from ipf_atas where id = v_ata;
   if not found then perform ipf_fail('Ata não encontrada.'); end if;
   if v_mime not in ('application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','text/plain',
-                    'image/jpeg','image/png','image/webp') then
-    perform ipf_fail('Envie a ata em PDF, Word (.docx), texto (.txt) ou foto. Arquivo .doc antigo: abra no Word e salve como PDF ou .docx.');
+                    'application/msword','image/jpeg','image/png','image/webp') then
+    perform ipf_fail('Envie a ata em PDF, Word (.docx ou .doc), texto (.txt) ou foto.');
   end if;
   begin v_data := decode(coalesce(p ->> 'data', ''), 'base64'); exception when others then perform ipf_fail('Arquivo inválido.'); end;
   if length(v_data) = 0 then perform ipf_fail('Arquivo vazio.'); end if;

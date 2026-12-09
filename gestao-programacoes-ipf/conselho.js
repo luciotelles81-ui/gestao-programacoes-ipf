@@ -371,7 +371,7 @@ Quando eu colar uma ata com o pedido de revisão do sistema, responda SOMENTE co
             <button type="button" class="btn btn-secondary btn-sm" data-cs="file" data-id="${esc(f.id)}">Abrir</button>
             ${edit() ? `<button type="button" class="btn-icon danger" data-cs="del-file" data-id="${esc(f.id)}" aria-label="Excluir arquivo" title="Excluir arquivo">${B().icons.trash}</button>` : ''}</li>`).join('')
           || '<li><span class="grow muted">Nenhum arquivo anexado.</span></li>'}</ul>
-        ${edit() ? `<label class="btn btn-secondary btn-sm cs-attach">+ Anexar arquivo<input type="file" multiple hidden accept=".pdf,.docx,.txt,image/*,application/pdf" data-cs-change="attach"></label>` : ''}
+        ${edit() ? `<label class="btn btn-secondary btn-sm cs-attach">+ Anexar arquivo<input type="file" multiple hidden accept=".pdf,.docx,.doc,.txt,image/*,application/pdf" data-cs-change="attach"></label>` : ''}
         ${a.body ? `<details class="cs-body"><summary>Texto da ata (${a.body.length.toLocaleString('pt-BR')} caracteres)</summary><div class="cs-body-text">${esc(a.body)}</div></details>` : ''}
       </div>
 
@@ -526,27 +526,41 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
   function blobToBase64(blob) {
     return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
   }
-  async function unzipEntry(buf, name) {
+  // leitor de .zip (Word .docx e o .zip que o Google Drive gera ao baixar uma pasta)
+  function listZip(buf) {
     const dv = new DataView(buf);
     let eocd = -1;
     for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw new Error('Arquivo Word inválido.');
-    let p = dv.getUint32(eocd + 16, true);
+    if (eocd < 0) throw new Error('Arquivo compactado inválido.');
     const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    if (count === 0xFFFF || p === 0xFFFFFFFF) throw new Error('O .zip é grande demais para abrir aqui. Descompacte no computador e selecione os arquivos.');
+    const out = [];
     for (let k = 0; k < count; k++) {
-      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
       const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
-      const fname = new TextDecoder().decode(new Uint8Array(buf, p + 46, nlen));
-      if (fname === name) {
-        const lnlen = dv.getUint16(off + 26, true), lxlen = dv.getUint16(off + 28, true);
-        const data = new Uint8Array(buf, off + 30 + lnlen + lxlen, csize);
-        if (method === 0) return new TextDecoder().decode(data);
-        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-        return await new Response(stream).text();
-      }
+      const raw = new Uint8Array(buf, p + 46, nlen);
+      let name;
+      try { name = new TextDecoder('utf-8', { fatal: !(flags & 0x800) }).decode(raw); } catch (e) { name = new TextDecoder('windows-1252').decode(raw); }
+      if (csize === 0xFFFFFFFF || off === 0xFFFFFFFF) throw new Error('O .zip é grande demais para abrir aqui. Descompacte no computador e selecione os arquivos.');
+      out.push({ name, method, csize, off });
       p += 46 + nlen + xlen + clen;
     }
-    throw new Error('Arquivo Word sem texto.');
+    return out;
+  }
+  function zipBlob(buf, e) {
+    const dv = new DataView(buf);
+    const lnlen = dv.getUint16(e.off + 26, true), lxlen = dv.getUint16(e.off + 28, true);
+    const data = new Uint8Array(buf, e.off + 30 + lnlen + lxlen, e.csize);
+    if (e.method === 0) return Promise.resolve(new Blob([data]));
+    if (e.method !== 8) return Promise.reject(new Error('Compactação não suportada.'));
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  }
+  async function unzipEntry(buf, name) {
+    const e = listZip(buf).find(x => x.name === name);
+    if (!e) throw new Error('Arquivo Word sem texto.');
+    return (await zipBlob(buf, e)).text();
   }
   async function docxToText(file) {
     const xml = await unzipEntry(await file.arrayBuffer(), 'word/document.xml');
@@ -588,13 +602,14 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
     return pages.filter(Boolean).join('\n\n');
   }
   const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const DOC = 'application/msword'; // Word antigo: guardado como anexo, sem leitura do texto
   async function prepareFile(file) {
     const name = file.name || 'arquivo';
     let mime = file.type || '';
     if (/\.docx$/i.test(name)) mime = DOCX;
     else if (/\.pdf$/i.test(name)) mime = 'application/pdf';
     else if (/\.txt$/i.test(name)) mime = 'text/plain';
-    else if (/\.doc$/i.test(name)) throw new Error(`“${name}” é do Word antigo (.doc). Abra no Word e salve como .docx ou PDF.`);
+    else if (/\.doc$/i.test(name)) mime = DOC;
     const out = { name, mime, text: '' };
     if (/^image\//.test(mime)) {
       // fotos: JPEG de até 2000 px
@@ -608,11 +623,12 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
         return { name: name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', data: await blobToBase64(blob), size: blob.size, text: '' };
       } finally { URL.revokeObjectURL(url); }
     }
-    if (![DOCX, 'application/pdf', 'text/plain'].includes(mime)) throw new Error(`“${name}”: envie PDF, Word (.docx), texto (.txt) ou foto.`);
+    if (![DOCX, DOC, 'application/pdf', 'text/plain'].includes(mime)) throw new Error(`“${name}”: envie PDF, Word, texto (.txt) ou foto.`);
     if (file.size > 10 * 1024 * 1024) throw new Error(`“${name}” passa de 10 MB.`);
     try {
       if (mime === DOCX) out.text = await docxToText(file);
       else if (mime === 'text/plain') out.text = (await file.text()).trim();
+      else if (mime === DOC) out.text = '';
       else out.text = await pdfToText(file);
     } catch (e) { out.text = ''; }
     out.data = await blobToBase64(file);
@@ -667,7 +683,7 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
         <div class="form-group">
           <label class="form-label">Arquivo da ata (PDF, Word .docx, .txt ou fotos)</label>
           <ul class="cs-files" id="cs-ata-files"></ul>
-          <label class="btn btn-secondary btn-sm cs-attach">+ Escolher arquivo<input type="file" id="cs-ata-file" multiple hidden accept=".pdf,.docx,.txt,image/*,application/pdf"></label>
+          <label class="btn btn-secondary btn-sm cs-attach">+ Escolher arquivo<input type="file" id="cs-ata-file" multiple hidden accept=".pdf,.docx,.doc,.txt,image/*,application/pdf"></label>
           <p class="form-hint">Ao anexar Word, .txt ou PDF com texto, o sistema copia o texto para o campo abaixo, para a conferência automática.</p>
         </div>
         <div class="form-group">
@@ -680,6 +696,17 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
           <button type="submit" class="btn btn-primary" id="btn-cs-save">Salvar</button>
         </div>
       </form>
+    </div>
+  </div>
+  <div class="modal-overlay" id="modal-cs-import" role="dialog" aria-modal="true" aria-labelledby="modal-cs-import-title">
+    <div class="modal-box cs-modal-wide">
+      <div class="modal-header"><h4 class="modal-title" id="modal-cs-import-title">Importar atas em lote</h4><button class="btn-icon" data-cs-close aria-label="Fechar">${X_ICON}</button></div>
+      <p class="modal-text">No Google Drive, clique com o botão direito na pasta das atas e escolha <strong>Fazer download</strong>. O Drive gera um arquivo <code>.zip</code>: selecione-o aqui (ou selecione vários PDFs e arquivos do Word de uma vez). O número e a data de cada ata são lidos do nome do arquivo, como em “Ata número 179 do conselho da IPF - 21-01-2025.pdf”.</p>
+      <label class="btn btn-secondary cs-attach">Escolher .zip ou arquivos<input type="file" id="cs-import-file" multiple hidden accept=".zip,.pdf,.docx,.doc,application/zip,application/pdf"></label>
+      <p class="form-hint" id="cs-import-status"></p>
+      <div class="cs-import-list" id="cs-import-list"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-cs-close>Fechar</button>
+        <button type="button" class="btn btn-primary" id="btn-cs-import-go" disabled>Importar</button></div>
     </div>
   </div>
   <div class="modal-overlay" id="modal-cs-claude" role="dialog" aria-modal="true" aria-labelledby="modal-cs-claude-title">
@@ -705,6 +732,8 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
     $('cs-ata-file').addEventListener('change', async (e) => { await addPending(e.target.files); e.target.value = ''; });
     $('form-cs-ata').addEventListener('submit', (e) => { e.preventDefault(); saveAta(); });
     $('btn-cs-paste-save').addEventListener('click', savePaste);
+    $('cs-import-file').addEventListener('change', async (e) => { const fl = Array.from(e.target.files || []); e.target.value = ''; await readImport(fl); });
+    $('btn-cs-import-go').addEventListener('click', runImport);
     $('cs-ata-files').addEventListener('click', (e) => {
       const b = e.target.closest('[data-drop]');
       if (b) { S.pending.splice(Number(b.dataset.drop), 1); renderPending(); }
@@ -791,6 +820,137 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
       render();
       window.scrollTo(0, 0);
     } finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+  }
+
+
+  // ---------------------------------------------------------------------------
+  // Importação em lote (pasta do Drive baixada como .zip, ou vários arquivos)
+  // ---------------------------------------------------------------------------
+  const IMP = { items: [], busy: false };
+  function parseAtaName(path) {
+    const base = path.split('/').pop().replace(/\.[^.]+$/, '');
+    const n = base.match(/n[uú]m(?:ero)?\.?\s*(\d{1,4})/i) || base.match(/\bata\s*(?:n\s*[ºo°.]?\s*)?(\d{1,4})\b/i);
+    const d = base.match(/(?:^|\D)(\d{1,2})[-_.\/ ](\d{1,2})[-_.\/ ](\d{4}|\d{2})(?!\d)/);
+    let date = '';
+    if (d) {
+      const y = d[3].length === 2 ? '20' + d[3] : d[3], m = +d[2], dd = +d[1];
+      if (m >= 1 && m <= 12 && dd >= 1 && dd <= 31) date = `${y}-${String(m).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+    }
+    return { base, number: n ? String(parseInt(n[1], 10)) : '', date, kind: /extraordin/i.test(base) ? 'extraordinaria' : 'ordinaria' };
+  }
+  const IMP_EXT = /\.(pdf|docx|doc)$/i;
+  function impKey(it) { return it.number ? 'n' + it.number + '|' + it.date : 'd' + it.date + '|' + B().normalize(it.base); }
+  function findExisting(it) {
+    return S.atas.find(a => it.number ? (String(a.number).trim() === it.number && (!it.date || a.date === it.date)) : (a.date === it.date && !a.number));
+  }
+  async function readImport(fileList) {
+    if (IMP.busy) return;
+    const st = $('cs-import-status');
+    const found = [];
+    for (const f of fileList) {
+      try {
+        if (/\.zip$/i.test(f.name) || f.type === 'application/zip' || f.type === 'application/x-zip-compressed') {
+          st.textContent = `Abrindo “${f.name}”…`;
+          const buf = await f.arrayBuffer();
+          for (const e of listZip(buf)) {
+            const nm = e.name.split('/').pop();
+            if (!IMP_EXT.test(nm) || nm.startsWith('.') || e.name.startsWith('__MACOSX')) continue;
+            found.push({ path: e.name, name: nm, size: e.csize, getBlob: () => zipBlob(buf, e) });
+          }
+        } else if (IMP_EXT.test(f.name)) {
+          found.push({ path: f.webkitRelativePath || f.name, name: f.name, size: f.size, getBlob: () => Promise.resolve(f) });
+        }
+      } catch (err) { B().showToast(err.message, 'error'); }
+    }
+    const seen = new Set(IMP.items.map(i => i.path));
+    found.forEach(x => { if (!seen.has(x.path)) IMP.items.push(Object.assign(x, parseAtaName(x.path), { state: '' })); });
+    IMP.items.sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || (+a.number || 0) - (+b.number || 0));
+    renderImport();
+  }
+  function impPlan() {
+    const groups = new Map();
+    IMP.items.forEach(it => {
+      if (it.state === 'feito') return;
+      if (!it.date) { it.plan = 'skip'; it.why = 'sem data no nome'; return; }
+      const ex = findExisting(it);
+      if (ex && ex.files.length) { it.plan = 'skip'; it.why = 'já está no sistema'; return; }
+      it.plan = ex ? 'attach' : 'new'; it.why = ex ? 'anexar à ata já cadastrada' : 'nova';
+      const k = impKey(it);
+      if (!groups.has(k)) groups.set(k, { existing: ex, items: [] });
+      groups.get(k).items.push(it);
+    });
+    return groups;
+  }
+  function renderImport() {
+    const groups = impPlan();
+    const n = groups.size, files = [...groups.values()].reduce((s, g) => s + g.items.length, 0);
+    const skip = IMP.items.filter(i => i.plan === 'skip' && i.state !== 'feito').length;
+    if (!IMP.busy) $('cs-import-status').textContent = IMP.items.length
+      ? `${IMP.items.length} arquivo${IMP.items.length > 1 ? 's' : ''} encontrado${IMP.items.length > 1 ? 's' : ''}: ${n} ata${n === 1 ? '' : 's'} para importar${skip ? `, ${skip} ignorado${skip > 1 ? 's' : ''}` : ''}.` : '';
+    const btn = $('btn-cs-import-go');
+    btn.disabled = IMP.busy || !n;
+    btn.textContent = IMP.busy ? 'Importando…' : n ? `Importar ${n} ata${n === 1 ? '' : 's'} (${files} arquivo${files === 1 ? '' : 's'})` : 'Importar';
+    const tag = (it) => it.state === 'feito' ? chip('ok', 'Importada') : it.state === 'erro' ? chip('bad', it.err || 'Erro')
+      : it.state === 'andamento' ? chip('check', 'Enviando…') : it.plan === 'skip' ? chip('na', it.why) : chip(it.plan === 'new' ? 'ok' : 'check', it.why);
+    $('cs-import-list').innerHTML = IMP.items.length ? `<table class="cs-import-table"><thead><tr><th>Nº</th><th>Data</th><th>Arquivo</th><th></th></tr></thead><tbody>${IMP.items.map(it => `<tr>
+      <td>${esc(it.number || '—')}</td><td>${it.date ? esc(B().formatDatePt(it.date)) : '—'}</td><td class="cs-import-name">${esc(it.name)}</td><td>${tag(it)}</td></tr>`).join('')}</tbody></table>` : '';
+  }
+  function openImport() {
+    if (!edit()) return;
+    if (!IMP.busy) IMP.items = IMP.items.filter(i => i.state !== 'feito');
+    renderImport();
+    B().openModal('modal-cs-import');
+  }
+  async function runImport() {
+    if (IMP.busy) return;
+    const groups = [...impPlan().values()];
+    if (!groups.length) return;
+    IMP.busy = true;
+    let made = 0, fail = 0, done = 0;
+    const st = $('cs-import-status');
+    try {
+      for (const g of groups) {
+        done++;
+        st.textContent = `Importando ${done} de ${groups.length}… Não feche esta janela.`;
+        g.items.forEach(it => { it.state = 'andamento'; });
+        renderImport();
+        try {
+          const prepared = [];
+          for (const it of g.items) {
+            const blob = await it.getBlob();
+            prepared.push(await prepareFile(new File([blob], it.name, { type: blob.type || '' })));
+          }
+          const first = g.items[0];
+          let ataId = g.existing && g.existing.id;
+          const text = (prepared.find(p => p.text && p.text.length > 80) || {}).text || '';
+          if (!ataId) {
+            const r = await api('upsertAta', {
+              id: '', number: first.number, date: first.date, time: '', kind: first.kind, format: 'digital', status: 'aprovada',
+              book: '', pages: '', president: '', secretary: '', body: text,
+              notes: 'Importada do Google Drive: ' + g.items.map(i => i.name).join(', ')
+            });
+            ataId = r.ata.id;
+          } else if (text && !g.existing.hasBody) {
+            const full = await api('getAta', { id: ataId });
+            if (full.ata && !full.ata.body) await api('upsertAta', { ...full.ata, body: text });
+          }
+          for (const p of prepared) await api('uploadFile', { ataId, name: p.name, mime: p.mime, data: p.data });
+          g.items.forEach(it => { it.state = 'feito'; });
+          made++;
+        } catch (e) {
+          if (e.code === 'AUTH') { B().handleApiError(e); break; }
+          g.items.forEach(it => { it.state = 'erro'; it.err = e.message; });
+          fail++;
+        }
+      }
+    } finally {
+      IMP.busy = false;
+      try { await api('list'); } catch (e) { /* mantém a lista anterior */ }
+      renderImport();
+      st.textContent = `Pronto: ${made} ata${made === 1 ? '' : 's'} importada${made === 1 ? '' : 's'}` + (fail ? `, ${fail} com erro (veja na lista).` : '.');
+      B().showToast(`${made} ata${made === 1 ? '' : 's'} importada${made === 1 ? '' : 's'}.`);
+      render();
+    }
   }
 
   async function openClaude() {
@@ -896,7 +1056,10 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
   });
   document.addEventListener('DOMContentLoaded', buildModals);
   // novo ata pelo botão do topo
-  document.addEventListener('click', (e) => { if (e.target.closest('#btn-cs-new')) openAtaModal(null); });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-cs-new')) openAtaModal(null);
+    if (e.target.closest('#btn-cs-import')) openImport();
+  });
 
-  window.IPFConselho = { render, reset: () => { S.user = null; }, _autoCheck: autoCheck, _parse: parseClaude, _prompt: claudePrompt };
+  window.IPFConselho = { render, reset: () => { S.user = null; }, _autoCheck: autoCheck, _parse: parseClaude, _prompt: claudePrompt, _parseName: parseAtaName };
 })();

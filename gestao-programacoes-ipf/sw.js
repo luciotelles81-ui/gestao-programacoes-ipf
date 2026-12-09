@@ -1,7 +1,7 @@
 // Service worker do app instalável (PWA).
 // Estratégia: rede primeiro para os arquivos do site, com cópia em cache para abrir sem internet.
 // Os dados (Supabase) nunca passam pelo cache: sempre vão direto ao banco.
-const VERSAO = 'ipf-v4';
+const VERSAO = 'ipf-v5';
 const ARQUIVOS_BASE = [
   './',
   'index.html',
