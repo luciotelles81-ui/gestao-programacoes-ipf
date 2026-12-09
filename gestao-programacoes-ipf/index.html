@@ -335,9 +335,31 @@
     .theme-list li { display: flex; justify-content: space-between; gap: 0.5rem; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
     .theme-list .current { font-weight: 700; }
     .pct-low { color: var(--danger-text, #b91c1c); font-weight: 600; }
-    .ebd-dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; align-items: start; }
+    .ebd-dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
+    .ebd-dash-grid .dash-wide { grid-column: span 2; }
+    .ebd-dash-grid .dash-full { grid-column: 1 / -1; }
+    @media (max-width: 1180px) { .ebd-dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ebd-dash-grid .dash-wide { grid-column: 1 / -1; } }
+    .ebd-dash-grid .home-box-head { flex-wrap: wrap; row-gap: 0.1rem; margin-bottom: 0.4rem; }
+    .ebd-dash-grid .home-box-head h2 { margin-bottom: 0; }
+    .ebd-dash-grid .home-bars > div { min-width: 0; }
+    .ebd-dash-grid .home-bars span { white-space: nowrap; }
+    .rank-list .who > span { display: block; }
+    .rank-list .who .who-teacher { margin-top: 0.1rem; }
+    .rank-list.next-list li { grid-template-columns: minmax(0, 1fr); }
+    .rank-list.next-list .pos { display: none; }
+    /* o gráfico ocupa toda a altura do cartão, sem sobrar espaço vazio */
+    .ebd-dash-grid .dash-wide { display: flex; flex-direction: column; }
+    #ebd-dash-chart { flex: 1; display: flex; flex-direction: column; min-height: 170px; }
+    #ebd-dash-chart .home-bars { flex: 1; height: auto !important; min-height: 170px; }
+    #ebd-dash-chart .home-bars i { min-height: 6px; }
+    @media (max-width: 640px) {
+      #ebd-dash-chart .home-bars { gap: 0.2rem; }
+      #ebd-dash-chart .home-bars span { font-size: 0.6rem; }
+      #ebd-dash-chart .home-bars > div:nth-child(even) span:last-child { visibility: hidden; }
+    }
+    .rank-list .val small { font-size: 0.72rem; font-weight: 600; color: var(--text-2); }
     .ebd-dash-grid .home-bars { gap: 0.3rem; }
-    .ebd-dash-grid .home-bars span { font-size: 0.66rem; }
+    .ebd-dash-grid .home-bars span { font-size: 0.7rem; }
     .ebd-dash-grid > * { min-width: 0; }
     .rank-list { list-style: none; margin: 0; padding: 0; counter-reset: rk; }
     .rank-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--border); font-size: 0.9rem; }
@@ -383,6 +405,37 @@
     .rep-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; font-size: 0.82rem; padding: 0.3rem 0 0.4rem; position: sticky; left: 0.75rem; max-width: calc(100vw - 3rem); }
     .rep-names b { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); margin-bottom: 0.2rem; }
     tr.rep-detail td { background: var(--surface-2); white-space: normal; }
+    /* Relatórios da EBD cabem na largura da tela: o texto da aula quebra linha, os números ficam juntos */
+    #ebd-rep-table { table-layout: auto; }
+    #ebd-rep-table th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+    #ebd-rep-table td { white-space: normal; overflow-wrap: break-word; }
+    #ebd-rep-table td[data-label="Aula"] { min-width: 11rem; }
+    #ebd-rep-table .th-short { display: none; }
+    @media (max-width: 1180px) {
+      #ebd-rep-table th, #ebd-rep-table td { padding-left: 0.45rem; padding-right: 0.45rem; }
+      #ebd-rep-table .th-long { display: none; }
+      #ebd-rep-table .th-short { display: inline; }
+      #ebd-rep-table th.text-right { min-width: 0; }
+    }
+    @media (max-width: 720px) {
+      #ebd-rep-table td[data-label="Aula"] { min-width: 0; }
+      #ebd-rep-table tr.grp td.grp-sub:empty { display: none; }
+      #ebd-rep-table tr.grp { background: var(--surface-2); }
+    }
+    #ebd-rep-table td.text-right, #ebd-rep-table th.text-right { white-space: nowrap; width: 1%; }
+    #ebd-rep-table th.text-right { white-space: normal; min-width: 4.2rem; }
+    #ebd-rep-table td:first-child, #ebd-rep-table th:first-child { position: static; }
+    #ebd-rep-table tr.grp td:first-child { white-space: nowrap; }
+    /* Barra de rolagem lateral repetida em cima da tabela (só aparece quando a tabela é mais larga que a tela) */
+    .scroll-top { overflow-x: auto; overflow-y: hidden; height: 14px; position: sticky; top: 64px; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); }
+    .scroll-top[hidden] { display: none; }
+    .scroll-top > div { height: 1px; }
+    /* Seta para voltar à tela anterior */
+    .back-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 44px; min-height: 40px; padding: 0 0.7rem 0 0.5rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; flex-shrink: 0; }
+    .back-btn:hover { background: var(--surface-2); }
+    .back-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .back-btn[hidden] { display: none; }
+    @media (max-width: 640px) { .back-btn .back-label { display: none; } .back-btn { padding: 0; } }
     .grid-table tr.rep-detail td:first-child { position: static; }
     .award-card { padding: 1.1rem 1.2rem; margin-bottom: 1.25rem; }
     .award-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; margin-bottom: 0.6rem; }
@@ -1129,6 +1182,10 @@
             <button class="btn-icon menu-toggle-btn" id="mobile-toggle" aria-label="Abrir menu" aria-controls="app-sidebar" aria-expanded="false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
+            <button type="button" class="back-btn" id="btn-back" title="Voltar para a tela anterior" aria-label="Voltar para a tela anterior" hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              <span class="back-label">Voltar</span>
+            </button>
             <h2 class="topbar-title" id="page-title">Dashboard</h2>
           </div>
           <div class="topbar-right">
@@ -1621,7 +1678,7 @@
             <div class="ebd-panel" data-ebd-panel="dash">
               <div class="kpi-grid" id="ebd-dash-kpis"></div>
               <div class="ebd-dash-grid">
-                <section class="card home-box" aria-labelledby="ebd-dash-chart-title">
+                <section class="card home-box dash-wide" aria-labelledby="ebd-dash-chart-title">
                   <div class="home-box-head"><h2 id="ebd-dash-chart-title">Presentes por domingo</h2><span class="form-hint" style="margin:0">últimos 12 domingos com chamada</span></div>
                   <div id="ebd-dash-chart"></div>
                 </section>
@@ -1630,7 +1687,7 @@
                   <div id="ebd-dash-next"></div>
                 </section>
                 <section class="card home-box" aria-labelledby="ebd-dash-top-title">
-                  <div class="home-box-head"><h2 id="ebd-dash-top-title">Alunos mais assíduos</h2><button type="button" class="link-btn" data-ebd-go="rep">Ranking completo</button></div>
+                  <div class="home-box-head"><h2 id="ebd-dash-top-title">Alunos com mais presenças</h2><button type="button" class="link-btn" data-ebd-go="rep">Ranking completo</button></div>
                   <div id="ebd-dash-top"></div>
                 </section>
                 <section class="card home-box" aria-labelledby="ebd-dash-rooms-title">
@@ -1642,7 +1699,7 @@
                   <p class="form-hint" style="margin:-0.3rem 0 0.5rem">Faltaram as 3 últimas aulas sem justificativa.</p>
                   <div id="ebd-dash-alert"></div>
                 </section>
-                <section class="card home-box" aria-labelledby="ebd-dash-award-title">
+                <section class="card home-box dash-full" aria-labelledby="ebd-dash-award-title">
                   <div class="home-box-head"><h2 id="ebd-dash-award-title">Prêmio de frequência</h2><button type="button" class="link-btn" data-ebd-go="award">Ver prêmios</button></div>
                   <div id="ebd-dash-award"></div>
                 </section>
@@ -1809,11 +1866,10 @@
                 <button type="button" class="seg-tab active" data-ebd-rep="date">Presença por data</button>
                 <button type="button" class="seg-tab" data-ebd-rep="students">Ranking dos alunos</button>
                 <button type="button" class="seg-tab" data-ebd-rep="rooms">Ranking das salas</button>
-                <button type="button" class="seg-tab" data-ebd-rep="months">Por mês (Presbitério)</button>
               </div>
               <p class="form-hint" id="ebd-rep-hint" style="margin:0 0 0.75rem"></p>
               <div class="card table-wrap" id="ebd-rep-wrap">
-                <div class="table-scroll"><table class="data-table grid-table keep-table" id="ebd-rep-table"></table></div>
+                <div class="table-scroll"><table class="data-table grid-table" id="ebd-rep-table"></table></div>
               </div>
             </div>
 
@@ -2891,6 +2947,7 @@
       sessionToken = null;
       currentUser = null;
       currentView = null;
+      navReset();
       store.remove(SESSION_KEY);
     }
 
@@ -3221,8 +3278,60 @@
       return false;
     }
 
+    /* Barra de rolagem lateral também em cima de cada tabela larga */
+    function setupTopScrollbars() {
+      document.querySelectorAll('.table-scroll').forEach(sc => {
+        if (sc._topBar) return;
+        const top = document.createElement('div'), inner = document.createElement('div');
+        top.className = 'scroll-top'; top.hidden = true; top.setAttribute('aria-hidden', 'true');
+        top.appendChild(inner);
+        sc.parentNode.insertBefore(top, sc);
+        sc._topBar = top;
+        top.addEventListener('scroll', () => { if (sc.scrollLeft !== top.scrollLeft) sc.scrollLeft = top.scrollLeft; });
+        sc.addEventListener('scroll', () => { if (top.scrollLeft !== sc.scrollLeft) top.scrollLeft = sc.scrollLeft; });
+        const update = () => {
+          const over = sc.scrollWidth > sc.clientWidth + 1;
+          top.hidden = !over;
+          if (over) { inner.style.width = `${sc.scrollWidth}px`; top.scrollLeft = sc.scrollLeft; }
+        };
+        if ('ResizeObserver' in window) {
+          const ro = new ResizeObserver(update);
+          ro.observe(sc);
+          Array.from(sc.children).forEach(c => ro.observe(c));
+        }
+        new MutationObserver(update).observe(sc, { childList: true, subtree: true });
+        update();
+      });
+    }
+
+    /* ==========================================================================
+       VOLTAR: guarda as telas visitadas (tela + aba) para a seta e o botão voltar do celular
+       ========================================================================== */
+    const navStack = [];
+    let navRestoring = false;
+    const navSnapshot = () => ({ view: currentView, ebdTab, finTab, ebdRepKind, scroll: window.scrollY });
+    function navPush() {
+      if (navRestoring || !currentUser || !currentView) return;
+      navStack.push(navSnapshot());
+      if (navStack.length > 40) navStack.shift();
+      try { history.pushState({ ipfNav: navStack.length }, '', location.hash || `#${currentView}`); } catch (e) { /* navegador sem histórico */ }
+      updateBackBtn();
+    }
+    function navRestore() {
+      const s = navStack.pop();
+      updateBackBtn();
+      if (!s) return;
+      navRestoring = true;
+      ebdTab = s.ebdTab; finTab = s.finTab; ebdRepKind = s.ebdRepKind;
+      try { switchView(s.view); } finally { navRestoring = false; }
+      requestAnimationFrame(() => window.scrollTo(0, s.scroll || 0));
+    }
+    function navReset() { navStack.length = 0; updateBackBtn(); }
+    function updateBackBtn() { const b = $('btn-back'); if (b) b.hidden = !navStack.length; }
+
     function switchView(viewName, pushHash = true) {
       if (!viewAllowed(viewName)) viewName = homeView();
+      if (pushHash && viewName !== currentView) navPush();
       currentView = viewName;
       const panel = { 'mod-membros': 'membros', 'mod-ebd': 'ebd', 'mod-financeiro': 'financeiro', 'mod-documentos': 'conselho' }[viewName] || (viewName.startsWith('mod-') ? 'modulo' : viewName);
 
@@ -4988,7 +5097,7 @@
         .filter(o => ebdPerson(o.id) && (!roomId || o.room === roomId))
         .map(o => { const base = o.P + o.F; return Object.assign(o, { aulas: o.P + o.J + o.F, pct: base > 0 ? Math.round(o.P * 1000 / base) / 10 : null, name: ebdPerson(o.id).name }); })
         .filter(o => o.pct !== null || o.J > 0)
-        .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || b.P - a.P || a.name.localeCompare(b.name, 'pt-BR'));
+        .sort((a, b) => b.P - a.P || a.name.localeCompare(b.name, 'pt-BR'));   // pontuação = só presenças
     }
     function ebdRoomRanking(from, to) {
       return ebdData().rooms.map(r => {
@@ -5045,19 +5154,19 @@
       const ds = Object.keys(byDate).filter(d => d <= today).sort().slice(-12);
       if (ds.length) {
         const max = Math.max(...ds.map(d => byDate[d]), 1);
-        $('ebd-dash-chart').innerHTML = `<div class="home-bars" style="height:150px">${ds.map(d => `<div title="${escapeHtml(formatDatePt(d))}: ${byDate[d]} presentes${ebdSpecialOn(d) ? ' (classe única)' : ''}"><span class="n">${byDate[d]}</span><i style="height:${Math.max(6, Math.round(byDate[d] / max * 105))}px"></i><span>${escapeHtml(formatDatePt(d).slice(0, 5))}</span></div>`).join('')}</div>`;
+        $('ebd-dash-chart').innerHTML = `<div class="home-bars" style="height:150px">${ds.map(d => `<div title="${escapeHtml(formatDatePt(d))}: ${byDate[d]} presentes${ebdSpecialOn(d) ? ' (classe única)' : ''}"><span class="n">${byDate[d]}</span><i style="height:calc(${Math.round(byDate[d] / max * 100)}% - 2.6rem)"></i><span>${escapeHtml(formatDatePt(d).slice(0, 5))}</span></div>`).join('')}</div>`;
       } else $('ebd-dash-chart').innerHTML = '<p class="home-empty">Ainda não há chamadas.</p>';
 
       // próximo domingo: classe única ou a aula de cada sala
       const nx = ebdNextSunday(), sp = ebdSpecialOn(nx);
       $('ebd-dash-next').innerHTML = `<p class="form-hint" style="margin:-0.3rem 0 0.5rem">${escapeHtml(formatDatePt(nx))}</p>` + (sp
         ? `<div class="special-banner" style="margin:0"><strong>Classe única: ${escapeHtml(sp.title)}</strong>${sp.speaker ? `<br>Preletor: ${escapeHtml(sp.speaker)}` : ''}${sp.place ? ` · ${escapeHtml(sp.place)}` : ''}</div>`
-        : active.length ? `<ul class="rank-list">${active.map(r => { const l = ebdLessonOn(r.id, nx), t = ebdThemeOn(r.id, nx);
-            return `<li><span class="pos" aria-hidden="true"></span><span class="who"><strong>${escapeHtml(l && l.title ? l.title : 'Aula sem título no calendário')}</strong><span>${escapeHtml(r.name)}${t ? ` · ${escapeHtml(t.title)}` : ''}</span></span><span class="cell-sub">${escapeHtml((l && l.teacher) || teacherNames(r).join(', '))}</span></li>`; }).join('')}</ul>`
+        : active.length ? `<ul class="rank-list next-list">${active.map(r => { const l = ebdLessonOn(r.id, nx), t = ebdThemeOn(r.id, nx);
+            return `<li><span class="pos" aria-hidden="true"></span><span class="who"><strong>${escapeHtml(l && l.title ? l.title : 'Aula sem título no calendário')}</strong><span>${escapeHtml(r.name)}${t ? ` · ${escapeHtml(t.title)}` : ''}</span>${((l && l.teacher) || teacherNames(r).join(', ')) ? `<span class="who-teacher">Professor: ${escapeHtml((l && l.teacher) || teacherNames(r).join(', '))}</span>` : ''}</span></li>`; }).join('')}</ul>`
         : '<p class="home-empty">Nenhuma sala ativa.</p>');
 
-      const top = ebdStudentTable(from, today).filter(o => o.pct !== null).slice(0, 8);
-      $('ebd-dash-top').innerHTML = top.length ? `<ol class="rank-list">${top.map((o, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))} · ${o.P} presença${o.P === 1 ? '' : 's'}${o.J ? ` · ${o.J} justificada${o.J === 1 ? '' : 's'}` : ''}</span></span><span class="val">${pctTxt(o.pct)}</span></li>`).join('')}</ol>`
+      const top = ebdStudentTable(from, today).filter(o => o.P > 0).slice(0, 8);
+      $('ebd-dash-top').innerHTML = top.length ? `<ol class="rank-list">${top.map((o, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))}</span></span><span class="val">${o.P}<small> presença${o.P === 1 ? '' : 's'}</small></span></li>`).join('')}</ol>`
         : '<p class="home-empty">Ainda não há chamadas neste ano.</p>';
 
       const rr = rooms.filter(r => r.aulas);
@@ -5446,7 +5555,7 @@
       if (await remoteCall('deleteEbdTheme', { id: t.id }, 'Tema excluído.')) { closeModal($('modal-ebd-theme')); renderEbd(); }
     }
 
-    // Relatórios: presença por data, ranking dos alunos, ranking das salas e números por mês (Presbitério)
+    // Relatórios: presença por data, ranking dos alunos e ranking das salas
     let ebdRepCsv = [];
     function renderEbdRep() {
       const t = todayISO();
@@ -5458,7 +5567,7 @@
       const allowAll = ebdManager() || !can('ebd', 2);
       sel.innerHTML = (allowAll ? '<option value="">Todas as salas</option>' : '') + vis.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}${r.active ? '' : ' (inativa)'}</option>`).join('');
       sel.value = vis.some(r => r.id === cur) ? cur : (allowAll ? '' : ((vis[0] || {}).id || ''));
-      sel.disabled = ebdRepKind === 'rooms' || ebdRepKind === 'months';
+      sel.disabled = ebdRepKind === 'rooms';
       const roomId = sel.value, from = ebdRepFrom, to = ebdRepTo;
       const visIds = new Set(vis.map(r => r.id));
       const tbl = $('ebd-rep-table'), hint = $('ebd-rep-hint');
@@ -5478,7 +5587,7 @@
           const s = ebdClassStats(c), th = ebdData().themes.find(x => x.id === c.themeId) || ebdThemeOn(c.roomId, c.date), sp = ebdSpecialOn(c.date);
           if (c.date !== lastDate) {
             const d = dayTotals[c.date], base = d.p + d.f;
-            html += `<tr class="grp"><td>${escapeHtml(formatDatePt(c.date))}</td><td>${sp ? `Classe única: ${escapeHtml(sp.title)}` : ''}</td><td class="text-right">${d.a}</td><td class="text-right">${d.p}</td><td class="text-right">${d.f}</td><td class="text-right">${d.j}</td><td class="text-right">${pctTxt(base ? Math.round(d.p * 1000 / base) / 10 : null)}</td><td></td></tr>`;
+            html += `<tr class="grp"><td>${escapeHtml(formatDatePt(c.date))}</td><td class="grp-sub">${sp ? `Classe única: ${escapeHtml(sp.title)}` : ''}</td><td data-label="Alunos" class="text-right">${d.a}</td><td data-label="Presentes" class="text-right">${d.p}</td><td data-label="Faltas" class="text-right">${d.f}</td><td data-label="Justificadas" class="text-right">${d.j}</td><td data-label="% presença" class="text-right">${pctTxt(base ? Math.round(d.p * 1000 / base) / 10 : null)}</td><td class="grp-sub"></td></tr>`;
             lastDate = c.date;
           }
           const open = ebdRepOpen.has(c.id);
@@ -5495,13 +5604,13 @@
           ebdRepCsv.push([formatDatePt(c.date), ebdRoomName(c.roomId), sp ? `Classe única: ${sp.title}` : (th ? th.title : ''), c.lesson, c.teacher, s.roster.length, s.present.length, s.absent.length, s.justified.length,
             s.pct === null ? '' : String(s.pct).replace('.', ','), c.nVisit, names(s.present.concat(s.extra)).join(', '), names(s.absent).join(', '), names(s.justified).join(', ')]);
         });
-        tbl.innerHTML = '<thead><tr><th>Sala</th><th>Aula</th><th class="text-right">Alunos</th><th class="text-right">Presentes</th><th class="text-right">Faltas</th><th class="text-right">Justificadas</th><th class="text-right">% presença</th><th class="no-print"></th></tr></thead><tbody>' +
+        tbl.innerHTML = '<thead><tr><th>Sala</th><th>Aula</th><th class="text-right">Alunos</th><th class="text-right">Presentes</th><th class="text-right">Faltas</th><th class="text-right"><span class="th-long">Justificadas</span><span class="th-short" title="Justificadas">Justif.</span></th><th class="text-right">% presença</th><th class="no-print"></th></tr></thead><tbody>' +
           (html || '<tr><td colspan="8"><span class="muted">Nenhuma chamada no período.</span></td></tr>') + '</tbody>';
       }
 
       if (ebdRepKind === 'students') {
         const rows = ebdStudentTable(from, to, roomId).filter(o => roomId || visIds.has(o.room));
-        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com chamada de ${period}. Frequência = presenças ÷ (aulas − faltas justificadas). Empate: quem tem mais presenças fica na frente.`;
+        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com chamada de ${period}. A posição conta só as presenças; empate fica em ordem alfabética. Frequência é só informativa.`;
         ebdRepCsv = [['Posição', 'Aluno', 'Sala', 'Aulas', 'Presenças', 'Faltas', 'Justificadas', 'Frequência (%)']];
         tbl.innerHTML = '<thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Aulas</th><th class="text-right">Presenças</th><th class="text-right">Faltas</th><th class="text-right">Justificadas</th><th class="text-right">Frequência</th></tr></thead><tbody>' +
           (rows.length ? rows.map((o, i) => {
@@ -5524,33 +5633,8 @@
               <td data-label="Média por aula" class="text-right">${x.aulas ? n1(x.avg) : '—'}</td><td data-label="Frequência" class="text-right"><strong class="${x.pct !== null && x.pct < 50 ? 'pct-low' : ''}">${pctTxt(x.pct)}</strong></td></tr>`;
           }).join('') : '<tr><td colspan="8"><span class="muted">Nenhuma sala.</span></td></tr>') + '</tbody>';
       }
-
-      if (ebdRepKind === 'months') {
-        const classes = ebdData().classes.filter(c => c.date >= from && c.date <= to);
-        const avg = (arr, f) => arr.length ? (arr.reduce((tt, c) => tt + f(c), 0) / arr.length) : 0;
-        const fmt = (n) => n ? n1(n) : '—';
-        const months = [];
-        for (let m = from.slice(0, 7); m <= to.slice(0, 7) && months.length < 36; ) {
-          months.push(m);
-          const [yy, mm] = m.split('-').map(Number);
-          m = mm === 12 ? `${yy + 1}-01` : `${yy}-${pad(mm + 1)}`;
-        }
-        hint.textContent = `Soma das salas em cada domingo e a média dos domingos do mês, de ${period}. São os números da estatística do Presbitério.`;
-        ebdRepCsv = [['Mês', 'Domingos com chamada', 'Média de presentes', 'Comungantes', 'Não comungantes', 'Visitantes', 'Maior domingo']];
-        tbl.innerHTML = '<thead><tr><th>Mês</th><th class="text-right">Domingos com chamada</th><th class="text-right">Média de presentes</th><th class="text-right">Comungantes</th><th class="text-right">Não comung.</th><th class="text-right">Visitantes</th><th class="text-right">Maior domingo</th></tr></thead><tbody>' +
-          months.map(m => {
-            const days = {};
-            classes.filter(c => c.date.startsWith(m)).forEach(c => { const d = days[c.date] || (days[c.date] = { nCom: 0, nNaoCom: 0, nVisit: 0 }); d.nCom += c.nCom; d.nNaoCom += c.nNaoCom; d.nVisit += c.nVisit; });
-            const ds = Object.values(days), [yy, mm] = m.split('-');
-            ebdRepCsv.push([`${MONTHS[Number(mm) - 1]} ${yy}`, ds.length, n1(avg(ds, ebdTotal)), n1(avg(ds, d => d.nCom)), n1(avg(ds, d => d.nNaoCom)), n1(avg(ds, d => d.nVisit)), ds.length ? Math.max(...ds.map(ebdTotal)) : 0]);
-            return `<tr><td data-label="Mês"><span class="cell-strong">${MONTHS[Number(mm) - 1]} ${yy}</span></td><td data-label="Domingos" class="text-right">${ds.length || '—'}</td>
-              <td data-label="Média" class="text-right">${fmt(avg(ds, ebdTotal))}</td><td data-label="Comungantes" class="text-right">${fmt(avg(ds, d => d.nCom))}</td>
-              <td data-label="Não comung." class="text-right">${fmt(avg(ds, d => d.nNaoCom))}</td><td data-label="Visitantes" class="text-right">${fmt(avg(ds, d => d.nVisit))}</td>
-              <td data-label="Maior" class="text-right">${ds.length ? Math.max(...ds.map(ebdTotal)) : '—'}</td></tr>`;
-          }).join('') + '</tbody>';
-      }
     }
-    const EBD_REP_TITLES = { date: 'Presença por data', students: 'Ranking de presença dos alunos', rooms: 'Ranking de presença das salas', months: 'Frequência por mês' };
+    const EBD_REP_TITLES = { date: 'Presença por data', students: 'Ranking de presença dos alunos', rooms: 'Ranking de presença das salas' };
     function ebdRepTitle() {
       const r = $('ebd-rep-room').value && !$('ebd-rep-room').disabled ? ` · ${ebdRoomName($('ebd-rep-room').value)}` : '';
       return `${EBD_REP_TITLES[ebdRepKind]}${r} · ${formatDatePt(ebdRepFrom)} a ${formatDatePt(ebdRepTo)}`;
@@ -5574,7 +5658,7 @@
         h1 { font-size: 16px; margin: 0 0 2px; } .sub { color: #555; margin: 0 0 14px; }
         table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
         th { background: #eef3ef; } .text-right { text-align: right; } tr.grp td { background: #f3f3f3; font-weight: 700; } tr.cal-special td { background: #e6f3ea; }
-        .no-print, button.btn { display: none !important; } .cell-sub, .cal-theme, .cal-teacher { display: block; color: #555; font-size: 11px; }
+        .no-print, button.btn, .th-short { display: none !important; } .cell-sub, .cal-theme, .cal-teacher { display: block; color: #555; font-size: 11px; }
         .cal-lesson { display: block; font-weight: 600; } .medal { font-weight: 700; } .badge { font-size: 10px; color: #555; }
         .cal-edit { border: 0; background: none; padding: 0; font: inherit; text-align: left; }
         .rep-names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .rep-names b { display: block; }
@@ -6166,6 +6250,22 @@
       });
       $('sidebar-backdrop').addEventListener('click', closeSidebar);
       document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+      // Seta "Voltar" e botão voltar do celular/navegador
+      $('btn-back').addEventListener('click', () => { if (navStack.length) history.back(); });
+      window.addEventListener('popstate', () => { if (currentUser && navStack.length) navRestore(); });
+      // abas internas (EBD, Financeiro, relatórios) também contam como tela anterior
+      document.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-ebd-tab], [data-fin-tab], [data-ebd-rep], [data-ebd-go], [data-action="ebd-call"]');
+        if (!t || t.disabled) return;
+        const d = t.dataset;
+        if (d.ebdTab && d.ebdTab === ebdTab) return;
+        if (d.ebdGo && d.ebdGo === ebdTab) return;
+        if (d.finTab && d.finTab === finTab) return;
+        if (d.ebdRep && d.ebdRep === ebdRepKind) return;
+        navPush();
+      }, true);
+      setupTopScrollbars();
+      new MutationObserver(() => setupTopScrollbars()).observe(document.body, { childList: true, subtree: true });
       window.addEventListener('hashchange', () => {
         const v = location.hash.replace('#', '');
         if (currentUser && v && v !== currentView) switchView(v, false);
