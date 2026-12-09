@@ -180,7 +180,7 @@
   // ---------------------------------------------------------------------------
   // Estado
   // ---------------------------------------------------------------------------
-  const S = { user: null, loaded: false, loading: false, atas: [], refs: [], docs: [], docStatus: '', docQ: '', docPending: [], iaBusy: false, level: 0, aiAuto: false, tab: 'atas', openId: null, ata: null, year: '', q: '', pending: [] };
+  const S = { user: null, loaded: false, loading: false, atas: [], refs: [], docs: [], docDir: 'recebido', docStatus: '', docQ: '', docPending: [], iaBusy: false, level: 0, aiAuto: false, tab: 'atas', openId: null, ata: null, year: '', q: '', pending: [] };
   const CLAUDE_LINK_KEY = 'ipf_conselho_claude_link';
   const edit = () => S.level >= 2;
 
@@ -264,7 +264,7 @@
       return;
     }
     if (S.openId) { root.innerHTML = renderDetail(); bindDetail(); return; }
-    const tabs = [['atas', 'Atas'], ['docs', 'Documentos recebidos'], ['refs', 'Manuais e regulamentos'], ['claude', 'Revisar no claude.ai']];
+    const tabs = [['atas', 'Atas'], ['docs', 'Documentos'], ['refs', 'Manuais e regulamentos'], ['claude', 'Revisar no claude.ai']];
     root.innerHTML = `<div class="fin-tabs" role="tablist">${tabs.map(([k, l]) => `<button class="fin-tab ${S.tab === k ? 'active' : ''}" data-cs="tab" data-id="${k}" role="tab" aria-selected="${S.tab === k}">${l}</button>`).join('')}</div>`
       + (S.tab === 'atas' ? renderList() : S.tab === 'docs' ? renderDocs() : S.tab === 'refs' ? renderRefs() : renderHowTo());
     if (S.tab === 'atas') {
@@ -721,15 +721,16 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
     <div class="modal-box cs-modal-wide">
       <div class="modal-header"><h4 class="modal-title" id="modal-cs-doc-title">Registrar documento</h4><button class="btn-icon" data-cs-close aria-label="Fechar">${X_ICON}</button></div>
       <form id="form-cs-doc" novalidate>
-        <input type="hidden" id="cs-doc-id">
+        <input type="hidden" id="cs-doc-id"><input type="hidden" id="cs-doc-dir">
         <div class="form-group"><label class="form-label" for="cs-doc-subject">Assunto <span class="req">*</span></label><input id="cs-doc-subject" class="form-control" maxlength="300" placeholder="Ex.: Pedido de carta de transferência de Fulano"></div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label" for="cs-doc-date">Recebido em <span class="req">*</span></label><input type="date" id="cs-doc-date" class="form-control"></div>
-          <div class="form-group"><label class="form-label" for="cs-doc-kind">Tipo</label><select id="cs-doc-kind" class="form-control">${Object.entries(DOC_KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label" for="cs-doc-date" id="cs-doc-date-l">Recebido em <span class="req">*</span></label><input type="date" id="cs-doc-date" class="form-control"></div>
+          <div class="form-group"><label class="form-label" for="cs-doc-kind">Tipo</label><select id="cs-doc-kind" class="form-control"></select></div>
+          <div class="form-group" id="cs-doc-number-g"><label class="form-label" for="cs-doc-number">Número</label><input id="cs-doc-number" class="form-control" maxlength="40" placeholder="Ex.: 001/2026"></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label" for="cs-doc-sender">Remetente</label><input id="cs-doc-sender" class="form-control" maxlength="160" placeholder="Pessoa, igreja ou concílio"></div>
-          <div class="form-group"><label class="form-label" for="cs-doc-statusf">Situação</label><select id="cs-doc-statusf" class="form-control">${Object.entries(DOC_STATUS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label" for="cs-doc-sender" id="cs-doc-sender-l">Remetente</label><input id="cs-doc-sender" class="form-control" maxlength="160" placeholder="Pessoa, igreja ou concílio"></div>
+          <div class="form-group"><label class="form-label" for="cs-doc-statusf">Situação</label><select id="cs-doc-statusf" class="form-control"></select></div>
           <div class="form-group"><label class="form-label" for="cs-doc-ata">Tratado na ata nº</label><input id="cs-doc-ata" class="form-control" maxlength="40" inputmode="numeric"></div>
         </div>
         <div class="form-group"><label class="form-label">Arquivos (PDF, Word ou foto)</label>
@@ -1010,51 +1011,77 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
   // ---------------------------------------------------------------------------
   const DOC_KIND = { carta: 'Carta', oficio: 'Ofício', requerimento: 'Requerimento', transferencia: 'Carta de transferência',
     pedido: 'Pedido de membro', relatorio: 'Relatório', convite: 'Convite', comunicado: 'Comunicado do Presbitério', outro: 'Outro' };
-  const DOC_STATUS = { recebido: { label: 'Recebido', cls: 'check' }, em_analise: { label: 'Em análise', cls: 'check' },
+  const DOC_KIND_OUT = { oficio: 'Ofício', carta: 'Carta', transferencia: 'Carta de transferência', certidao: 'Certidão / declaração',
+    convocacao: 'Convocação', comunicado: 'Comunicado', relatorio: 'Relatório ao Presbitério', resposta: 'Resposta a documento', outro: 'Outro' };
+  const DOC_STATUS_IN = { recebido: { label: 'Recebido', cls: 'check' }, em_analise: { label: 'Em análise', cls: 'check' },
     respondido: { label: 'Respondido', cls: 'ok' }, arquivado: { label: 'Arquivado', cls: 'na' } };
+  const DOC_STATUS_OUT = { rascunho: { label: 'Rascunho', cls: 'na' }, enviado: { label: 'Enviado', cls: 'check' },
+    respondido: { label: 'Respondido', cls: 'ok' }, arquivado: { label: 'Arquivado', cls: 'na' } };
+  const docOut = (dir) => (dir || S.docDir) === 'emitido';
+  const kindsOf = (dir) => docOut(dir) ? DOC_KIND_OUT : DOC_KIND;
+  const statusOf = (dir) => docOut(dir) ? DOC_STATUS_OUT : DOC_STATUS_IN;
+  const DOC_STATUS = Object.assign({}, DOC_STATUS_OUT, DOC_STATUS_IN);
+  const docDir = (d) => d.direction === 'emitido' ? 'emitido' : 'recebido';
   function renderDocs() {
-    const q = B().normalize(S.docQ);
-    const rows = S.docs.filter(d => (!S.docStatus || (S.docStatus === 'abertos' ? ['recebido', 'em_analise'].includes(d.status) : d.status === S.docStatus)) &&
-      (!q || B().normalize([d.subject, d.sender, DOC_KIND[d.kind] || d.kind, d.notes, d.ataRef, B().formatDatePt(d.date)].join(' ')).includes(q)));
-    const cnt = (f) => S.docs.filter(f).length;
+    const q = B().normalize(S.docQ), out = docOut(), ST = statusOf(), KD = kindsOf();
+    const all = S.docs.filter(d => docDir(d) === S.docDir);
+    const open = out ? ['rascunho', 'enviado'] : ['recebido', 'em_analise'];
+    const rows = all.filter(d => (!S.docStatus || (S.docStatus === 'abertos' ? open.includes(d.status) : d.status === S.docStatus)) &&
+      (!q || B().normalize([d.subject, d.sender, d.number, KD[d.kind] || d.kind, d.notes, d.ataRef, B().formatDatePt(d.date)].join(' ')).includes(q)));
+    const cnt = (f) => all.filter(f).length;
     const kpi = (v, l) => `<div class="card stat-card"><div><div class="stat-val" style="font-size:1.25rem">${v}</div><div class="stat-lbl">${l}</div></div></div>`;
-    return `<div class="kpi-grid">${kpi(S.docs.length, 'Documentos recebidos')}${kpi(cnt(d => ['recebido', 'em_analise'].includes(d.status)), 'Aguardando o Conselho')}${kpi(cnt(d => d.status === 'respondido'), 'Respondidos')}${kpi(cnt(d => d.status === 'arquivado'), 'Arquivados')}</div>
+    const seg = `<div class="cs-seg" role="tablist">${[['recebido', 'Recebidos'], ['emitido', 'Emitidos']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${S.docDir === k}" class="${S.docDir === k ? 'active' : ''}" data-cs="doc-dir" data-id="${k}">${l} <span class="muted">${S.docs.filter(d => docDir(d) === k).length}</span></button>`).join('')}</div>`;
+    return seg + `<div class="kpi-grid">${kpi(all.length, out ? 'Documentos emitidos' : 'Documentos recebidos')}${kpi(cnt(d => open.includes(d.status)), out ? 'Rascunhos e enviados' : 'Aguardando o Conselho')}${kpi(cnt(d => d.status === 'respondido'), 'Respondidos')}${kpi(cnt(d => d.status === 'arquivado'), 'Arquivados')}</div>
       <div class="card filter-panel"><div class="filter-row split">
         <div class="search-box">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <label for="cs-doc-search" class="sr-only">Buscar documento</label>
-          <input type="search" id="cs-doc-search" class="form-control" placeholder="Buscar por assunto, remetente ou data…" value="${esc(S.docQ)}">
+          <input type="search" id="cs-doc-search" class="form-control" placeholder="Buscar por assunto, nome, número ou data…" value="${esc(S.docQ)}">
         </div>
         <div class="filter-item"><label for="cs-doc-status">Situação</label>
-          <select id="cs-doc-status" class="form-control"><option value="">Todas</option><option value="abertos" ${S.docStatus === 'abertos' ? 'selected' : ''}>Aguardando o Conselho</option>${Object.entries(DOC_STATUS).map(([k, v]) => `<option value="${k}" ${S.docStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
-        ${edit() ? '<button type="button" class="btn btn-primary" data-cs="doc-new">+ Registrar documento</button>' : ''}
+          <select id="cs-doc-status" class="form-control"><option value="">Todas</option><option value="abertos" ${S.docStatus === 'abertos' ? 'selected' : ''}>${out ? 'Rascunhos e enviados' : 'Aguardando o Conselho'}</option>${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${S.docStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+        ${edit() ? `<button type="button" class="btn btn-primary" data-cs="doc-new">${out ? '+ Registrar documento emitido' : '+ Registrar documento recebido'}</button>` : ''}
       </div></div>
       ${rows.length ? `<div class="cs-list">${rows.map(d => `
         <button type="button" class="card cs-row" data-cs="doc-open" data-id="${esc(d.id)}">
-          <span class="cs-row-main"><span class="cell-strong">${esc(d.subject)}</span>
-            <span class="cell-sub">${esc(DOC_KIND[d.kind] || d.kind)}${d.sender ? ' · de ' + esc(d.sender) : ''} · recebido em ${esc(B().formatDatePt(d.date))}${d.files.length ? ' · 📎 ' + d.files.length : ''}${d.ataRef ? ' · tratado na ata nº ' + esc(d.ataRef) : ''}</span></span>
+          <span class="cs-row-main"><span class="cell-strong">${d.number ? esc((KD[d.kind] || '') + ' nº ' + d.number) + ' · ' : ''}${esc(d.subject)}</span>
+            <span class="cell-sub">${esc(KD[d.kind] || DOC_KIND[d.kind] || d.kind)}${d.sender ? (out ? ' · para ' : ' · de ') + esc(d.sender) : ''} · ${out ? 'emitido' : 'recebido'} em ${esc(B().formatDatePt(d.date))}${d.files.length ? ' · 📎 ' + d.files.length : ''}${d.ataRef ? ' · tratado na ata nº ' + esc(d.ataRef) : ''}</span></span>
           <span class="cs-row-tags">${chip((DOC_STATUS[d.status] || DOC_STATUS.recebido).cls, (DOC_STATUS[d.status] || DOC_STATUS.recebido).label)}</span>
           <span class="cs-row-go" aria-hidden="true">›</span>
         </button>`).join('')}</div>`
-        : `<div class="card empty-state"><p class="cell-strong">${S.docs.length ? 'Nenhum documento encontrado' : 'Nenhum documento recebido ainda'}</p><p>${S.docs.length ? 'Ajuste a busca ou a situação.' : (edit() ? 'Use “Registrar documento” para guardar cartas, ofícios, pedidos de transferência e requerimentos que chegam ao Conselho.' : 'O Secretário do Conselho registra aqui os documentos que chegam ao Conselho.')}</p></div>`}`;
+        : `<div class="card empty-state"><p class="cell-strong">${all.length ? 'Nenhum documento encontrado' : (out ? 'Nenhum documento emitido ainda' : 'Nenhum documento recebido ainda')}</p><p>${all.length ? 'Ajuste a busca ou a situação.' : out ? 'Guarde aqui os ofícios, cartas, certidões e cartas de transferência que o Conselho envia.' : (edit() ? 'Guarde aqui as cartas, ofícios, pedidos de transferência e requerimentos que chegam ao Conselho.' : 'O Secretário do Conselho registra aqui os documentos que chegam ao Conselho.')}</p></div>`}`;
   }
   function openDocModal(d) {
-    const ro = !edit();
+    const ro = !edit(), dir = d ? docDir(d) : S.docDir, out = dir === 'emitido';
+    $('cs-doc-kind').innerHTML = Object.entries(kindsOf(dir)).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+    $('cs-doc-statusf').innerHTML = Object.entries(statusOf(dir)).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+    $('cs-doc-dir').value = dir;
+    $('cs-doc-number-g').hidden = !out;
+    $('cs-doc-date-l').innerHTML = (out ? 'Emitido em' : 'Recebido em') + ' <span class="req">*</span>';
+    $('cs-doc-sender-l').textContent = out ? 'Destinatário' : 'Remetente';
+    $('cs-doc-sender').placeholder = out ? 'Pessoa, igreja ou concílio que recebe' : 'Pessoa, igreja ou concílio';
+    $('cs-doc-subject').placeholder = out ? 'Ex.: Carta de transferência de Fulano para a IP Central' : 'Ex.: Pedido de carta de transferência de Fulano';
     S.docPending = [];
     $('form-cs-doc').reset();
-    $('modal-cs-doc-title').textContent = d ? (ro ? 'Documento recebido' : 'Editar documento') : 'Registrar documento';
+    $('modal-cs-doc-title').textContent = d ? (ro ? (out ? 'Documento emitido' : 'Documento recebido') : 'Editar documento') : (out ? 'Registrar documento emitido' : 'Registrar documento recebido');
     $('cs-doc-id').value = d ? d.id : '';
     $('cs-doc-date').value = d ? d.date : B().todayISO();
-    $('cs-doc-kind').value = d ? d.kind : 'carta';
+    $('cs-doc-kind').value = d ? d.kind : (out ? 'oficio' : 'carta');
+    $('cs-doc-number').value = d ? d.number || '' : (out ? nextDocNumber() : '');
     $('cs-doc-sender').value = d ? d.sender : '';
     $('cs-doc-subject').value = d ? d.subject : '';
-    $('cs-doc-statusf').value = d ? d.status : 'recebido';
+    $('cs-doc-statusf').value = d ? d.status : (out ? 'enviado' : 'recebido');
     $('cs-doc-ata').value = d ? d.ataRef : '';
     $('cs-doc-notes').value = d ? d.notes : '';
     $('form-cs-doc').querySelectorAll('input:not([type=hidden]),select,textarea').forEach(el => { el.disabled = ro; });
     $('cs-doc-attach').hidden = ro; $('btn-cs-doc-save').hidden = ro; $('btn-cs-doc-del').hidden = ro || !d;
     renderDocFiles();
     B().openModal('modal-cs-doc', ro ? null : $('cs-doc-subject'));
+  }
+  function nextDocNumber() {
+    const y = String(new Date().getFullYear());
+    const n = S.docs.filter(d => docDir(d) === 'emitido' && (d.date || '').startsWith(y)).map(d => parseInt(d.number, 10)).filter(x => x > 0);
+    return String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0') + '/' + y;
   }
   function renderDocFiles() {
     const id = $('cs-doc-id').value, d = S.docs.find(x => x.id === id), files = d ? d.files : [];
@@ -1066,10 +1093,10 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
       || '<li><span class="grow muted">Nenhum arquivo.</span></li>';
   }
   async function saveDoc() {
-    const p = { id: $('cs-doc-id').value, date: $('cs-doc-date').value, kind: $('cs-doc-kind').value, sender: $('cs-doc-sender').value.trim(),
+    const p = { id: $('cs-doc-id').value, direction: $('cs-doc-dir').value, number: $('cs-doc-number').value.trim(), date: $('cs-doc-date').value, kind: $('cs-doc-kind').value, sender: $('cs-doc-sender').value.trim(),
       subject: $('cs-doc-subject').value.trim(), status: $('cs-doc-statusf').value, ataRef: $('cs-doc-ata').value.trim(), notes: $('cs-doc-notes').value.trim() };
     if (!p.subject) { B().showToast('Informe o assunto do documento.', 'error'); $('cs-doc-subject').focus(); return; }
-    if (!p.date) { B().showToast('Informe a data de recebimento.', 'error'); return; }
+    if (!p.date) { B().showToast('Informe a data do documento.', 'error'); return; }
     const btn = $('btn-cs-doc-save');
     btn.disabled = true; btn.textContent = 'Salvando…';
     try {
@@ -1177,6 +1204,7 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
       case 'auto': startAuto(); break;
       case 'ia': iaReview(); break;
       case 'doc-new': openDocModal(null); break;
+      case 'doc-dir': S.docDir = id; S.docStatus = ''; render(); break;
       case 'doc-open': openDocModal(S.docs.find(d => d.id === id) || null); break;
       case 'doc-del-file':
         if (!await B().confirmDialog('Excluir este arquivo do documento?', { title: 'Excluir arquivo', okLabel: 'Excluir', danger: true })) return;

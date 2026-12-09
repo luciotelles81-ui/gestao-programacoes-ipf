@@ -68,14 +68,16 @@ create table if not exists public.ipf_council_refs (
   created_by  text not null default ''
 );
 
--- Documentos recebidos pelo Conselho (cartas, ofícios, requerimentos, pedidos de transferência...)
+-- Documentos do Conselho: recebidos (cartas, ofícios, pedidos de transferência...) e emitidos (ofícios, cartas, certidões...)
 create table if not exists public.ipf_council_docs (
   id          text primary key,
-  received_on text not null,                         -- AAAA-MM-DD
-  sender      text not null default '',
+  direction   text not null default 'recebido',
+  number      text not null default '',               -- nº do ofício/carta emitido
+  received_on text not null,                         -- AAAA-MM-DD (data de recebimento ou de emissão)
+  sender      text not null default '',               -- remetente (recebido) ou destinatário (emitido)
   kind        text not null default 'carta',
   subject     text not null default '',
-  status      text not null default 'recebido' check (status in ('recebido','em_analise','respondido','arquivado')),
+  status      text not null default 'recebido',
   notes       text not null default '',
   ata_ref     text not null default '',               -- ata em que o Conselho tratou o documento
   created_at  timestamptz not null default now(),
@@ -84,6 +86,8 @@ create table if not exists public.ipf_council_docs (
   updated_by  text not null default ''
 );
 create index if not exists ipf_council_docs_date_idx on public.ipf_council_docs (received_on);
+alter table public.ipf_council_docs add column if not exists direction text not null default 'recebido';
+alter table public.ipf_council_docs add column if not exists number text not null default '';
 
 create table if not exists public.ipf_council_doc_files (
   id         text primary key,
@@ -134,7 +138,7 @@ $$;
 
 create or replace function public.ipf_council_doc_json(d public.ipf_council_docs) returns jsonb
 language sql stable set search_path = public as $$
-  select jsonb_build_object('id', d.id, 'date', d.received_on, 'sender', d.sender, 'kind', d.kind, 'subject', d.subject,
+  select jsonb_build_object('id', d.id, 'direction', d.direction, 'number', d.number, 'date', d.received_on, 'sender', d.sender, 'kind', d.kind, 'subject', d.subject,
     'status', d.status, 'notes', d.notes, 'ataRef', d.ata_ref,
     'files', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'mime', f.mime, 'size', f.size)
                        order by f.created_at, f.id) from ipf_council_doc_files f where f.doc_id = d.id), '[]'::jsonb),
@@ -261,23 +265,27 @@ language plpgsql set search_path = public as $$
 declare
   v_id text := ipf_str(p, 'id', 40);
   v_date text := ipf_str(p, 'date', 10);
-  v_status text := coalesce(nullif(ipf_str(p, 'status'), ''), 'recebido');
+  v_dir text := case when ipf_str(p, 'direction') = 'emitido' then 'emitido' else 'recebido' end;
+  v_status text := coalesce(nullif(ipf_str(p, 'status'), ''), case when ipf_str(p, 'direction') = 'emitido' then 'enviado' else 'recebido' end);
   v_subject text := ipf_str(p, 'subject', 300);
   old ipf_council_docs;
 begin
   if v_id = '' then v_id := 'doc-' || left(replace(gen_random_uuid()::text, '-', ''), 12); end if;
   if v_id !~ '^[A-Za-z0-9_-]+$' then perform ipf_fail('Identificador inválido.'); end if;
-  if v_date !~ '^\d{4}-\d{2}-\d{2}$' then perform ipf_fail('Informe a data de recebimento.'); end if;
+  if v_date !~ '^\d{4}-\d{2}-\d{2}$' then perform ipf_fail('Informe a data do documento.'); end if;
   if v_subject = '' then perform ipf_fail('Informe o assunto do documento.'); end if;
-  if v_status not in ('recebido','em_analise','respondido','arquivado') then perform ipf_fail('Situação inválida.'); end if;
+  if v_status <> all (case when v_dir = 'emitido' then array['rascunho','enviado','respondido','arquivado']
+                                                    else array['recebido','em_analise','respondido','arquivado'] end) then
+    perform ipf_fail('Situação inválida.');
+  end if;
   select * into old from ipf_council_docs where id = v_id;
-  insert into ipf_council_docs (id, received_on, sender, kind, subject, status, notes, ata_ref, created_by, updated_by)
-  values (v_id, v_date, ipf_str(p, 'sender', 160), coalesce(nullif(ipf_str(p, 'kind', 40), ''), 'outro'), v_subject, v_status,
+  insert into ipf_council_docs (id, direction, number, received_on, sender, kind, subject, status, notes, ata_ref, created_by, updated_by)
+  values (v_id, v_dir, ipf_str(p, 'number', 40), v_date, ipf_str(p, 'sender', 160), coalesce(nullif(ipf_str(p, 'kind', 40), ''), 'outro'), v_subject, v_status,
           ipf_str(p, 'notes', 4000), ipf_str(p, 'ataRef', 40), me.username, me.username)
-  on conflict (id) do update set received_on = excluded.received_on, sender = excluded.sender, kind = excluded.kind,
+  on conflict (id) do update set direction = excluded.direction, number = excluded.number, received_on = excluded.received_on, sender = excluded.sender, kind = excluded.kind,
     subject = excluded.subject, status = excluded.status, notes = excluded.notes, ata_ref = excluded.ata_ref,
     updated_at = now(), updated_by = me.username;
-  perform ipf_log_add(me, case when old.id is null then 'registrou' else 'alterou' end, 'documento do conselho', v_id, v_subject, '',
+  perform ipf_log_add(me, case when old.id is null then 'registrou' else 'alterou' end, 'documento ' || v_dir || ' do conselho', v_id, v_subject, '',
                       case when old.id is not null and old.status <> v_status then 'Situação: ' || v_status else '' end);
   return v_id;
 end $$;
