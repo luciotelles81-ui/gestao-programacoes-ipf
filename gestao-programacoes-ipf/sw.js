@@ -1,7 +1,7 @@
 // Service worker do app instalável (PWA).
 // Estratégia: rede primeiro para os arquivos do site, com cópia em cache para abrir sem internet.
 // Os dados (Supabase) nunca passam pelo cache: sempre vão direto ao banco.
-const VERSAO = 'ipf-v5';
+const VERSAO = 'ipf-v6';
 const ARQUIVOS_BASE = [
   './',
   'index.html',
@@ -13,7 +13,8 @@ const ARQUIVOS_BASE = [
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
-  'icons/apple-touch-icon.png'
+  'icons/apple-touch-icon.png',
+  'icons/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
