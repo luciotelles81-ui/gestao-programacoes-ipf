@@ -634,7 +634,9 @@
       #events-table .col-local { width: 13%; }
       #events-table .col-status { width: 140px; }
       #events-table .col-actions { width: 164px; }
-      #events-table td { overflow-wrap: anywhere; }
+      #events-table td { overflow-wrap: anywhere; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+      /* linhas mais baixas: "cadastrada por" aparece ao passar o mouse no responsável */
+      #events-table .ev-owner { display: none; }
       #events-table .cell-desc { max-width: 100%; }
       #events-table .event-tag { display: inline-block; vertical-align: middle; }
       #events-table td.text-right .row-actions { flex-wrap: nowrap; }
@@ -3378,9 +3380,9 @@
               <div class="cell-sub ev-inline ev-loc-inline">Local: ${escapeHtml(evt.location || 'Local a definir')}</div>
             </td>
             <td data-label="Ministério">${ministryTag(ministry, '', true)}</td>
-            <td data-label="Responsável">
+            <td data-label="Responsável"${ownerName(evt) ? ` title="Cadastrada por ${escapeHtml(ownerName(evt))}"` : ''}>
               ${escapeHtml(evt.responsible || 'Sem responsável')}
-              ${ownerName(evt) ? `<div class="cell-sub">cadastrada por ${escapeHtml(ownerName(evt))}</div>` : ''}
+              ${ownerName(evt) ? `<div class="cell-sub ev-owner">cadastrada por ${escapeHtml(ownerName(evt))}</div>` : ''}
             </td>
             <td data-label="Local">${escapeHtml(evt.location || 'Local a definir')}</td>
             <td data-label="Status">${statusPill(status)}</td>
