@@ -180,7 +180,7 @@
   // ---------------------------------------------------------------------------
   // Estado
   // ---------------------------------------------------------------------------
-  const S = { user: null, loaded: false, loading: false, atas: [], refs: [], level: 0, aiAuto: false, tab: 'atas', openId: null, ata: null, year: '', q: '', pending: [] };
+  const S = { user: null, loaded: false, loading: false, atas: [], refs: [], docs: [], docStatus: '', docQ: '', docPending: [], iaBusy: false, level: 0, aiAuto: false, tab: 'atas', openId: null, ata: null, year: '', q: '', pending: [] };
   const CLAUDE_LINK_KEY = 'ipf_conselho_claude_link';
   const edit = () => S.level >= 2;
 
@@ -201,7 +201,7 @@
     if (res.status === 404) throw Object.assign(new Error('A área do Conselho ainda não foi instalada no banco de dados (supabase/conselho.sql).'), { code: 'ERROR' });
     if (!res.ok || !j || typeof j.ok !== 'boolean') throw Object.assign(new Error('Resposta inválida do banco de dados (' + res.status + ').'), { code: 'BAD_RESPONSE' });
     if (!j.ok) throw Object.assign(new Error(j.error || 'Erro no banco de dados.'), { code: j.code });
-    if (j.conselho) Object.assign(S, { atas: j.conselho.atas || [], refs: j.conselho.refs || [], level: j.conselho.level || 0, aiAuto: !!j.conselho.aiAuto, loaded: true });
+    if (j.conselho) Object.assign(S, { atas: j.conselho.atas || [], refs: j.conselho.refs || [], docs: j.conselho.docs || [], level: j.conselho.level || 0, aiAuto: !!j.conselho.aiAuto, loaded: true });
     if (j.ata && S.openId === j.ata.id) S.ata = j.ata;
     return j;
   }
@@ -242,7 +242,7 @@
       const pend = Math.max(0, (a.reviewCount || 0) - (a.reviewDone || []).length);
       return chip(v.cls, v.label + (a.reviewCount ? ` · ${pend ? pend + ' pendente' + (pend > 1 ? 's' : '') : 'todos feitos'}` : ''));
     }
-    return chip('na', 'Sem revisão do Claude');
+    return chip('na', 'Sem análise da IA');
   }
 
   function render() {
@@ -254,7 +254,7 @@
     if (S.user !== me.id) { Object.assign(S, { user: me.id, loaded: false, atas: [], refs: [], openId: null, ata: null, error: null }); }
     $('cons-edit-actions').hidden = !(edit() && !S.openId && S.tab === 'atas');
     $('cons-intro').textContent = !S.loaded ? 'Área restrita ao Conselho.' : (edit()
-      ? 'Área restrita ao Conselho: atas das reuniões, conferência pelo Regulamento de Atas da IPB e revisão no Claude.'
+      ? 'Área restrita ao Conselho: atas das reuniões, conferência pelo Regulamento de Atas da IPB, análise por IA e documentos recebidos.'
       : 'Área restrita ao Conselho. Você consulta as atas e as revisões; o Secretário do Conselho e o pastor anexam e alteram.');
     if (!IPF.remote) { root.innerHTML = '<p class="modal-text">A área do Conselho precisa do banco de dados conectado.</p>'; return; }
     if (!S.loaded) {
@@ -264,13 +264,18 @@
       return;
     }
     if (S.openId) { root.innerHTML = renderDetail(); bindDetail(); return; }
-    const tabs = [['atas', 'Atas'], ['refs', 'Manuais e regulamentos'], ['claude', 'Como revisar no Claude']];
+    const tabs = [['atas', 'Atas'], ['docs', 'Documentos recebidos'], ['refs', 'Manuais e regulamentos'], ['claude', 'Revisar no claude.ai']];
     root.innerHTML = `<div class="fin-tabs" role="tablist">${tabs.map(([k, l]) => `<button class="fin-tab ${S.tab === k ? 'active' : ''}" data-cs="tab" data-id="${k}" role="tab" aria-selected="${S.tab === k}">${l}</button>`).join('')}</div>`
-      + (S.tab === 'atas' ? renderList() : S.tab === 'refs' ? renderRefs() : renderHowTo());
+      + (S.tab === 'atas' ? renderList() : S.tab === 'docs' ? renderDocs() : S.tab === 'refs' ? renderRefs() : renderHowTo());
     if (S.tab === 'atas') {
       const y = $('cs-year'), q = $('cs-search');
       if (y) y.addEventListener('change', () => { S.year = y.value; render(); });
       if (q) q.addEventListener('input', () => { S.q = q.value; const pos = q.selectionStart; render(); const nq = $('cs-search'); nq.focus(); nq.setSelectionRange(pos, pos); });
+    }
+    if (S.tab === 'docs') {
+      const st = $('cs-doc-status'), q = $('cs-doc-search');
+      if (st) st.addEventListener('change', () => { S.docStatus = st.value; render(); });
+      if (q) q.addEventListener('input', () => { S.docQ = q.value; const pos = q.selectionStart; render(); const nq = $('cs-doc-search'); nq.focus(); nq.setSelectionRange(pos, pos); });
     }
     if (S.tab === 'claude') {
       const inp = $('cs-claude-link');
@@ -290,7 +295,7 @@
       (!q || B().normalize([a.number, a.president, a.secretary, a.notes, B().formatDatePt(a.date)].join(' ')).includes(q)));
     const pend = S.atas.filter(a => a.reviewState === 'pronta' && (a.reviewCount || 0) > (a.reviewDone || []).length).length;
     const kpi = (v, l) => `<div class="card stat-card"><div><div class="stat-val" style="font-size:1.25rem">${v}</div><div class="stat-lbl">${l}</div></div></div>`;
-    return `<div class="kpi-grid">${kpi(S.atas.length, 'Atas guardadas')}${kpi(S.atas.filter(a => a.status === 'aprovada').length, 'Aprovadas pelo Conselho')}${kpi(S.atas.filter(a => a.reviewState === 'pronta').length, 'Revisadas no Claude')}${kpi(pend, 'Com ajustes pendentes')}</div>
+    return `<div class="kpi-grid">${kpi(S.atas.length, 'Atas guardadas')}${kpi(S.atas.filter(a => a.status === 'aprovada').length, 'Aprovadas pelo Conselho')}${kpi(S.atas.filter(a => a.reviewState === 'pronta').length, 'Analisadas pela IA')}${kpi(pend, 'Com ajustes pendentes')}</div>
       <div class="card filter-panel"><div class="filter-row split">
         <div class="search-box">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -376,13 +381,15 @@ Quando eu colar uma ata com o pedido de revisão do sistema, responda SOMENTE co
       </div>
 
       <div class="card cs-card">
-        <div class="cs-head"><div><h3 class="panel-title">Revisão no Claude</h3>
-          <p class="form-hint">Análise completa da ata pelo Regulamento de Atas e pelo Manual Presbiteriano.</p></div>
+        <div class="cs-head"><div><h3 class="panel-title">Análise da IA</h3>
+          <p class="form-hint">Análise completa da ata pelo Regulamento de Atas e pelo Manual Presbiteriano, feita aqui no sistema.</p></div>
           ${edit() ? `<div class="cs-actions">
-            <button class="btn btn-primary" data-cs="claude">Revisar no Claude</button>
-            <button class="btn btn-secondary" data-cs="paste">Colar resposta do Claude</button>
-            ${S.aiAuto ? '<button class="btn btn-secondary" data-cs="auto">Revisão automática</button>' : ''}</div>` : ''}
+            <button class="btn btn-primary" data-cs="ia" ${S.iaBusy ? 'disabled' : ''}>${S.iaBusy ? 'Analisando…' : (a.review ? 'Analisar de novo' : 'Analisar com IA')}</button>
+            <details class="cs-more"><summary class="btn btn-secondary">Outras opções</summary><div class="cs-more-menu">
+              <button class="btn btn-secondary btn-sm" data-cs="claude">Revisar no claude.ai</button>
+              <button class="btn btn-secondary btn-sm" data-cs="paste">Colar resposta do Claude</button></div></details></div>` : ''}
         </div>
+        ${S.iaBusy ? '<p class="modal-text cs-busy">A IA está lendo a ata e conferindo com o Regulamento. Leva de 30 segundos a 2 minutos.</p>' : ''}
         ${renderReview(a)}
       </div>
 
@@ -403,7 +410,7 @@ Quando eu colar uma ata com o pedido de revisão do sistema, responda SOMENTE co
     if (a.reviewState === 'analisando') return '<p class="modal-text">A revisão automática está em andamento. Volte em alguns minutos.</p>';
     if (a.reviewState === 'erro') return `<p class="modal-text cs-err">${esc(a.reviewError || 'A revisão não terminou.')}</p>`;
     const r = a.review;
-    if (!r) return `<p class="modal-text">${edit() ? 'Ainda não revisada. Use “Revisar no Claude”: o sistema copia o pedido, você cola no Claude e depois cola a resposta aqui.' : 'Ainda não revisada no Claude.'}</p>`;
+    if (!r) return S.iaBusy ? '' : `<p class="modal-text">${edit() ? 'Ainda não analisada. Clique em “Analisar com IA”.' : 'Ainda não analisada pela IA.'}</p>`;
     const done = new Set(a.reviewDone || []);
     const v = VERDICT[r.parecer] || { label: 'Revisada', cls: 'na' };
     const ajustes = Array.isArray(r.ajustes) ? r.ajustes : [];
@@ -453,7 +460,7 @@ Quando eu colar uma ata com o pedido de revisão do sistema, responda SOMENTE co
   // ---------------------------------------------------------------------------
   // Pedido para o Claude e leitura da resposta
   // ---------------------------------------------------------------------------
-  function claudePrompt(a) {
+  function claudePrompt(a, api) {
     const dados = {
       numero: a.number, data: a.date, hora: a.time, tipo: KIND[a.kind], livro: a.book, folhas: a.pages,
       formato_do_livro: a.format, presidente: a.president, secretario: a.secretary, observacoes: a.notes
@@ -477,7 +484,8 @@ Verificações:
 ${rulesFor(a).map(r => `- ${r.id} [${r.ref}, p. ${r.pag}]: ${r.texto}`).join('\n')}
 
 Dados da reunião: ${JSON.stringify(dados)}
-${anexos.length ? `\nO original da ata está no arquivo ${anexos.map(f => '“' + f.name + '”').join(', ')}${a.body ? ' (anexe-o também, para a conferência da forma)' : ' — ANEXE O ARQUIVO nesta conversa antes de enviar'}.\n` : ''}
+${api ? (a.body ? '' : '\nO original da ata (PDF ou foto) está anexado nesta mensagem: leia-o com atenção, inclusive a forma (folhas, rubricas, assinaturas).\n')
+  : (anexos.length ? `\nO original da ata está no arquivo ${anexos.map(f => '“' + f.name + '”').join(', ')}${a.body ? ' (anexe-o também, para a conferência da forma)' : ' — ANEXE O ARQUIVO nesta conversa antes de enviar'}.\n` : '')}
 ${a.body ? `TEXTO DA ATA:\n"""\n${a.body}\n"""\n` : ''}
 RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
 {"parecer":"ajustes_necessarios","resumo":"...","ajustes":[{"gravidade":"obrigatorio","onde":"...","problema":"...","ajuste":"...","fundamento":{"documento":"Regulamento de Atas","artigo":"10","paragrafo":"§ 2º","inciso":"","alinea":"","pagina":"555"}}],"verificacoes":[{"regraId":"c01","situacao":"conforme","observacao":"..."}]}`;
@@ -709,6 +717,33 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
         <button type="button" class="btn btn-primary" id="btn-cs-import-go" disabled>Importar</button></div>
     </div>
   </div>
+  <div class="modal-overlay" id="modal-cs-doc" role="dialog" aria-modal="true" aria-labelledby="modal-cs-doc-title">
+    <div class="modal-box cs-modal-wide">
+      <div class="modal-header"><h4 class="modal-title" id="modal-cs-doc-title">Registrar documento</h4><button class="btn-icon" data-cs-close aria-label="Fechar">${X_ICON}</button></div>
+      <form id="form-cs-doc" novalidate>
+        <input type="hidden" id="cs-doc-id">
+        <div class="form-group"><label class="form-label" for="cs-doc-subject">Assunto <span class="req">*</span></label><input id="cs-doc-subject" class="form-control" maxlength="300" placeholder="Ex.: Pedido de carta de transferência de Fulano"></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="cs-doc-date">Recebido em <span class="req">*</span></label><input type="date" id="cs-doc-date" class="form-control"></div>
+          <div class="form-group"><label class="form-label" for="cs-doc-kind">Tipo</label><select id="cs-doc-kind" class="form-control">${Object.entries(DOC_KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="cs-doc-sender">Remetente</label><input id="cs-doc-sender" class="form-control" maxlength="160" placeholder="Pessoa, igreja ou concílio"></div>
+          <div class="form-group"><label class="form-label" for="cs-doc-statusf">Situação</label><select id="cs-doc-statusf" class="form-control">${Object.entries(DOC_STATUS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label" for="cs-doc-ata">Tratado na ata nº</label><input id="cs-doc-ata" class="form-control" maxlength="40" inputmode="numeric"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Arquivos (PDF, Word ou foto)</label>
+          <ul class="cs-files" id="cs-doc-files"></ul>
+          <label class="btn btn-secondary btn-sm cs-attach" id="cs-doc-attach">+ Anexar arquivo<input type="file" id="cs-doc-file" multiple hidden accept=".pdf,.docx,.doc,.txt,image/*,application/pdf"></label></div>
+        <div class="form-group"><label class="form-label" for="cs-doc-notes">Observações e encaminhamento</label><textarea id="cs-doc-notes" class="form-control" rows="3" maxlength="4000"></textarea></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary cs-danger-btn" id="btn-cs-doc-del">Excluir</button>
+          <button type="button" class="btn btn-secondary" data-cs-close>Fechar</button>
+          <button type="submit" class="btn btn-primary" id="btn-cs-doc-save">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <div class="modal-overlay" id="modal-cs-claude" role="dialog" aria-modal="true" aria-labelledby="modal-cs-claude-title">
     <div class="modal-box">
       <div class="modal-header"><h4 class="modal-title" id="modal-cs-claude-title">Revisar no Claude</h4><button class="btn-icon" data-cs-close aria-label="Fechar">${X_ICON}</button></div>
@@ -734,6 +769,22 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
     $('btn-cs-paste-save').addEventListener('click', savePaste);
     $('cs-import-file').addEventListener('change', async (e) => { const fl = Array.from(e.target.files || []); e.target.value = ''; await readImport(fl); });
     $('btn-cs-import-go').addEventListener('click', runImport);
+    $('form-cs-doc').addEventListener('submit', (e) => { e.preventDefault(); saveDoc(); });
+    $('cs-doc-file').addEventListener('change', async (e) => {
+      for (const f of Array.from(e.target.files || [])) {
+        try { S.docPending.push(await prepareFile(f)); } catch (err) { B().showToast(err.message, 'error'); }
+      }
+      e.target.value = ''; renderDocFiles();
+    });
+    $('cs-doc-files').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-drop-doc]');
+      if (b) { S.docPending.splice(Number(b.dataset.dropDoc), 1); renderDocFiles(); }
+    });
+    $('btn-cs-doc-del').addEventListener('click', async () => {
+      const id = $('cs-doc-id').value;
+      if (!id || !await B().confirmDialog('Excluir este documento e os arquivos dele? Não dá para desfazer.', { title: 'Excluir documento', okLabel: 'Excluir', danger: true })) return;
+      if (await call('deleteDoc', { id }, 'Documento excluído.')) { B().closeModal($('modal-cs-doc')); render(); }
+    });
     $('cs-ata-files').addEventListener('click', (e) => {
       const b = e.target.closest('[data-drop]');
       if (b) { S.pending.splice(Number(b.dataset.drop), 1); renderPending(); }
@@ -953,6 +1004,88 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
     }
   }
 
+
+  // ---------------------------------------------------------------------------
+  // Documentos recebidos pelo Conselho
+  // ---------------------------------------------------------------------------
+  const DOC_KIND = { carta: 'Carta', oficio: 'Ofício', requerimento: 'Requerimento', transferencia: 'Carta de transferência',
+    pedido: 'Pedido de membro', relatorio: 'Relatório', convite: 'Convite', comunicado: 'Comunicado do Presbitério', outro: 'Outro' };
+  const DOC_STATUS = { recebido: { label: 'Recebido', cls: 'check' }, em_analise: { label: 'Em análise', cls: 'check' },
+    respondido: { label: 'Respondido', cls: 'ok' }, arquivado: { label: 'Arquivado', cls: 'na' } };
+  function renderDocs() {
+    const q = B().normalize(S.docQ);
+    const rows = S.docs.filter(d => (!S.docStatus || (S.docStatus === 'abertos' ? ['recebido', 'em_analise'].includes(d.status) : d.status === S.docStatus)) &&
+      (!q || B().normalize([d.subject, d.sender, DOC_KIND[d.kind] || d.kind, d.notes, d.ataRef, B().formatDatePt(d.date)].join(' ')).includes(q)));
+    const cnt = (f) => S.docs.filter(f).length;
+    const kpi = (v, l) => `<div class="card stat-card"><div><div class="stat-val" style="font-size:1.25rem">${v}</div><div class="stat-lbl">${l}</div></div></div>`;
+    return `<div class="kpi-grid">${kpi(S.docs.length, 'Documentos recebidos')}${kpi(cnt(d => ['recebido', 'em_analise'].includes(d.status)), 'Aguardando o Conselho')}${kpi(cnt(d => d.status === 'respondido'), 'Respondidos')}${kpi(cnt(d => d.status === 'arquivado'), 'Arquivados')}</div>
+      <div class="card filter-panel"><div class="filter-row split">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <label for="cs-doc-search" class="sr-only">Buscar documento</label>
+          <input type="search" id="cs-doc-search" class="form-control" placeholder="Buscar por assunto, remetente ou data…" value="${esc(S.docQ)}">
+        </div>
+        <div class="filter-item"><label for="cs-doc-status">Situação</label>
+          <select id="cs-doc-status" class="form-control"><option value="">Todas</option><option value="abertos" ${S.docStatus === 'abertos' ? 'selected' : ''}>Aguardando o Conselho</option>${Object.entries(DOC_STATUS).map(([k, v]) => `<option value="${k}" ${S.docStatus === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+        ${edit() ? '<button type="button" class="btn btn-primary" data-cs="doc-new">+ Registrar documento</button>' : ''}
+      </div></div>
+      ${rows.length ? `<div class="cs-list">${rows.map(d => `
+        <button type="button" class="card cs-row" data-cs="doc-open" data-id="${esc(d.id)}">
+          <span class="cs-row-main"><span class="cell-strong">${esc(d.subject)}</span>
+            <span class="cell-sub">${esc(DOC_KIND[d.kind] || d.kind)}${d.sender ? ' · de ' + esc(d.sender) : ''} · recebido em ${esc(B().formatDatePt(d.date))}${d.files.length ? ' · 📎 ' + d.files.length : ''}${d.ataRef ? ' · tratado na ata nº ' + esc(d.ataRef) : ''}</span></span>
+          <span class="cs-row-tags">${chip((DOC_STATUS[d.status] || DOC_STATUS.recebido).cls, (DOC_STATUS[d.status] || DOC_STATUS.recebido).label)}</span>
+          <span class="cs-row-go" aria-hidden="true">›</span>
+        </button>`).join('')}</div>`
+        : `<div class="card empty-state"><p class="cell-strong">${S.docs.length ? 'Nenhum documento encontrado' : 'Nenhum documento recebido ainda'}</p><p>${S.docs.length ? 'Ajuste a busca ou a situação.' : (edit() ? 'Use “Registrar documento” para guardar cartas, ofícios, pedidos de transferência e requerimentos que chegam ao Conselho.' : 'O Secretário do Conselho registra aqui os documentos que chegam ao Conselho.')}</p></div>`}`;
+  }
+  function openDocModal(d) {
+    const ro = !edit();
+    S.docPending = [];
+    $('form-cs-doc').reset();
+    $('modal-cs-doc-title').textContent = d ? (ro ? 'Documento recebido' : 'Editar documento') : 'Registrar documento';
+    $('cs-doc-id').value = d ? d.id : '';
+    $('cs-doc-date').value = d ? d.date : B().todayISO();
+    $('cs-doc-kind').value = d ? d.kind : 'carta';
+    $('cs-doc-sender').value = d ? d.sender : '';
+    $('cs-doc-subject').value = d ? d.subject : '';
+    $('cs-doc-statusf').value = d ? d.status : 'recebido';
+    $('cs-doc-ata').value = d ? d.ataRef : '';
+    $('cs-doc-notes').value = d ? d.notes : '';
+    $('form-cs-doc').querySelectorAll('input:not([type=hidden]),select,textarea').forEach(el => { el.disabled = ro; });
+    $('cs-doc-attach').hidden = ro; $('btn-cs-doc-save').hidden = ro; $('btn-cs-doc-del').hidden = ro || !d;
+    renderDocFiles();
+    B().openModal('modal-cs-doc', ro ? null : $('cs-doc-subject'));
+  }
+  function renderDocFiles() {
+    const id = $('cs-doc-id').value, d = S.docs.find(x => x.id === id), files = d ? d.files : [];
+    $('cs-doc-files').innerHTML = files.map(f => `<li><span class="grow">📎 ${esc(f.name)} <span class="muted">· ${kb(f.size)}</span></span>
+        <button type="button" class="btn btn-secondary btn-sm" data-cs="file" data-id="${esc(f.id)}">Abrir</button>
+        ${edit() ? `<button type="button" class="btn-icon danger" data-cs="doc-del-file" data-id="${esc(f.id)}" aria-label="Excluir arquivo" title="Excluir arquivo">${B().icons.trash}</button>` : ''}</li>`).join('')
+      + S.docPending.map((f, i) => `<li><span class="grow">⏳ ${esc(f.name)} <span class="muted">· ${kb(f.size)} · será enviado ao salvar</span></span>
+        <button type="button" class="btn-icon danger" data-drop-doc="${i}" aria-label="Remover" title="Remover">${B().icons.trash}</button></li>`).join('')
+      || '<li><span class="grow muted">Nenhum arquivo.</span></li>';
+  }
+  async function saveDoc() {
+    const p = { id: $('cs-doc-id').value, date: $('cs-doc-date').value, kind: $('cs-doc-kind').value, sender: $('cs-doc-sender').value.trim(),
+      subject: $('cs-doc-subject').value.trim(), status: $('cs-doc-statusf').value, ataRef: $('cs-doc-ata').value.trim(), notes: $('cs-doc-notes').value.trim() };
+    if (!p.subject) { B().showToast('Informe o assunto do documento.', 'error'); $('cs-doc-subject').focus(); return; }
+    if (!p.date) { B().showToast('Informe a data de recebimento.', 'error'); return; }
+    const btn = $('btn-cs-doc-save');
+    btn.disabled = true; btn.textContent = 'Salvando…';
+    try {
+      const r = await call('upsertDoc', p);
+      if (!r) return;
+      for (const f of S.docPending) {
+        btn.textContent = `Enviando ${f.name}…`;
+        if (!await call('uploadDocFile', { docId: r.docId, name: f.name, mime: f.mime, data: f.data })) { render(); return; }
+      }
+      S.docPending = [];
+      B().closeModal($('modal-cs-doc'));
+      B().showToast(p.id ? 'Documento atualizado.' : 'Documento registrado.');
+      render();
+    } finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+  }
+
   async function openClaude() {
     const a = S.ata;
     if (!a) return;
@@ -968,6 +1101,27 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
       <li>Cole o pedido (Ctrl+V)${anexos.length && !a.body ? ', anexe o arquivo' : ''} e envie. Quando o Claude responder, copie a resposta.</li>
       <li><button type="button" class="btn btn-secondary btn-sm" data-cs="paste">Colar resposta do Claude</button></li>`;
     B().openModal('modal-cs-claude');
+  }
+
+  async function iaReview() {
+    const a = S.ata;
+    if (!a || S.iaBusy) return;
+    if (!a.body && !a.files.some(f => /^(application\/pdf|image\/)/.test(f.mime))) { B().showToast('Anexe o arquivo da ata (PDF ou foto) ou cole o texto primeiro.', 'error'); return; }
+    S.iaBusy = true; render();
+    const id = a.id;
+    try {
+      let j = null, r;
+      try {
+        r = await fetch('api/revisar-ata', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: B().token(), id, prompt: claudePrompt(a, true) }) });
+        j = await r.json();
+      } catch (e) { throw new Error('Sem conexão com a IA. Verifique a internet e tente de novo.'); }
+      if (!j || !j.ok) throw Object.assign(new Error((j && j.error) || 'A IA não respondeu.'), { code: j && j.code });
+      const review = parseClaude(j.text);
+      const s = await call('reviewSave', { id, review, model: j.model }, `Análise pronta: ${review.ajustes.length} ajuste${review.ajustes.length === 1 ? '' : 's'}.`);
+      if (s && s.ata && S.openId === id) S.ata = s.ata;
+    } catch (e) {
+      if (e.code === 'AUTH') B().handleApiError(e); else B().showToast(e.message, 'error');
+    } finally { S.iaBusy = false; render(); }
   }
 
   async function savePaste() {
@@ -1021,6 +1175,13 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
       case 'copy-instructions': if (await copyText(projectInstructions())) B().showToast('Instruções copiadas. Cole em “Instruções” do projeto no Claude.'); break;
       case 'paste': B().closeModal($('modal-cs-claude')); $('cs-paste-text').value = ''; B().openModal('modal-cs-paste', $('cs-paste-text')); break;
       case 'auto': startAuto(); break;
+      case 'ia': iaReview(); break;
+      case 'doc-new': openDocModal(null); break;
+      case 'doc-open': openDocModal(S.docs.find(d => d.id === id) || null); break;
+      case 'doc-del-file':
+        if (!await B().confirmDialog('Excluir este arquivo do documento?', { title: 'Excluir arquivo', okLabel: 'Excluir', danger: true })) return;
+        if (await call('deleteDocFile', { id }, 'Arquivo excluído.')) { renderDocFiles(); render(); }
+        break;
     }
   });
   document.addEventListener('change', async (e) => {

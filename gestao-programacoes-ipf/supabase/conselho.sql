@@ -68,10 +68,39 @@ create table if not exists public.ipf_council_refs (
   created_by  text not null default ''
 );
 
+-- Documentos recebidos pelo Conselho (cartas, ofícios, requerimentos, pedidos de transferência...)
+create table if not exists public.ipf_council_docs (
+  id          text primary key,
+  received_on text not null,                         -- AAAA-MM-DD
+  sender      text not null default '',
+  kind        text not null default 'carta',
+  subject     text not null default '',
+  status      text not null default 'recebido' check (status in ('recebido','em_analise','respondido','arquivado')),
+  notes       text not null default '',
+  ata_ref     text not null default '',               -- ata em que o Conselho tratou o documento
+  created_at  timestamptz not null default now(),
+  created_by  text not null default '',
+  updated_at  timestamptz not null default now(),
+  updated_by  text not null default ''
+);
+create index if not exists ipf_council_docs_date_idx on public.ipf_council_docs (received_on);
+
+create table if not exists public.ipf_council_doc_files (
+  id         text primary key,
+  doc_id     text not null references public.ipf_council_docs (id) on delete cascade,
+  name       text not null default '',
+  mime       text not null default '',
+  size       int not null default 0,
+  data       bytea not null,
+  created_at timestamptz not null default now(),
+  created_by text not null default ''
+);
+create index if not exists ipf_council_doc_files_doc_idx on public.ipf_council_doc_files (doc_id);
+
 do $$
 declare t text;
 begin
-  foreach t in array array['ipf_atas','ipf_ata_files','ipf_council_refs'] loop
+  foreach t in array array['ipf_atas','ipf_ata_files','ipf_council_refs','ipf_council_docs','ipf_council_doc_files'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -103,12 +132,22 @@ language sql stable set search_path = public as $$
   || case when with_full then jsonb_build_object('body', a.body, 'review', a.review, 'reviewBatch', a.review_batch) else '{}'::jsonb end
 $$;
 
+create or replace function public.ipf_council_doc_json(d public.ipf_council_docs) returns jsonb
+language sql stable set search_path = public as $$
+  select jsonb_build_object('id', d.id, 'date', d.received_on, 'sender', d.sender, 'kind', d.kind, 'subject', d.subject,
+    'status', d.status, 'notes', d.notes, 'ataRef', d.ata_ref,
+    'files', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'name', f.name, 'mime', f.mime, 'size', f.size)
+                       order by f.created_at, f.id) from ipf_council_doc_files f where f.doc_id = d.id), '[]'::jsonb),
+    'createdAt', ipf_iso(d.created_at), 'createdBy', d.created_by, 'updatedAt', ipf_iso(d.updated_at), 'updatedBy', d.updated_by)
+$$;
+
 create or replace function public.ipf_conselho_json(me public.ipf_users) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object(
     'atas', coalesce((select jsonb_agg(ipf_ata_json(a, false) order by a.meeting_date desc, a.number desc, a.id) from ipf_atas a), '[]'::jsonb),
     'refs', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', r.name, 'description', r.description, 'mime', r.mime,
                        'size', r.size, 'ai', r.ai, 'createdAt', ipf_iso(r.created_at)) order by r.sort, r.name) from ipf_council_refs r), '[]'::jsonb),
+    'docs', coalesce((select jsonb_agg(ipf_council_doc_json(d) order by d.received_on desc, d.created_at desc) from ipf_council_docs d), '[]'::jsonb),
     'level', (ipf_access(me) ->> 'documentos')::int,
     -- revisão automática paga (API da Anthropic): só aparece se o gestor ligar em ipf_settings
     'aiAuto', coalesce((select value from ipf_settings where key = 'conselho_ia_auto'), '') = '1')
@@ -216,6 +255,55 @@ begin
   perform ipf_log_add(me, 'anexou', 'conselho', v_id, ipf_str(p, 'name', 160), '', 'Documento de referência');
 end $$;
 
+-- Documentos recebidos
+create or replace function public.ipf_upsert_council_doc(p jsonb, me public.ipf_users) returns text
+language plpgsql set search_path = public as $$
+declare
+  v_id text := ipf_str(p, 'id', 40);
+  v_date text := ipf_str(p, 'date', 10);
+  v_status text := coalesce(nullif(ipf_str(p, 'status'), ''), 'recebido');
+  v_subject text := ipf_str(p, 'subject', 300);
+  old ipf_council_docs;
+begin
+  if v_id = '' then v_id := 'doc-' || left(replace(gen_random_uuid()::text, '-', ''), 12); end if;
+  if v_id !~ '^[A-Za-z0-9_-]+$' then perform ipf_fail('Identificador inválido.'); end if;
+  if v_date !~ '^\d{4}-\d{2}-\d{2}$' then perform ipf_fail('Informe a data de recebimento.'); end if;
+  if v_subject = '' then perform ipf_fail('Informe o assunto do documento.'); end if;
+  if v_status not in ('recebido','em_analise','respondido','arquivado') then perform ipf_fail('Situação inválida.'); end if;
+  select * into old from ipf_council_docs where id = v_id;
+  insert into ipf_council_docs (id, received_on, sender, kind, subject, status, notes, ata_ref, created_by, updated_by)
+  values (v_id, v_date, ipf_str(p, 'sender', 160), coalesce(nullif(ipf_str(p, 'kind', 40), ''), 'outro'), v_subject, v_status,
+          ipf_str(p, 'notes', 4000), ipf_str(p, 'ataRef', 40), me.username, me.username)
+  on conflict (id) do update set received_on = excluded.received_on, sender = excluded.sender, kind = excluded.kind,
+    subject = excluded.subject, status = excluded.status, notes = excluded.notes, ata_ref = excluded.ata_ref,
+    updated_at = now(), updated_by = me.username;
+  perform ipf_log_add(me, case when old.id is null then 'registrou' else 'alterou' end, 'documento do conselho', v_id, v_subject, '',
+                      case when old.id is not null and old.status <> v_status then 'Situação: ' || v_status else '' end);
+  return v_id;
+end $$;
+
+create or replace function public.ipf_upload_council_doc_file(p jsonb, me public.ipf_users) returns text
+language plpgsql set search_path = public as $$
+declare v_doc text := ipf_str(p, 'docId'); v_mime text := lower(ipf_str(p, 'mime', 120)); v_data bytea; d ipf_council_docs;
+begin
+  select * into d from ipf_council_docs where id = v_doc;
+  if not found then perform ipf_fail('Documento não encontrado.'); end if;
+  if v_mime not in ('application/pdf','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword',
+                    'text/plain','image/jpeg','image/png','image/webp') then
+    perform ipf_fail('Envie o documento em PDF, Word, texto ou foto.');
+  end if;
+  begin v_data := decode(coalesce(p ->> 'data', ''), 'base64'); exception when others then perform ipf_fail('Arquivo inválido.'); end;
+  if length(v_data) = 0 then perform ipf_fail('Arquivo vazio.'); end if;
+  if length(v_data) > 10 * 1024 * 1024 then perform ipf_fail('O arquivo passa de 10 MB.'); end if;
+  if (select count(*) from ipf_council_doc_files where doc_id = v_doc) >= 10 then perform ipf_fail('Máximo de 10 arquivos por documento.'); end if;
+  insert into ipf_council_doc_files (id, doc_id, name, mime, size, data, created_by)
+  values ('df-' || left(replace(gen_random_uuid()::text, '-', ''), 12), v_doc, coalesce(nullif(ipf_str(p, 'name', 160), ''), 'documento'),
+          v_mime, length(v_data), v_data, me.username);
+  update ipf_council_docs set updated_at = now(), updated_by = me.username where id = v_doc;
+  perform ipf_log_add(me, 'anexou', 'documento do conselho', v_doc, d.subject, '', 'Arquivo: ' || ipf_str(p, 'name', 160));
+  return v_doc;
+end $$;
+
 -- ----------------------------------------------------------------------------
 -- PONTO DE ENTRADA
 -- ----------------------------------------------------------------------------
@@ -225,7 +313,7 @@ declare
   v_action text := coalesce(req ->> 'action', '');
   p jsonb := coalesce(req -> 'payload', '{}'::jsonb);
   me ipf_users; a ipf_atas;
-  v_lvl int; v_id text; v_msg text; v_code text;
+  v_lvl int; v_id text; v_msg text; v_code text; v_doc text := '';
 begin
   if jsonb_typeof(p) <> 'object' then p := '{}'::jsonb; end if;
   begin
@@ -250,6 +338,9 @@ begin
                       (select jsonb_build_object('ok', true, 'file', jsonb_build_object('id', r.id, 'name', r.name, 'mime', r.mime,
                          'data', translate(encode(r.data, 'base64'), E'\n', '')))
                          from ipf_council_refs r where r.id = v_id),
+                      (select jsonb_build_object('ok', true, 'file', jsonb_build_object('id', f.id, 'name', f.name, 'mime', f.mime,
+                         'data', translate(encode(f.data, 'base64'), E'\n', '')))
+                         from ipf_council_doc_files f where f.id = v_id),
                       jsonb_build_object('ok', false, 'error', 'Arquivo não encontrado.', 'code', 'ERROR'));
     end if;
 
@@ -320,13 +411,19 @@ begin
                  then array(select distinct x from unnest(review_done || array[ipf_str(p, 'item', 20)]) x)
                  else array_remove(review_done, ipf_str(p, 'item', 20)) end
          where id = v_id;
+      when 'upsertDoc' then v_doc := ipf_upsert_council_doc(p, me); v_id := '';
+      when 'deleteDoc' then
+        perform ipf_log_add(me, 'excluiu', 'documento do conselho', v_id, coalesce((select subject from ipf_council_docs where id = v_id), ''), '', '');
+        delete from ipf_council_docs where id = v_id; v_id := '';
+      when 'uploadDocFile' then v_doc := ipf_upload_council_doc_file(p, me); v_id := '';
+      when 'deleteDocFile' then delete from ipf_council_doc_files where id = v_id; v_id := '';
       when 'uploadRef' then perform ipf_require_admin(me); perform ipf_upload_council_ref(p, me);
       when 'deleteRef' then perform ipf_require_admin(me); delete from ipf_council_refs where id = v_id;
       else perform ipf_fail('Ação desconhecida: ' || v_action);
     end case;
 
     select * into a from ipf_atas where id = v_id;
-    return jsonb_build_object('ok', true, 'conselho', ipf_conselho_json(me),
+    return jsonb_build_object('ok', true, 'conselho', ipf_conselho_json(me), 'docId', v_doc,
                               'ata', case when a.id is not null then ipf_ata_json(a, true) end);
   exception when others then
     get stacked diagnostics v_msg = message_text, v_code = pg_exception_hint;
@@ -344,7 +441,8 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname in ('ipf_ata_files_json','ipf_ata_json','ipf_conselho_json','ipf_ata_label',
-              'ipf_upsert_ata','ipf_delete_ata','ipf_upload_ata_file','ipf_delete_ata_file','ipf_upload_council_ref','ipf_conselho') loop
+              'ipf_upsert_ata','ipf_delete_ata','ipf_upload_ata_file','ipf_delete_ata_file','ipf_upload_council_ref','ipf_conselho',
+              'ipf_council_doc_json','ipf_upsert_council_doc','ipf_upload_council_doc_file','ipf_import_ata_tmp') loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
   end loop;
 end $$;
