@@ -683,6 +683,39 @@
     .cell-sub { font-size: 0.75rem; color: var(--text-muted); }
     .cell-desc { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; max-width: min(340px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .row-actions { display: inline-flex; align-items: center; gap: 0.2rem; }
+    /* Lista de programações: colunas com largura fixa, tudo dentro da tela.
+       Conforme o espaço diminui, Local e depois Responsável passam para baixo do título. */
+    .ev-inline { display: none; }
+    @media (min-width: 721px) {
+      #events-scroll { container-type: inline-size; }
+      #events-table { table-layout: fixed; }
+      #events-table th, #events-table td { padding-left: 0.7rem; padding-right: 0.7rem; }
+      #events-table th:first-child, #events-table td:first-child { padding-left: 1rem; }
+      #events-table th:last-child, #events-table td:last-child { padding-right: 1rem; }
+      #events-table .col-date { width: 116px; }
+      #events-table .col-ministry { width: 15%; }
+      #events-table .col-resp { width: 15%; }
+      #events-table .col-local { width: 13%; }
+      #events-table .col-status { width: 140px; }
+      #events-table .col-actions { width: 164px; }
+      #events-table td { overflow-wrap: anywhere; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+      /* linhas mais baixas: "cadastrada por" aparece ao passar o mouse no responsável */
+      #events-table .ev-owner { display: none; }
+      #events-table .cell-desc { max-width: 100%; }
+      #events-table .event-tag { display: inline-block; vertical-align: middle; }
+      #events-table td.text-right .row-actions { flex-wrap: nowrap; }
+      #events-table .ev-inline { margin-top: 2px; }
+      @container (max-width: 1199px) {
+        #events-table .col-local, #events-table td[data-label="Local"] { display: none; }
+        #events-table .ev-loc-inline { display: block; }
+        #events-table .col-ministry, #events-table .col-resp { width: 16%; }
+      }
+      @container (max-width: 899px) {
+        #events-table .col-resp, #events-table td[data-label="Responsável"] { display: none; }
+        #events-table .ev-resp-inline { display: block; }
+        #events-table .col-ministry { width: 19%; }
+      }
+    }
     /* o botão de apagar fica separado dos outros, para não ser tocado sem querer */
     .row-actions .btn-icon.danger { margin-left: 0.6rem; }
     .sub-tabs { margin-bottom: 1.25rem; }
@@ -1301,17 +1334,17 @@
             </div>
 
             <div class="card table-wrap">
-              <div class="table-scroll">
+              <div class="table-scroll" id="events-scroll">
                 <table class="data-table" id="events-table">
                   <thead>
                     <tr>
-                      <th class="sortable" data-sort="date" style="width: 140px;">Data e hora <span data-sort-ind></span></th>
-                      <th class="sortable" data-sort="title">Título <span data-sort-ind></span></th>
-                      <th style="width: 170px;">Ministério</th>
-                      <th style="width: 170px;">Responsável</th>
-                      <th style="width: 150px;">Local</th>
-                      <th class="sortable" data-sort="status" style="width: 140px;">Status <span data-sort-ind></span></th>
-                      <th class="text-right" style="width: 150px;">Ações</th>
+                      <th class="sortable col-date" data-sort="date">Data e hora <span data-sort-ind></span></th>
+                      <th class="sortable col-title" data-sort="title">Título <span data-sort-ind></span></th>
+                      <th class="col-ministry">Ministério</th>
+                      <th class="col-resp">Responsável</th>
+                      <th class="col-local">Local</th>
+                      <th class="sortable col-status" data-sort="status">Status <span data-sort-ind></span></th>
+                      <th class="text-right col-actions">Ações</th>
                     </tr>
                   </thead>
                   <tbody id="events-list-body"></tbody>
@@ -3041,9 +3074,10 @@
     function ministryById(id) { return appData.ministries.find(m => m.id === id) || null; }
     function normalize(s) { return (s || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
 
-    function ministryTag(ministry, extraStyle = '') {
+    function ministryTag(ministry, extraStyle = '', withTitle = false) {
       if (!ministry) return `<span class="event-tag muted" style="${extraStyle}">Sem ministério</span>`;
-      return `<span class="event-tag" style="background: ${readableBg(ministry.color)};${extraStyle}">${escapeHtml(ministry.name)}</span>`;
+      const tip = withTitle ? ` title="${escapeHtml(ministry.name)}"` : '';
+      return `<span class="event-tag"${tip} style="background: ${readableBg(ministry.color)};${extraStyle}">${escapeHtml(ministry.name)}</span>`;
     }
 
     function statusPill(status) {
@@ -3597,11 +3631,13 @@
             <td data-label="Título">
               <div class="cell-strong">${escapeHtml(evt.title)}</div>
               ${evt.description ? `<div class="cell-desc" title="${escapeHtml(evt.description)}">${escapeHtml(evt.description)}</div>` : ''}
+              <div class="cell-sub ev-inline ev-resp-inline">Responsável: ${escapeHtml(evt.responsible || 'Sem responsável')}</div>
+              <div class="cell-sub ev-inline ev-loc-inline">Local: ${escapeHtml(evt.location || 'Local a definir')}</div>
             </td>
-            <td data-label="Ministério">${ministryTag(ministry)}</td>
-            <td data-label="Responsável">
+            <td data-label="Ministério">${ministryTag(ministry, '', true)}</td>
+            <td data-label="Responsável"${ownerName(evt) ? ` title="Cadastrada por ${escapeHtml(ownerName(evt))}"` : ''}>
               ${escapeHtml(evt.responsible || 'Sem responsável')}
-              ${ownerName(evt) ? `<div class="cell-sub">cadastrada por ${escapeHtml(ownerName(evt))}</div>` : ''}
+              ${ownerName(evt) ? `<div class="cell-sub ev-owner">cadastrada por ${escapeHtml(ownerName(evt))}</div>` : ''}
             </td>
             <td data-label="Local">${escapeHtml(evt.location || 'Local a definir')}</td>
             <td data-label="Status">${statusPill(status)}</td>
