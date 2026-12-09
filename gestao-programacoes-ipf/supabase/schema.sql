@@ -1894,3 +1894,10 @@ end $$;
 grant execute on function public.ipf_api(jsonb) to anon, authenticated;
 grant execute on function public.ipf_carteiro(text, text) to anon, authenticated;
 grant execute on function public.ipf_carteiro_feito(text, jsonb) to anon, authenticated;
+-- área do Conselho (supabase/conselho.sql), se já tiver sido instalada
+do $$
+begin
+  if to_regprocedure('public.ipf_conselho(jsonb)') is not null then
+    grant execute on function public.ipf_conselho(jsonb) to anon, authenticated;
+  end if;
+end $$;

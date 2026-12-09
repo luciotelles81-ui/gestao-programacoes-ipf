@@ -1,0 +1,75 @@
+/* Área do Conselho (conselho.js) — usa as cores e cartões do sistema */
+.cs-card { padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+.cs-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.cs-head .panel-title { margin: 0 0 0.35rem; }
+.cs-head .form-hint { margin: 0; }
+.cs-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.cs-back { margin-bottom: 0.9rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+.cs-sub { font-size: 0.85rem; font-weight: 700; margin: 1rem 0 0.5rem; color: var(--text); }
+.cs-sub .muted { font-weight: 500; }
+
+.cs-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.cs-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; text-align: left; padding: 0.85rem 1rem; cursor: pointer; font: inherit; color: inherit; border: 1px solid var(--border); }
+.cs-row:hover { background: var(--surface-2); }
+.cs-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.cs-row-tags { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.cs-row-go { font-size: 1.4rem; color: var(--text-muted); line-height: 1; }
+
+.cs-chip { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.15rem 0.55rem; border-radius: 999px; white-space: nowrap; background: var(--surface-hover); color: var(--text-muted); }
+.cs-chip.ok { background: var(--done-soft); color: var(--done-text); }
+.cs-chip.bad { background: var(--pend-soft); color: var(--pend-text); }
+.cs-chip.check { background: var(--prog-soft); color: var(--prog-text); }
+
+.cs-meta { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.6rem 1rem; margin: 0.25rem 0 0.5rem; }
+.cs-meta dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.cs-meta dd { margin: 0; font-weight: 600; font-size: 0.9rem; }
+
+.cs-files { list-style: none; padding: 0; margin: 0 0 0.6rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.cs-files li { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 0.86rem; }
+.cs-files .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cs-files .cell-sub { display: block; }
+.cs-attach { cursor: pointer; }
+
+.cs-body { margin-top: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.5rem 0.75rem; }
+.cs-body summary { cursor: pointer; font-weight: 600; font-size: 0.86rem; padding: 0.2rem 0; }
+.cs-body-text { white-space: pre-wrap; font-size: 0.88rem; line-height: 1.55; margin-top: 0.5rem; max-height: 60vh; overflow: auto; }
+
+.cs-verdict { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.cs-summary { background: var(--surface-2); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; font-size: 0.9rem; line-height: 1.55; }
+.cs-err { color: var(--pend-text); }
+
+.cs-adj { list-style: none; counter-reset: adj; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.cs-adj li { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.7rem 0.85rem; }
+.cs-adj li.done { opacity: 0.6; }
+.cs-adj li.done .cs-prob { text-decoration: line-through; }
+.cs-adj-top { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.cs-where { font-size: 0.8rem; color: var(--text-muted); }
+.cs-prob { margin: 0.4rem 0; font-size: 0.9rem; font-weight: 500; }
+.cs-fix { font-size: 0.88rem; background: var(--done-soft); border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; white-space: pre-wrap; }
+.cs-fix-l { font-weight: 700; color: var(--done-text); margin-right: 0.25rem; }
+.cs-fund { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.cs-done { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.45rem; font-size: 0.85rem; cursor: pointer; min-height: 32px; }
+
+.cs-tally { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.cs-checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.cs-checks li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.6rem; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.cs-checks li > .cs-chip { min-width: 92px; text-align: center; margin-top: 0.1rem; }
+.cs-checks li.bad { border-color: var(--pend-border); }
+.cs-ck-t { display: block; font-size: 0.87rem; font-weight: 500; }
+.cs-ck-o { display: block; font-size: 0.83rem; margin-top: 0.15rem; }
+.cs-ck-r { display: block; font-size: 0.76rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+.cs-steps { padding-left: 1.2rem; margin: 0.5rem 0 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9rem; line-height: 1.5; }
+.cs-steps .form-control { margin-top: 0.35rem; }
+.cs-howto .panel-title { margin-top: 0; }
+.cs-modal-wide { max-width: 760px; }
+.cs-textarea { min-height: 220px; font-family: inherit; line-height: 1.5; resize: vertical; }
+
+@media (max-width: 640px) {
+  .cs-card { padding: 0.9rem; }
+  .cs-row { flex-wrap: wrap; }
+  .cs-row-go { display: none; }
+  .cs-checks li { flex-direction: column; gap: 0.3rem; }
+  .cs-checks li > .cs-chip { min-width: 0; }
+}

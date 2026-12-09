@@ -942,6 +942,7 @@
     }
   </style>
   <link rel="stylesheet" href="pwa.css">
+  <link rel="stylesheet" href="conselho.css">
 </head>
 <body>
 
@@ -1058,6 +1059,11 @@
           <button class="nav-item" data-view="mod-financeiro" data-module="financeiro">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
             Financeiro
+          </button>
+          <div class="nav-label" data-nav-group="documentos">Conselho</div>
+          <button class="nav-item" data-view="mod-documentos" data-module="documentos">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Atas do Conselho
           </button>
           <div class="nav-label" data-nav-group="admin">Administração</div>
           <button class="nav-item" data-view="gestor" data-module="gestor">
@@ -1778,6 +1784,19 @@
               </div>
               <div id="ebd-awards"></div>
             </div>
+          </section>
+
+          <section id="view-conselho" class="view-panel">
+            <div class="view-intro">
+              <p id="cons-intro">Área restrita ao Conselho.</p>
+              <div class="intro-actions" id="cons-edit-actions" hidden>
+                <button class="btn btn-primary" id="btn-cs-new">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Nova ata
+                </button>
+              </div>
+            </div>
+            <div id="cons-root"></div>
           </section>
 
           <section id="view-modulo" class="view-panel">
@@ -2905,11 +2924,11 @@
       membros: { name: 'Membros', desc: 'Rol de membros, famílias, visitantes, admissões e transferências, e a estatística para o Presbitério.' },
       ebd: { name: 'Escola Dominical', desc: 'Salas, temas, chamada pelo celular e frequência de comungantes, não comungantes e visitantes.' },
       financeiro: { name: 'Financeiro', desc: 'Dízimos e ofertas, despesas, centros de custo, extrato bancário, balancete e orçamento.' },
-      documentos: { name: 'Atas e documentos', desc: 'Livros de atas do Conselho, Junta Diaconal, Assembleia e sociedades, e o arquivo da igreja.' },
+      documentos: { name: 'Atas do Conselho', desc: 'Área restrita do Conselho: atas das reuniões, conferência pelo Regulamento de Atas da IPB e revisão no Claude.' },
       patrimonio: { name: 'Patrimônio', desc: 'Imóveis, inventário com QR Code, documentos com vencimento e manutenção.' },
       gestor: { name: 'Painel do Gestor', desc: 'Usuários, funções, permissões, registro de ações e backup.' }
     };
-    const READY_MODULES = ['programacoes', 'membros', 'ebd', 'financeiro', 'gestor'];
+    const READY_MODULES = ['programacoes', 'membros', 'ebd', 'financeiro', 'documentos', 'gestor'];
     function accessOf(u) {
       if (!u) return {};
       const p = Array.isArray(u.profiles) ? u.profiles : [];
@@ -3163,7 +3182,7 @@
     function switchView(viewName, pushHash = true) {
       if (!viewAllowed(viewName)) viewName = homeView();
       currentView = viewName;
-      const panel = { 'mod-membros': 'membros', 'mod-ebd': 'ebd', 'mod-financeiro': 'financeiro' }[viewName] || (viewName.startsWith('mod-') ? 'modulo' : viewName);
+      const panel = { 'mod-membros': 'membros', 'mod-ebd': 'ebd', 'mod-financeiro': 'financeiro', 'mod-documentos': 'conselho' }[viewName] || (viewName.startsWith('mod-') ? 'modulo' : viewName);
 
       document.querySelectorAll('.view-panel').forEach(p => p.classList.toggle('active', p.id === `view-${panel}`));
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === viewName || (b.dataset.views || '').split(' ').includes(viewName)));
@@ -3279,6 +3298,7 @@
       if (currentView === 'mod-membros') renderMembros();
       else if (currentView === 'mod-financeiro') renderFinanceiro();
       else if (currentView === 'mod-ebd') renderEbd();
+      else if (currentView === 'mod-documentos') { if (window.IPFConselho) window.IPFConselho.render(); }
       else if (currentView && currentView.startsWith('mod-')) renderModulo(currentView.slice(4));
       renderAlertBadge();
     }
@@ -6395,7 +6415,15 @@
         checkAuthView();
       });
     });
+
+    // funções usadas pela área do Conselho (conselho.js)
+    window.IPF = {
+      escapeHtml, normalize, formatDatePt, plural, todayISO, showToast, confirmDialog, openModal, closeModal, handleApiError, can, isAdmin,
+      icons: ICONS, remote: REMOTE, supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_KEY,
+      token: () => sessionToken, user: () => currentUser
+    };
   })();
   </script>
+  <script src="conselho.js"></script>
 </body>
 </html>

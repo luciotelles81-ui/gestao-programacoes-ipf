@@ -67,6 +67,18 @@ Para recriar o banco num projeto novo: abra **SQL Editor** no Supabase, cole o `
 
 O site busca as alterações de outros usuários a cada 60 segundos. Clique em "Banco conectado" para atualizar na hora.
 
+### Área do Conselho (atas)
+
+Instalar uma vez, depois do `schema.sql`: rodar `supabase/conselho.sql` no SQL Editor (pode rodar de novo sem perder dados).
+Cria as tabelas `ipf_atas`, `ipf_ata_files` e `ipf_council_refs` e a função `ipf_conselho`, que o site chama em `conselho.js`.
+
+- Acesso: módulo `documentos` de `ipf_access` (gestor e Secretário do Conselho editam; Conselho consulta; os demais não veem).
+- Conferência automática: feita no navegador, sem custo, pelos itens do Regulamento para Confecção de Atas (Manual Presbiteriano 2025).
+- Revisão completa: botão "Revisar no Claude" copia o pedido para o claude.ai; a resposta (JSON) é colada de volta e fica guardada na ata.
+- Textos de Word (.docx) e PDF são lidos no navegador (PDF com `vendor/pdfjs`, licença Apache 2.0).
+- Opcional e pago: `supabase/functions/conselho-atas` faz a revisão pela API da Anthropic (lotes). Só aparece no site com
+  `insert into ipf_settings (key, value) values ('conselho_ia_auto', '1')` e o segredo `ANTHROPIC_API_KEY` na Edge Function.
+
 ### E-mails e WhatsApp (Apps Script como "carteiro")
 
 O Supabase não envia e-mails sozinho, então o Apps Script continua com essa tarefa, usando a conta Google dona do script (limite de cerca de 100 e-mails por dia em contas gratuitas). A cada 5 minutos ele pergunta ao Supabase o que precisa sair e envia:
