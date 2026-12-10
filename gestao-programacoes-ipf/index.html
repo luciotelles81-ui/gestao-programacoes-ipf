@@ -1734,7 +1734,7 @@
                   <div id="ebd-dash-next"></div>
                 </section>
                 <section class="card home-box" aria-labelledby="ebd-dash-top-title">
-                  <div class="home-box-head"><h2 id="ebd-dash-top-title">Alunos com mais presenças</h2><button type="button" class="link-btn" data-ebd-go="rep">Ranking completo</button></div>
+                  <div class="home-box-head"><h2 id="ebd-dash-top-title">Top 10 · mais presenças</h2><button type="button" class="link-btn" data-ebd-go="rep" data-ebd-go-rep="students">Ranking completo</button></div>
                   <div id="ebd-dash-top"></div>
                 </section>
                 <section class="card home-box" aria-labelledby="ebd-dash-rooms-title">
@@ -1742,7 +1742,7 @@
                   <div id="ebd-dash-rooms"></div>
                 </section>
                 <section class="card home-box dash-click" aria-labelledby="ebd-dash-alert-title" data-ebd-go="rep" data-ebd-go-rep="absent" role="button" tabindex="0" title="Abrir o ranking completo de faltas">
-                  <div class="home-box-head"><h2 id="ebd-dash-alert-title">Alunos para acompanhar</h2><span class="link-btn" aria-hidden="true">Ranking de faltas ›</span></div>
+                  <div class="home-box-head"><h2 id="ebd-dash-alert-title">Alunos para acompanhar · mais faltas</h2><span class="link-btn" aria-hidden="true">Ranking de faltas ›</span></div>
                   <p class="form-hint" style="margin:-0.3rem 0 0.5rem" id="ebd-dash-alert-hint">Quem mais faltou no ano, sem contar as faltas justificadas.</p>
                   <div id="ebd-dash-alert"></div>
                 </section>
@@ -5265,8 +5265,8 @@
             return `<li><span class="pos" aria-hidden="true"></span><span class="who"><strong>${escapeHtml(l && l.title ? l.title : 'Aula sem título no calendário')}</strong><span>${escapeHtml(r.name)}${t ? ` · ${escapeHtml(t.title)}` : ''}</span>${((l && l.teacher) || teacherNames(r).join(', ')) ? `<span class="who-teacher">Professor: ${escapeHtml((l && l.teacher) || teacherNames(r).join(', '))}</span>` : ''}</span></li>`; }).join('')}</ul>`
         : '<p class="home-empty">Nenhuma sala ativa.</p>');
 
-      const top = ebdStudentTable(from, today).filter(o => o.P > 0).slice(0, 8);
-      $('ebd-dash-top').innerHTML = top.length ? `<ol class="rank-list">${top.map((o, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))}</span></span><span class="val">${o.P}<small> presença${o.P === 1 ? '' : 's'}</small></span></li>`).join('')}</ol>`
+      const top = ebdStudentTable(from, today).filter(o => o.P > 0).slice(0, 10);
+      $('ebd-dash-top').innerHTML = top.length ? `<ol class="rank-list">${top.map((o, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))} · ${pctTxt(o.pct)} de frequência</span></span><span class="val">${o.P}<small> presença${o.P === 1 ? '' : 's'}</small></span></li>`).join('')}</ol>`
         : '<p class="home-empty">Ainda não há chamadas neste ano.</p>';
 
       const rr = rooms.filter(r => r.aulas);
@@ -5276,7 +5276,7 @@
       // alunos para acompanhar: quem mais faltou no ano (sem as justificadas), com número e percentual de faltas
       const visRooms = new Set(ebdReportRooms().map(r => r.id));
       const abs = ebdAbsentRanking(from, today).filter(o => visRooms.has(o.room));
-      $('ebd-dash-alert').innerHTML = abs.length ? `<ol class="rank-list">${abs.slice(0, 8).map((o, i) => `<li><span class="pos">${i + 1}º</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))} · ${plural(o.F, 'falta', 'faltas')} em ${plural(o.P + o.F, 'aula', 'aulas')}${ebdThreeInARow(o.id, o.room) ? ' · <b class="pct-low">3 seguidas</b>' : ''}</span></span><span class="val pct-low">${pctTxt(o.fpct)}</span></li>`).join('')}</ol>${abs.length > 8 ? `<p class="form-hint" style="margin:0.4rem 0 0">e mais ${abs.length - 8}. Toque para ver o ranking completo.</p>` : ''}`
+      $('ebd-dash-alert').innerHTML = abs.length ? `<ol class="rank-list">${abs.slice(0, 10).map((o, i) => `<li><span class="pos">${i + 1}º</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))} · ${plural(o.F, 'falta', 'faltas')} em ${plural(o.P + o.F, 'aula', 'aulas')}${ebdThreeInARow(o.id, o.room) ? ' · <b class="pct-low">3 seguidas</b>' : ''}</span></span><span class="val pct-low">${pctTxt(o.fpct)}</span></li>`).join('')}</ol>${abs.length > 10 ? `<p class="form-hint" style="margin:0.4rem 0 0">e mais ${abs.length - 10}. Toque para ver o ranking completo.</p>` : ''}`
         : '<p class="home-empty">Ninguém faltou sem justificativa neste ano. Que bênção!</p>';
 
       const aw = D.awards.filter(a => a.endDate >= today).sort((a, b) => a.endDate.localeCompare(b.endDate))[0] || D.awards[0];
