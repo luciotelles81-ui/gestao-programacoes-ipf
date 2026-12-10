@@ -1538,6 +1538,10 @@ create or replace function public.ipf_delete_ebd_room(v_id text, me public.ipf_u
 language plpgsql set search_path = public as $$
 declare ex ipf_ebd_rooms;
 begin
+  -- regra da igreja: só o Conselho (ou o gestor do sistema) exclui sala da EBD
+  if not (me.role = 'admin' or coalesce(me.profiles, '{}') && array['conselho','secretario']) then
+    perform ipf_fail('Só quem tem o perfil do Conselho pode excluir salas da EBD.', 'FORBIDDEN');
+  end if;
   select * into ex from ipf_ebd_rooms where id = v_id;
   if not found then perform ipf_fail('Sala não encontrada.'); end if;
   if exists (select 1 from ipf_ebd_classes where room_id = v_id) then
@@ -1825,7 +1829,7 @@ begin
       when 'uploadFinFile' then perform ipf_require(me, 'financeiro', 2); perform ipf_upload_fin_file(p, me);
       when 'deleteFinFile' then perform ipf_require(me, 'financeiro', 2); perform ipf_delete_fin_file(ipf_str(p, 'id'), me);
       when 'upsertEbdRoom' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_upsert_ebd_room(p, me);
-      when 'deleteEbdRoom' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_delete_ebd_room(ipf_str(p, 'id'), me);
+      when 'deleteEbdRoom' then perform ipf_require(me, 'ebd', 1); perform ipf_delete_ebd_room(ipf_str(p, 'id'), me);
       when 'setEbdStudents' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_set_ebd_students(p, me);
       when 'upsertEbdTheme' then perform ipf_require(me, 'ebd', 2); perform ipf_upsert_ebd_theme(p, me);
       when 'deleteEbdTheme' then perform ipf_require(me, 'ebd', 2); perform ipf_delete_ebd_theme(ipf_str(p, 'id'), me);
