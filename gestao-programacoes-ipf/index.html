@@ -5696,7 +5696,7 @@
           <p class="recog">Em reconhecimento à sua fidelidade, perseverança e dedicação ao estudo da Palavra de Deus, conferimos este certificado, rogando ao Senhor que continue a fazê-lo(a) crescer na graça e no conhecimento de nosso Senhor e Salvador Jesus Cristo (2 Pedro 3.18).</p>
           <p class="verse">“Alegrei-me quando me disseram: Vamos à Casa do Senhor.” Salmo 122.1</p>
           <p class="date">${escapeHtml(long(aw.endDate < todayISO() ? aw.endDate : todayISO()))}</p>
-          <div class="signs"><span>Vice-presidente do Conselho</span><span>Pastor<br><small>Presidente do Conselho</small></span><span>Secretário do Conselho</span></div>
+          <div class="signs"><span><b>Pb. Lucio Telles</b>Vice-presidente do Conselho</span><span><b>Pr. Jorge Thomaz</b>Pastor · Presidente do Conselho</span><span><b>Pb. Charlles Medeiros</b>Secretário do Conselho</span></div>
         </div></div>`).join(''),
         `@page { size: A4 landscape; margin: 10mm; } body { margin: 0; } * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
          .cert { page-break-after: always; break-after: page; height: 188mm; display: flex; } .cert:last-child { page-break-after: auto; break-after: auto; }
@@ -5708,7 +5708,7 @@
          .recog { font-family: Georgia, serif; font-size: 14px; color: #333; max-width: 215mm; line-height: 1.5; margin: 8px 0 0; }
          .verse { font-style: italic; color: #555; font-size: 12px; margin: 6px 0 0; }
          .date { font-size: 13px; margin: 8px 0 0; } .signs { display: flex; justify-content: space-between; gap: 14mm; width: 100%; max-width: 245mm; margin-top: 22mm; }
-         .signs span { flex: 1; border-top: 1px solid #333; padding-top: 4px; font-size: 13px; line-height: 1.3; } .signs small { color: #555; font-size: 11px; }`);
+         .signs span { flex: 1; border-top: 1px solid #333; padding-top: 4px; font-size: 12px; color: #444; line-height: 1.3; } .signs b { display: block; font-size: 14px; color: #111; margin-bottom: 1px; }`);
     }
 
     /* ==========================================================================
