@@ -1553,11 +1553,22 @@ end $$;
 create or replace function public.ipf_set_ebd_students(p jsonb, me public.ipf_users) returns void
 language plpgsql set search_path = public as $$
 declare v_room text := ipf_str(p, 'roomId'); r ipf_ebd_rooms; v_ids text[]; v_out text[]; n_in int; n_out int;
+  v_move text[]; v_clash text; n_move int;
 begin
   select * into r from ipf_ebd_rooms where id = v_room;
   if not found then perform ipf_fail('Sala não encontrada.'); end if;
   select coalesce(array_agg(distinct x.id), '{}') into v_ids from ipf_people x
    where x.id in (select jsonb_array_elements_text(case when jsonb_typeof(p -> 'personIds') = 'array' then p -> 'personIds' else '[]'::jsonb end));
+  -- cada aluno fica em uma sala só: quem já é de outra sala só muda se a troca foi confirmada (moveIds)
+  select coalesce(array_agg(x), '{}') into v_move
+    from jsonb_array_elements_text(case when jsonb_typeof(p -> 'moveIds') = 'array' then p -> 'moveIds' else '[]'::jsonb end) x;
+  select string_agg(x.name || ' (' || o.name || ')', ', ' order by x.name) into v_clash
+    from ipf_ebd_students s join ipf_people x on x.id = s.person_id join ipf_ebd_rooms o on o.id = s.room_id
+   where s.person_id = any(v_ids) and s.room_id <> v_room and not (s.person_id = any(v_move));
+  if v_clash is not null then
+    perform ipf_fail('Cada aluno fica em uma sala só. Já estão em outra sala: ' || v_clash || '. Confirme a mudança de sala para cada um.');
+  end if;
+  select count(*) into n_move from ipf_ebd_students s where s.person_id = any(v_ids) and s.room_id <> v_room;
   select coalesce(array_agg(person_id), '{}') into v_out from ipf_ebd_students where room_id = v_room and not (person_id = any(v_ids));
   delete from ipf_ebd_students where room_id = v_room and person_id = any(v_out);
   get diagnostics n_out = row_count;
@@ -1569,7 +1580,7 @@ begin
   update ipf_people set ebd_student = false where id = any(v_out) and not exists (select 1 from ipf_ebd_students s where s.person_id = ipf_people.id);
   select count(*) into n_in from unnest(v_ids);
   perform ipf_log_add(me, 'editou', 'sala da EBD', v_room, r.name, '', n_in || ' aluno(s) matriculado(s)' ||
-    case when n_out > 0 then ', ' || n_out || ' saíram' else '' end);
+    case when n_out > 0 then ', ' || n_out || ' saíram' else '' end || case when n_move > 0 then ', ' || n_move || ' vieram de outra sala' else '' end);
 end $$;
 
 create or replace function public.ipf_upsert_ebd_theme(p jsonb, me public.ipf_users) returns void
@@ -1616,7 +1627,7 @@ create or replace function public.ipf_save_ebd_class(p jsonb, me public.ipf_user
 language plpgsql set search_path = public as $$
 declare v_room text := ipf_str(p, 'roomId'); v_date text := ipf_date_or_empty(p ->> 'date'); r ipf_ebd_rooms; ex ipf_ebd_classes;
   v_present text[]; v_vis int; v_com int; v_nao int; v_other int; v_theme text := nullif(ipf_str(p, 'themeId'), ''); v_id text;
-  v_just text[]; v_roster text[]; v_reasons jsonb;
+  v_just text[]; v_roster text[]; v_reasons jsonb; v_clash text;
 begin
   r := ipf_ebd_require_room(me, v_room);
   if v_date = '' then perform ipf_fail('Informe a data da aula.'); end if;
@@ -1626,6 +1637,14 @@ begin
   if v_theme is not null and not exists (select 1 from ipf_ebd_themes where id = v_theme and room_id = v_room) then v_theme := null; end if;
   select coalesce(array_agg(distinct x.id), '{}') into v_present from ipf_people x
    where x.id in (select jsonb_array_elements_text(case when jsonb_typeof(p -> 'present') = 'array' then p -> 'present' else '[]'::jsonb end));
+  -- aluno de outra sala não pode ser marcado aqui (cada aluno fica em uma sala só); chamadas antigas continuam valendo
+  select string_agg(x.name || ' (' || o.name || ')', ', ' order by x.name) into v_clash
+    from ipf_ebd_students s join ipf_people x on x.id = s.person_id join ipf_ebd_rooms o on o.id = s.room_id
+   where s.person_id = any(v_present) and s.room_id <> v_room
+     and not exists (select 1 from ipf_ebd_classes c where c.room_id = v_room and c.date = v_date and s.person_id = any(c.present));
+  if v_clash is not null then
+    perform ipf_fail('Cada aluno fica em uma sala só. A chamada deles é feita na sala deles: ' || v_clash || '.');
+  end if;
   -- falta justificada: só de quem não está presente; o motivo é opcional
   select coalesce(array_agg(distinct x.id), '{}') into v_just from ipf_people x
    where x.id in (select jsonb_array_elements_text(case when jsonb_typeof(p -> 'justified') = 'array' then p -> 'justified' else '[]'::jsonb end))
