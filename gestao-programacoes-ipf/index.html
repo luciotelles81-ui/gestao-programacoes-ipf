@@ -449,6 +449,9 @@
     .room-head-stats { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin-top: 0.75rem; font-size: 0.86rem; color: var(--text-2); }
     .room-head-stats b { color: var(--text); font-size: 1.05rem; margin-right: 0.2rem; }
     .ebd-sub[hidden] { display: none; }
+    .dash-click { cursor: pointer; transition: background 0.15s; }
+    .dash-click:hover { background: var(--surface-hover); }
+    .dash-click:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .sunday-strip { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 0.75rem; }
     .sun-chip { flex-shrink: 0; min-width: 70px; min-height: 52px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.3rem 0.5rem; line-height: 1.15; }
     .sun-chip b { font-size: 0.95rem; } .sun-chip span { font-size: 0.68rem; font-weight: 600; color: var(--text-2); }
@@ -1670,9 +1673,9 @@
                   <div class="home-box-head"><h2 id="ebd-dash-rooms-title">Frequência por sala</h2><button type="button" class="link-btn" data-ebd-go="rep">Ver relatório</button></div>
                   <div id="ebd-dash-rooms"></div>
                 </section>
-                <section class="card home-box" aria-labelledby="ebd-dash-alert-title">
-                  <h2 id="ebd-dash-alert-title">Alunos para acompanhar</h2>
-                  <p class="form-hint" style="margin:-0.3rem 0 0.5rem">Faltaram as 3 últimas aulas sem justificativa.</p>
+                <section class="card home-box dash-click" aria-labelledby="ebd-dash-alert-title" data-ebd-go="rep" data-ebd-go-rep="absent" role="button" tabindex="0" title="Abrir o ranking completo de faltas">
+                  <div class="home-box-head"><h2 id="ebd-dash-alert-title">Alunos para acompanhar</h2><span class="link-btn" aria-hidden="true">Ranking de faltas ›</span></div>
+                  <p class="form-hint" style="margin:-0.3rem 0 0.5rem" id="ebd-dash-alert-hint">Quem mais faltou no ano, sem contar as faltas justificadas.</p>
                   <div id="ebd-dash-alert"></div>
                 </section>
                 <section class="card home-box dash-full" aria-labelledby="ebd-dash-award-title">
@@ -1866,6 +1869,7 @@
               <div class="seg-tabs" role="tablist" aria-label="Relatório">
                 <button type="button" class="seg-tab active" data-ebd-rep="date">Presença por data</button>
                 <button type="button" class="seg-tab" data-ebd-rep="students">Ranking dos alunos</button>
+                <button type="button" class="seg-tab" data-ebd-rep="absent">Ranking de faltas</button>
                 <button type="button" class="seg-tab" data-ebd-rep="rooms">Ranking das salas</button>
               </div>
               <p class="form-hint" id="ebd-rep-hint" style="margin:0 0 0.75rem"></p>
@@ -5092,6 +5096,17 @@
         .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || b.avg - a.avg);
     }
     const ebdRoomName = (id) => (ebdRoom(id) || {}).name || '';
+    // Ranking de faltas: mais faltas (sem as justificadas) primeiro; % de faltas = faltas ÷ (presenças + faltas)
+    function ebdAbsentRanking(from, to, roomId) {
+      return ebdStudentTable(from, to, roomId).filter(o => o.F > 0)
+        .map(o => Object.assign({}, o, { fpct: Math.round(o.F * 1000 / (o.P + o.F)) / 10 }))
+        .sort((a, b) => b.F - a.F || b.fpct - a.fpct || a.name.localeCompare(b.name, 'pt-BR'));
+    }
+    // faltou as 3 últimas aulas da própria sala sem justificar
+    function ebdThreeInARow(id, roomId) {
+      const cs = ebdData().classes.filter(c => c.roomId === roomId && c.date <= todayISO()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+      return cs.length === 3 && cs.every(c => ebdClassStats(c).absent.includes(id));
+    }
     const medal = (i) => i < 3 ? `<span class="medal m${i + 1}" aria-label="${i + 1}º lugar">${i + 1}º</span>` : `${i + 1}º`;
 
     function renderEbd() {
@@ -5156,16 +5171,11 @@
       $('ebd-dash-rooms').innerHTML = rr.length ? `<ol class="rank-list">${rr.map((r, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong>${escapeHtml(r.room.name)}</strong><span>${plural(r.aulas, 'aula', 'aulas')} · ${r.avg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} presentes por aula</span><div class="meter" aria-hidden="true"><i style="width:${r.pct || 0}%"></i></div></span><span class="val">${pctTxt(r.pct)}</span></li>`).join('')}</ol>`
         : '<p class="home-empty">Ainda não há chamadas neste ano.</p>';
 
-      // alunos que faltaram (sem justificativa) as 3 últimas aulas da própria sala
-      const alert = [];
-      ebdReportRooms().filter(r => r.active).forEach(r => {
-        const cs = D.classes.filter(c => c.roomId === r.id && c.date <= today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-        if (cs.length < 3) return;
-        ebdStudentIds(r.id).forEach(id => { if (ebdPerson(id) && cs.every(c => ebdClassStats(c).absent.includes(id))) alert.push({ id, room: r }); });
-      });
-      alert.sort((a, b) => ebdByName(a.id, b.id));
-      $('ebd-dash-alert').innerHTML = alert.length ? `<ul class="rank-list">${alert.slice(0, 12).map(a => `<li><span class="pos" aria-hidden="true">!</span><span class="who"><strong>${escapeHtml(ebdPerson(a.id).name)}</strong><span>${escapeHtml(a.room.name)}</span></span><span></span></li>`).join('')}</ul>${alert.length > 12 ? `<p class="form-hint">e mais ${alert.length - 12}.</p>` : ''}`
-        : '<p class="home-empty">Ninguém com 3 faltas seguidas. Que bênção!</p>';
+      // alunos para acompanhar: quem mais faltou no ano (sem as justificadas), com número e percentual de faltas
+      const visRooms = new Set(ebdReportRooms().map(r => r.id));
+      const abs = ebdAbsentRanking(from, today).filter(o => visRooms.has(o.room));
+      $('ebd-dash-alert').innerHTML = abs.length ? `<ol class="rank-list">${abs.slice(0, 8).map((o, i) => `<li><span class="pos">${i + 1}º</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))} · ${plural(o.F, 'falta', 'faltas')} em ${plural(o.P + o.F, 'aula', 'aulas')}${ebdThreeInARow(o.id, o.room) ? ' · <b class="pct-low">3 seguidas</b>' : ''}</span></span><span class="val pct-low">${pctTxt(o.fpct)}</span></li>`).join('')}</ol>${abs.length > 8 ? `<p class="form-hint" style="margin:0.4rem 0 0">e mais ${abs.length - 8}. Toque para ver o ranking completo.</p>` : ''}`
+        : '<p class="home-empty">Ninguém faltou sem justificativa neste ano. Que bênção!</p>';
 
       const aw = D.awards.filter(a => a.endDate >= today).sort((a, b) => a.endDate.localeCompare(b.endDate))[0] || D.awards[0];
       if (aw) {
@@ -5687,6 +5697,20 @@
           }).join('') : '<tr><td colspan="8"><span class="muted">Nenhuma chamada no período.</span></td></tr>') + '</tbody>';
       }
 
+      if (ebdRepKind === 'absent') {
+        const rows = ebdAbsentRanking(from, to, roomId).filter(o => roomId || visIds.has(o.room));
+        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com faltas de ${period}, de quem mais faltou para quem menos faltou. Falta justificada não conta. % de faltas = faltas ÷ (presenças + faltas).`;
+        ebdRepCsv = [['Posição', 'Aluno', 'Sala', 'Faltas', '% de faltas', 'Presenças', 'Justificadas', 'Aulas', 'Faltou as 3 últimas']];
+        tbl.innerHTML = '<thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Faltas</th><th class="text-right">% de faltas</th><th class="text-right">Presenças</th><th class="text-right">Justificadas</th><th class="text-right">Aulas</th></tr></thead><tbody>' +
+          (rows.length ? rows.map((o, i) => {
+            const three = ebdThreeInARow(o.id, o.room);
+            ebdRepCsv.push([i + 1, o.name, ebdRoomName(o.room), o.F, String(o.fpct).replace('.', ','), o.P, o.J, o.aulas, three ? 'sim' : '']);
+            return `<tr><td data-label="Posição">${i + 1}º</td><td data-label="Aluno"><span class="cell-strong">${escapeHtml(o.name)}</span>${three ? ' <span class="badge badge-user">3 seguidas</span>' : ''}</td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
+              <td data-label="Faltas" class="text-right"><strong>${o.F}</strong></td><td data-label="% de faltas" class="text-right"><span class="${o.fpct >= 50 ? 'pct-low' : ''}">${pctTxt(o.fpct)}</span></td>
+              <td data-label="Presenças" class="text-right">${o.P}</td><td data-label="Justificadas" class="text-right">${o.J}</td><td data-label="Aulas" class="text-right">${o.aulas}</td></tr>`;
+          }).join('') : '<tr><td colspan="8"><span class="muted">Ninguém faltou sem justificativa no período.</span></td></tr>') + '</tbody>';
+      }
+
       if (ebdRepKind === 'rooms') {
         const rows = ebdRoomRanking(from, to);
         hint.textContent = `Salas de ${period}, da maior para a menor frequência dos alunos matriculados.`;
@@ -5700,7 +5724,7 @@
           }).join('') : '<tr><td colspan="8"><span class="muted">Nenhuma sala.</span></td></tr>') + '</tbody>';
       }
     }
-    const EBD_REP_TITLES = { date: 'Presença por data', students: 'Ranking de presença dos alunos', rooms: 'Ranking de presença das salas' };
+    const EBD_REP_TITLES = { date: 'Presença por data', students: 'Ranking de presença dos alunos', absent: 'Ranking de faltas dos alunos', rooms: 'Ranking de presença das salas' };
     function ebdRepTitle() {
       const r = $('ebd-rep-room').value && !$('ebd-rep-room').disabled ? ` · ${ebdRoomName($('ebd-rep-room').value)}` : '';
       return `${EBD_REP_TITLES[ebdRepKind]}${r} · ${formatDatePt(ebdRepFrom)} a ${formatDatePt(ebdRepTo)}`;
@@ -6437,7 +6461,11 @@
       $('btn-ebd-new-award').addEventListener('click', () => openEbdAwardModal());
       $('form-ebd-award').addEventListener('submit', (e) => { e.preventDefault(); saveEbdAwardFromForm(); });
       $('btn-ebd-award-delete').addEventListener('click', deleteEbdAward);
-      document.querySelectorAll('[data-ebd-go]').forEach(b => b.addEventListener('click', () => { ebdTab = b.dataset.ebdGo; renderEbd(); window.scrollTo(0, 0); }));
+      document.querySelectorAll('[data-ebd-go]').forEach(b => {
+        const go = () => { ebdTab = b.dataset.ebdGo; if (b.dataset.ebdGoRep) ebdRepKind = b.dataset.ebdGoRep; renderEbd(); window.scrollTo(0, 0); };
+        b.addEventListener('click', go);
+        if (b.getAttribute('role') === 'button') b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navPush(); go(); } });
+      });
       document.querySelectorAll('[data-ffilter]').forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', () => renderFinEntries()));
       $('btn-fin-new').addEventListener('click', () => openFinEntryModal());
       $('btn-fin-import').addEventListener('click', () => $('fin-import-file').click());
