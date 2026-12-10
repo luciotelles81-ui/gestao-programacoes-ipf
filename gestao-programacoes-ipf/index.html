@@ -309,7 +309,13 @@
     .setup-list li.sub { padding-left: 1.25rem; }
     .setup-list .grp-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding-top: 0.9rem; }
     .ebd-panel[hidden] { display: none; }
-    #ebd-sunday-table .btn, #ebd-sunday-table .badge { white-space: nowrap; }
+    .sun-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
+    .sun-room { padding: 0.8rem 1rem; }
+    .sun-room.pend { opacity: 0.75; }
+    .sun-room-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; }
+    .sun-room-head .badge { white-space: nowrap; }
+    .sun-room-total { font-size: 1.4rem; font-weight: 700; line-height: 1; }
+    .sun-room-mix { font-size: 0.8rem; color: var(--text-2); }
     .call-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
     .call-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.45rem; }
     .call-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; min-height: 52px; }
@@ -1754,7 +1760,7 @@
                 </section>
               </div>
 
-              <h4 class="section-title" style="margin-top:1.5rem">Chamadas do domingo</h4>
+              <h4 class="section-title" style="margin-top:1.5rem">Resumo do domingo</h4>
               <div class="filter-row" style="margin-bottom:1rem;">
                 <div class="filter-item">
                   <label for="ebd-date">Domingo</label>
@@ -1764,29 +1770,11 @@
               </div>
               <div class="special-banner" id="ebd-sunday-special" hidden></div>
               <div class="kpi-grid" id="ebd-kpis"></div>
-              <div class="card table-wrap">
-                <div class="table-scroll">
-                  <table class="data-table" id="ebd-sunday-table">
-                    <thead>
-                      <tr>
-                        <th>Sala</th>
-                        <th>Aula</th>
-                        <th class="text-right">Comung.</th>
-                        <th class="text-right">Não comung.</th>
-                        <th class="text-right">Visitantes</th>
-                        <th class="text-right">Total</th>
-                        <th class="text-right">Alunos presentes</th>
-                        <th class="text-right" style="width: 140px;"></th>
-                      </tr>
-                    </thead>
-                    <tbody id="ebd-sunday-body"></tbody>
-                  </table>
-                </div>
-                <div id="ebd-empty-state" class="empty-state" hidden>
+              <div class="sun-rooms" id="ebd-sunday-rooms"></div>
+              <div id="ebd-empty-state" class="empty-state card" hidden>
                   <strong id="ebd-empty-title">Nenhuma sala cadastrada</strong>
                   <p id="ebd-empty-text">O Secretário da EBD cadastra as salas em “Salas e temas”.</p>
                 </div>
-              </div>
             </div>
 
             <div class="ebd-panel" data-ebd-panel="cal" hidden>
@@ -5302,26 +5290,16 @@
       if (sp) $('ebd-sunday-special').innerHTML = `<strong>Classe única: ${escapeHtml(sp.title)}</strong>${sp.speaker ? ` · Preletor: ${escapeHtml(sp.speaker)}` : ''}${sp.place ? ` · ${escapeHtml(sp.place)}` : ''}`;
       const rooms = ebdActiveRooms();
       let tc = 0, tn = 0, tv = 0, done = 0, off = 0, bib = 0;
-      $('ebd-sunday-body').innerHTML = rooms.map(r => {
-        const c = ebdClass(r.id, ebdDate), st = c ? ebdClassStats(c) : null, plan = ebdLessonOn(r.id, ebdDate);
-        const lesson = c && c.lesson ? c.lesson : (sp ? sp.title : ((plan || {}).title || ''));
-        const teacher = c && c.teacher ? c.teacher : (sp ? sp.speaker : ((plan || {}).teacher || teacherNames(r).join(', ')));
+      $('ebd-sunday-rooms').innerHTML = rooms.map(r => {
+        const c = ebdClass(r.id, ebdDate), st = c ? ebdClassStats(c) : null;
         if (c) { tc += c.nCom; tn += c.nNaoCom; tv += c.nVisit; done++; off += Number(c.offering) || 0; bib += c.bibles || 0; }
-        const action = ebdCanEditRoom(r) ? `<button class="btn btn-${c ? 'secondary' : 'primary'} btn-sm" data-action="ebd-call" data-id="${escapeHtml(r.id)}">${c ? 'Editar chamada' : 'Fazer chamada'}</button>` : '';
-        const num = (v) => c ? String(v) : '—';
-        return `<tr>
-          <td data-label="Sala"><span class="cell-strong">${escapeHtml(r.name)}</span>${r.audience ? `<div class="cell-sub">${escapeHtml(r.audience)}</div>` : ''}</td>
-          <td data-label="Aula"><span>${escapeHtml(lesson || '—')}</span>${teacher ? `<div class="cell-sub">${escapeHtml(teacher)}</div>` : ''}</td>
-          <td data-label="Comungantes" class="text-right">${num(c && c.nCom)}</td>
-          <td data-label="Não comung." class="text-right">${num(c && c.nNaoCom)}</td>
-          <td data-label="Visitantes" class="text-right">${num(c && c.nVisit)}</td>
-          <td data-label="Total" class="text-right"><strong>${c ? ebdTotal(c) : '<span class="badge badge-user">sem chamada</span>'}</strong></td>
-          <td data-label="Alunos" class="text-right">${st ? `${st.present.length} de ${st.roster.length}${st.justified.length ? ` · ${st.justified.length} just.` : ''}${st.pct !== null ? ` (${pctTxt(st.pct)})` : ''}` : `${ebdStudentIds(r.id).length} matriculados`}</td>
-          <td class="text-right">${action}</td>
-        </tr>`;
-      }).join('') + (rooms.length ? `<tr class="total-row"><td data-label="Total"><span class="cell-strong">Total do domingo</span></td><td></td>
-          <td data-label="Comungantes" class="text-right"><strong>${tc}</strong></td><td data-label="Não comung." class="text-right"><strong>${tn}</strong></td>
-          <td data-label="Visitantes" class="text-right"><strong>${tv}</strong></td><td data-label="Total" class="text-right"><strong>${tc + tn + tv}</strong></td><td></td><td></td></tr>` : '');
+        return `<div class="card sun-room ${c ? '' : 'pend'}">
+          <div class="sun-room-head"><strong>${escapeHtml(r.name)}</strong>${c ? `<span class="sun-room-total">${ebdTotal(c)}</span>` : '<span class="badge badge-user">sem chamada</span>'}</div>
+          ${c ? `<div class="sun-room-mix">${c.nCom} com. · ${c.nNaoCom} não com. · ${c.nVisit} visit.</div>
+            <div class="sun-room-mix">Alunos: ${st.present.length} de ${st.roster.length}${st.pct !== null ? ` · <b>${pctTxt(st.pct)}</b>` : ''}</div>`
+            : `<div class="sun-room-mix">${ebdStudentIds(r.id).length} matriculados</div>`}
+        </div>`;
+      }).join('');
       $('ebd-empty-state').hidden = rooms.length > 0;
       const kpi = (val, label) => `<div class="card stat-card"><div><div class="stat-val">${val}</div><div class="stat-lbl">${label}</div></div></div>`;
       $('ebd-kpis').innerHTML = kpi(tc + tn + tv, 'Presentes') + kpi(tc, 'Comungantes') + kpi(tn, 'Não comungantes') + kpi(tv, 'Visitantes') +
