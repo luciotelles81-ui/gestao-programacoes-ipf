@@ -902,6 +902,14 @@
     .home-box-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
     .link-btn { border: 0; background: none; padding: 0.25rem 0; color: var(--accent-text); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
     .link-btn:hover { text-decoration: underline; }
+    .name-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted var(--text-3); text-underline-offset: 3px; }
+    .name-btn:hover, .name-btn:focus-visible { color: var(--accent-text); text-decoration-color: currentColor; }
+    .stu-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+    .stu-totals div { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.55rem 0.7rem; }
+    .stu-totals b { display: block; font-size: 1.25rem; }
+    .stu-totals span { font-size: 0.78rem; color: var(--text-2); }
+    .st-P { color: #16a34a; font-weight: 700; } .st-F { color: #dc2626; font-weight: 700; } .st-J { color: #d97706; font-weight: 700; }
+    @media (max-width: 600px) { .stu-totals { grid-template-columns: repeat(2, 1fr); } }
     .home-next { display: flex; gap: 1rem; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.4rem; }
     .home-next-date { width: 74px; flex-shrink: 0; text-align: center; background: var(--sidebar-active); color: #fff; border-radius: var(--radius-sm); padding: 0.5rem 0; line-height: 1.1; }
     .home-next-date span { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
@@ -2163,6 +2171,22 @@
           <button type="submit" class="btn btn-primary">Salvar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-ebd-student" role="dialog" aria-modal="true" aria-labelledby="modal-ebd-student-title">
+    <div class="modal-box lg">
+      <div class="modal-header">
+        <div><h4 class="modal-title" id="modal-ebd-student-title">Aluno</h4><p class="modal-text" id="modal-ebd-student-sub"></p></div>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="ebd-student-body"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="btn-ebd-student-print">Imprimir</button>
+        <button type="button" class="btn btn-primary" data-close-modal>Fechar</button>
+      </div>
     </div>
   </div>
 
@@ -5720,12 +5744,12 @@
 
       if (ebdRepKind === 'students') {
         const rows = ebdStudentTable(from, to, roomId).filter(o => roomId || visIds.has(o.room));
-        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com chamada de ${period}. A posição conta só as presenças; empate fica em ordem alfabética. Frequência é só informativa.`;
+        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com chamada de ${period}. A posição conta só as presenças; empate fica em ordem alfabética. Frequência é só informativa. Toque no nome para ver a frequência detalhada.`;
         ebdRepCsv = [['Posição', 'Aluno', 'Sala', 'Aulas', 'Presenças', 'Faltas', 'Justificadas', 'Frequência (%)']];
         tbl.innerHTML = '<thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Aulas</th><th class="text-right">Presenças</th><th class="text-right">Faltas</th><th class="text-right">Justificadas</th><th class="text-right">Frequência</th></tr></thead><tbody>' +
           (rows.length ? rows.map((o, i) => {
             ebdRepCsv.push([i + 1, o.name, ebdRoomName(o.room), o.aulas, o.P, o.F, o.J, o.pct === null ? '' : String(o.pct).replace('.', ',')]);
-            return `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><span class="cell-strong">${escapeHtml(o.name)}</span></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
+            return `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><button type="button" class="name-btn" data-action="ebd-student-detail" data-id="${escapeHtml(o.id)}" title="Ver frequência detalhada">${escapeHtml(o.name)}</button></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
               <td data-label="Aulas" class="text-right">${o.aulas}</td><td data-label="Presenças" class="text-right"><strong>${o.P}</strong></td><td data-label="Faltas" class="text-right">${o.F}</td>
               <td data-label="Justificadas" class="text-right">${o.J}</td><td data-label="Frequência" class="text-right"><span class="${o.pct !== null && o.pct < 50 ? 'pct-low' : ''}">${pctTxt(o.pct)}</span></td></tr>`;
           }).join('') : '<tr><td colspan="8"><span class="muted">Nenhuma chamada no período.</span></td></tr>') + '</tbody>';
@@ -5733,13 +5757,13 @@
 
       if (ebdRepKind === 'absent') {
         const rows = ebdAbsentRanking(from, to, roomId).filter(o => roomId || visIds.has(o.room));
-        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com faltas de ${period}, de quem mais faltou para quem menos faltou. Falta justificada não conta. % de faltas = faltas ÷ (presenças + faltas).`;
+        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com faltas de ${period}, de quem mais faltou para quem menos faltou. Falta justificada não conta. % de faltas = faltas ÷ (presenças + faltas). Toque no nome para ver as datas.`;
         ebdRepCsv = [['Posição', 'Aluno', 'Sala', 'Faltas', '% de faltas', 'Presenças', 'Justificadas', 'Aulas', 'Faltou as 3 últimas']];
         tbl.innerHTML = '<thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Faltas</th><th class="text-right">% de faltas</th><th class="text-right">Presenças</th><th class="text-right">Justificadas</th><th class="text-right">Aulas</th></tr></thead><tbody>' +
           (rows.length ? rows.map((o, i) => {
             const three = ebdThreeInARow(o.id, o.room);
             ebdRepCsv.push([i + 1, o.name, ebdRoomName(o.room), o.F, String(o.fpct).replace('.', ','), o.P, o.J, o.aulas, three ? 'sim' : '']);
-            return `<tr><td data-label="Posição">${i + 1}º</td><td data-label="Aluno"><span class="cell-strong">${escapeHtml(o.name)}</span>${three ? ' <span class="badge badge-user">3 seguidas</span>' : ''}</td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
+            return `<tr><td data-label="Posição">${i + 1}º</td><td data-label="Aluno"><button type="button" class="name-btn" data-action="ebd-student-detail" data-id="${escapeHtml(o.id)}" title="Ver frequência detalhada">${escapeHtml(o.name)}</button>${three ? ' <span class="badge badge-user">3 seguidas</span>' : ''}</td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
               <td data-label="Faltas" class="text-right"><strong>${o.F}</strong></td><td data-label="% de faltas" class="text-right"><span class="${o.fpct >= 50 ? 'pct-low' : ''}">${pctTxt(o.fpct)}</span></td>
               <td data-label="Presenças" class="text-right">${o.P}</td><td data-label="Justificadas" class="text-right">${o.J}</td><td data-label="Aulas" class="text-right">${o.aulas}</td></tr>`;
           }).join('') : '<tr><td colspan="8"><span class="muted">Ninguém faltou sem justificativa no período.</span></td></tr>') + '</tbody>';
@@ -5757,6 +5781,54 @@
               <td data-label="Média por aula" class="text-right">${x.aulas ? n1(x.avg) : '—'}</td><td data-label="Frequência" class="text-right"><strong class="${x.pct !== null && x.pct < 50 ? 'pct-low' : ''}">${pctTxt(x.pct)}</strong></td></tr>`;
           }).join('') : '<tr><td colspan="8"><span class="muted">Nenhuma sala.</span></td></tr>') + '</tbody>';
       }
+    }
+    // Frequência detalhada de um aluno: uma linha por domingo com chamada em que ele estava na lista ou veio
+    function ebdStudentDays(pid, from, to) {
+      const byDate = {};
+      ebdData().classes.filter(c => c.date >= from && c.date <= to).forEach(c => {
+        const st = ebdClassStats(c);
+        let v = null;
+        if (st.present.includes(pid) || st.extra.includes(pid)) v = 'P';
+        else if (st.justified.includes(pid)) v = 'J';
+        else if (st.absent.includes(pid)) v = 'F';
+        if (!v) return;
+        const cur = byDate[c.date];
+        if (!cur || v === 'P' || (v === 'J' && cur.v === 'F')) byDate[c.date] = { date: c.date, v, c, reason: v === 'J' ? ((c.reasons || {})[pid] || '') : '' };
+      });
+      return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+    }
+    let ebdStudentOpen = '';
+    function ebdStudentHtml(pid, forPrint) {
+      const p = ebdPerson(pid) || {}, from = ebdRepFrom, to = ebdRepTo, days = ebdStudentDays(pid, from, to);
+      const n = { P: 0, F: 0, J: 0 }; days.forEach(d => n[d.v]++);
+      const base = n.P + n.F, pct = base ? Math.round(n.P * 1000 / base) / 10 : null;
+      const lbl = { P: 'Presente', F: 'Faltou', J: 'Falta justificada' };
+      const rows = days.map(d => {
+        const c = d.c, sp = ebdSpecialOn(d.date), th = ebdData().themes.find(x => x.id === c.themeId) || ebdThemeOn(c.roomId, d.date);
+        const sub = [sp ? `Classe única: ${sp.title}` : (th ? th.title : ''), c.teacher].filter(Boolean).join(' · ');
+        return `<tr><td data-label="Data"><span class="cell-strong">${escapeHtml(formatDatePt(d.date))}</span><div class="st-${d.v}">${lbl[d.v]}</div>${d.reason ? `<div class="cell-sub">${escapeHtml(d.reason)}</div>` : ''}</td>
+          <td data-label="Aula">${escapeHtml(c.lesson || '—')}<div class="cell-sub">${escapeHtml([ebdRoomName(c.roomId), sub].filter(Boolean).join(' · '))}</div></td></tr>`;
+      }).join('');
+      const presentDates = days.filter(d => d.v === 'P').map(d => formatDatePt(d.date).slice(0, 5));
+      return `<div class="stu-totals"><div><b>${n.P}</b><span>presenças</span></div><div><b>${n.F}</b><span>faltas</span></div><div><b>${n.J}</b><span>justificadas</span></div><div><b>${pctTxt(pct)}</b><span>frequência</span></div></div>
+        <p class="form-hint" style="margin:0 0 0.75rem"><strong>Presente em:</strong> ${presentDates.length ? escapeHtml(presentDates.join(', ')) : 'nenhuma data no período'}.</p>
+        <div class="table-scroll"><table class="data-table grid-table keep-table"><thead><tr><th>Data e situação</th><th>Aula</th></tr></thead><tbody>
+        ${rows || '<tr><td colspan="2"><span class="muted">Nenhuma chamada deste aluno no período.</span></td></tr>'}</tbody></table></div>`;
+    }
+    function openEbdStudent(pid) {
+      const p = ebdPerson(pid); if (!p) return;
+      ebdStudentOpen = pid;
+      if (!ebdRepFrom) { const t = todayISO(); ebdRepFrom = `${t.slice(0, 4)}-01-01`; ebdRepTo = t; }
+      const st = ebdData().students.find(s => s.personId === pid);
+      $('modal-ebd-student-title').textContent = p.name;
+      $('modal-ebd-student-sub').textContent = `${st ? ebdRoomName(st.roomId) + ' · ' : ''}${formatDatePt(ebdRepFrom)} a ${formatDatePt(ebdRepTo)}`;
+      $('ebd-student-body').innerHTML = ebdStudentHtml(pid);
+      openModal('modal-ebd-student', $('btn-ebd-student-print'));
+    }
+    function printEbdStudent() {
+      const p = ebdPerson(ebdStudentOpen); if (!p) return;
+      ebdPrint(`Frequência · ${p.name}`, ebdPrintHead(`Frequência de ${p.name} · ${$('modal-ebd-student-sub').textContent}`) + ebdStudentHtml(ebdStudentOpen),
+        '.stu-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; } .stu-totals div { border: 1px solid #bbb; padding: 6px; } .stu-totals b { display: block; font-size: 16px; } .form-hint { margin: 0 0 10px; }');
     }
     const EBD_REP_TITLES = { date: 'Presença por data', students: 'Ranking de presença dos alunos', absent: 'Ranking de faltas dos alunos', rooms: 'Ranking de presença das salas' };
     function ebdRepTitle() {
@@ -5821,7 +5893,7 @@
               ${mgr ? `<button type="button" class="btn btn-secondary btn-sm" data-action="ebd-award" data-id="${escapeHtml(aw.id)}">Editar</button>` : ''}
             </div></div>
           <div class="table-scroll"><table class="data-table grid-table keep-table" id="award-table-${escapeHtml(aw.id)}"><thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Presenças</th><th class="text-right">Faltas</th><th class="text-right">Justificadas</th><th class="text-right">Frequência</th></tr></thead><tbody>
-            ${w.list.length ? w.list.map((o, i) => `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><span class="cell-strong">${escapeHtml(o.name)}</span></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
+            ${w.list.length ? w.list.map((o, i) => `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><button type="button" class="name-btn" data-action="ebd-student-detail" data-id="${escapeHtml(o.id)}" title="Ver frequência detalhada">${escapeHtml(o.name)}</button></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
               <td data-label="Presenças" class="text-right">${o.P}</td><td data-label="Faltas" class="text-right">${o.F}</td><td data-label="Justificadas" class="text-right">${o.J}</td><td data-label="Frequência" class="text-right"><strong>${pctTxt(o.pct)}</strong></td></tr>`).join('')
               : `<tr><td colspan="7"><span class="muted">${aw.startDate > t ? 'O período ainda não começou.' : 'Ninguém alcançou a frequência mínima ainda.'}</span></td></tr>`}
           </tbody></table></div>
@@ -6477,6 +6549,7 @@
         if (el.id === 'ebd-rep-to' && el.value) ebdRepTo = el.value;
         renderEbdRep();
       }));
+      $('btn-ebd-student-print').addEventListener('click', printEbdStudent);
       document.querySelectorAll('[data-ebd-rep]').forEach(b => b.addEventListener('click', () => { ebdRepKind = b.dataset.ebdRep; renderEbdRep(); }));
       $('btn-ebd-rep-csv').addEventListener('click', exportEbdRepCsv);
       $('btn-ebd-rep-print').addEventListener('click', () => ebdPrint(ebdRepTitle(), ebdPrintHead(ebdRepTitle()) + $('ebd-rep-table').outerHTML));
@@ -6636,6 +6709,7 @@
           case 'ebd-special': openEbdSpecialModal(id); break;
           case 'ebd-award': openEbdAwardModal(id); break;
           case 'ebd-award-print': printEbdAward(id, false); break;
+          case 'ebd-student-detail': openEbdStudent(id); break;
           case 'ebd-award-cert': printEbdAward(id, true); break;
           case 'ebd-rep-names': if (ebdRepOpen.has(id)) ebdRepOpen.delete(id); else ebdRepOpen.add(id); renderEbdRep(); break;
         }
