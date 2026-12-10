@@ -376,9 +376,13 @@
     .meter { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 0.25rem; }
     .meter i { display: block; height: 100%; background: var(--sidebar-active); border-radius: 4px; }
     .special-banner { background: var(--accent-soft); border-left: 4px solid var(--sidebar-active); border-radius: var(--radius-sm); padding: 0.7rem 0.9rem; margin-bottom: 1rem; font-size: 0.92rem; }
-    .ebd-cal td { vertical-align: top; min-width: 170px; font-size: 0.85rem; }
-    .ebd-cal td:first-child { min-width: 92px; white-space: nowrap; }
-    .ebd-cal .cal-theme { display: block; font-size: 0.72rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.03em; }
+    .ebd-cal { table-layout: fixed; width: 100%; }
+    .ebd-cal th, .ebd-cal td { vertical-align: top; font-size: 0.85rem; overflow-wrap: anywhere; word-break: normal; }
+    .ebd-cal col.cal-date-col { width: 84px; }
+    .ebd-cal td, .ebd-cal th, .ebd-cal .cal-edit, .ebd-cal .cal-edit span { white-space: normal; }
+    .ebd-cal td:first-child { white-space: nowrap; }
+    .ebd-cal td:not(:first-child) { padding-right: 0.9rem; }
+    .ebd-cal .cal-theme { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.72rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.03em; }
     .ebd-cal .cal-lesson { display: block; font-weight: 600; }
     .ebd-cal .cal-teacher { display: block; color: var(--text-2); }
     .ebd-cal tr.cal-special td { background: var(--accent-soft); }
@@ -5261,7 +5265,8 @@
       ebdData().specials.forEach(x => { if (x.date >= from && x.date <= to) dates.add(x.date); });
       const list = [...dates].sort();
       const mgr = ebdManager() && can('ebd', 2);
-      const head = `<thead><tr><th>Data</th>${rooms.map(r => `<th>${escapeHtml(r.name)}${r.audience ? `<div class="cell-sub" style="font-weight:400">${escapeHtml(r.audience)}</div>` : ''}</th>`).join('')}</tr></thead>`;
+      $('ebd-cal-table').style.minWidth = `${84 + Math.max(rooms.length, 1) * 140}px`;
+      const head = `<colgroup><col class="cal-date-col">${rooms.map(() => '<col>').join('')}</colgroup><thead><tr><th>Data</th>${rooms.map(r => `<th>${escapeHtml(r.name)}${r.audience ? `<div class="cell-sub" style="font-weight:400">${escapeHtml(r.audience)}</div>` : ''}</th>`).join('')}</tr></thead>`;
       let lastMonth = '';
       const body = list.map(d => {
         const sp = ebdSpecialOn(d), m = d.slice(0, 7);
@@ -5278,7 +5283,7 @@
           const title = (c && c.lesson) || (l && l.title) || '';
           const teacher = (c && c.teacher) || (l && l.teacher) || '';
           if (!th && !title) return '<td><span class="muted">—</span></td>';
-          const inner = `${th ? `<span class="cal-theme">${escapeHtml(th.title)}</span>` : ''}${title ? `<span class="cal-lesson">${escapeHtml(title)}</span>` : '<span class="cal-teacher">aula a definir</span>'}${teacher ? `<span class="cal-teacher">${escapeHtml(teacher)}</span>` : ''}`;
+          const inner = `${th ? `<span class="cal-theme" title="${escapeHtml(th.title)}">${escapeHtml(th.title)}</span>` : ''}${title ? `<span class="cal-lesson">${escapeHtml(title)}</span>` : '<span class="cal-teacher">aula a definir</span>'}${teacher ? `<span class="cal-teacher">${escapeHtml(teacher)}</span>` : ''}`;
           return `<td>${th ? `<button type="button" class="cal-edit" data-action="ebd-theme" data-id="${escapeHtml(th.id)}" title="${ebdCanEditRoom(r) ? 'Editar o tema e as aulas' : 'Ver o tema'}">${inner}</button>` : inner}</td>`;
         }).join('')}</tr>`;
       }).join('');
