@@ -1104,6 +1104,38 @@
       .modal-box { padding: 1.1rem; }
       .form-actions { flex-wrap: wrap; }
     }
+    /* Ajustes de celular (dez/2026): topo, abas, etiquetas, chamada e tabelas largas */
+    .scroll-hint { display: none; }
+    @media (max-width: 720px) {
+      .topbar-left > *, .topbar-right > * { flex-shrink: 0; }
+      .topbar-left > .topbar-title { flex-shrink: 1; }
+      .app-topbar { gap: 0.5rem; }
+      /* bolinha "Banco conectado" só aparece quando há algo a avisar (salvando ou erro) */
+      .sync-status:not(.busy):not(.error) { display: none !important; }
+      .year-picker svg { display: none; }
+      /* abas: quebram em duas linhas em vez de esconder as últimas fora da tela */
+      .sub-tabs { flex-wrap: wrap; overflow-x: visible; }
+      .sub-tabs .fin-tab { flex: 1 1 auto; }
+      /* nome do ministério inteiro, quebrando linha, em vez de cortado na borda do cartão */
+      .event-tag { white-space: normal; text-align: left; line-height: 1.3; }
+      /* valores em cartões: o rótulo fica alinhado com os demais */
+      .data-table td.money[data-label] { text-align: left; }
+      /* links de texto ("Ver calendário", "Ranking completo") com área de toque maior */
+      button.link-btn { min-height: 40px; padding: 0.5rem 0.25rem; }
+      /* chamada: botão Salvar sempre à mão, preso ao pé da tela */
+      .call-save-bar {
+        position: sticky; bottom: 0; z-index: 5; margin: 1rem -1.1rem -1.1rem; padding: 0.6rem 1.1rem calc(0.6rem + env(safe-area-inset-bottom)); border-radius: 0 0 var(--radius, 12px) var(--radius, 12px);
+        background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06);
+        flex-wrap: nowrap; align-items: center;
+      }
+      .call-save-bar .call-save-count { display: block; flex: 1; min-width: 0; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+      .call-save-bar #btn-ebd-call-delete { display: none; }
+      /* no celular a tabela larga se arrasta com o dedo: a barra de rolagem de cima só atrapalhava,
+         pois dentro de cartões ela flutuava por cima do cabeçalho da tabela */
+      .scroll-top { display: none !important; }
+      .scroll-hint:not([hidden]) { display: block; margin: 0; padding: 0.5rem 0.75rem; font-size: 0.78rem; color: var(--text-muted); }
+    }
+    .call-save-count { display: none; }
   </style>
   <link rel="stylesheet" href="pwa.css">
   <link rel="stylesheet" href="conselho.css">
@@ -1508,6 +1540,7 @@
             <div class="kpi-grid" id="gestor-kpis"></div>
             <div class="card panel-box" style="margin-bottom:1.25rem;">
               <div class="panel-head"><h3 class="panel-title">Quem acessa cada módulo</h3></div>
+              <p class="scroll-hint" hidden>Deslize a tabela para o lado para ver todas as funções.</p>
               <div class="table-scroll"><table class="data-table access-matrix keep-table" id="gestor-matrix"></table></div>
               <p class="form-hint" style="margin-top:0.75rem;">Editar: cadastra e altera. Consultar: só vê. O gestor (administrador) edita tudo. As funções de cada login são marcadas em Usuários.</p>
             </div>
@@ -1816,6 +1849,7 @@
               </div>
               <p class="form-hint" style="margin:0 0 0.75rem">Os títulos das aulas e os professores vêm dos temas de cada sala (em “Salas e temas”). Nos domingos de classe única todas as salas se juntam, com tema e preletor próprios.</p>
               <div class="card table-wrap" id="ebd-cal-wrap">
+                <p class="scroll-hint" hidden>Deslize a tabela para o lado para ver as outras salas.</p>
                 <div class="table-scroll"><table class="data-table grid-table keep-table ebd-cal" id="ebd-cal-table"></table></div>
               </div>
             </div>
@@ -1910,8 +1944,9 @@
                     <label class="form-label" for="ebd-call-notes">Observações</label>
                     <textarea id="ebd-call-notes" class="form-control" rows="2" maxlength="2000"></textarea>
                   </div>
-                  <div class="form-actions">
+                  <div class="form-actions call-save-bar">
                     <button type="button" class="btn btn-danger" id="btn-ebd-call-delete" style="margin-right: auto;" hidden>Excluir chamada</button>
+                    <span class="call-save-count" id="ebd-call-count-bar" aria-hidden="true"></span>
                     <button type="submit" class="btn btn-primary" id="btn-ebd-call-save">Salvar chamada</button>
                   </div>
                 </form>
@@ -3133,6 +3168,21 @@
 
     const uid = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const isAdmin = () => currentUser && currentUser.role === 'admin';
+    // "Pr. Jorge Thomaz" → "Pr. Jorge"; "Maria Souza" → "Maria" (título sozinho não serve de saudação)
+    function greetName(full) {
+      const w = String(full || '').trim().split(/\s+/);
+      return /^(pr|pra|pb|presb|rev|revda?|dc|dca|diac|diác|sem|ev|miss|dr|dra|prof|profa)\.?$/i.test(w[0] || '') && w[1] ? `${w[0]} ${w[1]}` : (w[0] || '');
+    }
+    // mostra "deslize para o lado" só quando a tabela não cabe na tela
+    if (window.ResizeObserver) {
+      const scrollHintRO = new ResizeObserver(entries => entries.forEach(en => {
+        const box = en.target.closest('.table-scroll');
+        let hint = box && box.previousElementSibling;
+        while (hint && !hint.classList.contains('scroll-hint') && hint.classList.contains('scroll-top')) hint = hint.previousElementSibling;   // pula a barra de rolagem de cima
+        if (hint && hint.classList.contains('scroll-hint')) hint.hidden = !(box.scrollWidth > box.clientWidth + 4);
+      }));
+      document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('.scroll-hint ~ .table-scroll > table').forEach(t => { scrollHintRO.observe(t); scrollHintRO.observe(t.parentElement); }));
+    }
 
     // funções na igreja (as mesmas de ipf_profile_names no banco)
     const PROFILE_NAMES = {
@@ -4210,7 +4260,7 @@
 
     function renderHome() {
       const h = new Date().getHours();
-      $('home-hello').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${(currentUser.name || '').split(' ')[0]}`;
+      $('home-hello').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${greetName(currentUser.name)}`;
       const d = new Date();
       $('home-date').textContent = `${WEEKDAYS[d.getDay()].replace(/^./, c => c.toUpperCase())}${d.getDay() > 0 && d.getDay() < 6 ? '-feira' : ''}, ${d.getDate()} de ${MONTHS[d.getMonth()].toLowerCase()} de ${d.getFullYear()}`;
       const roles = isAdmin() ? ['Gestor do sistema', ...profileLabels(currentUser)] : profileLabels(currentUser);
@@ -5576,6 +5626,7 @@
       const fal = Object.keys(s).filter(id => enrolled.has(id) && s[id] === 'f').length, jus = Object.keys(s).filter(id => s[id] === 'j').length;
       let com = 0, nao = 0, other = 0;
       ids.forEach(id => { const st = (ebdPerson(id) || {}).status; if (st === 'comungante') com++; else if (st === 'nao_comungante') nao++; else other++; });
+      $('ebd-call-count-bar').textContent = `${plural(ids.length + vis, 'presente', 'presentes')} · ${plural(fal, 'falta', 'faltas')}`;
       $('ebd-call-count').textContent = `${plural(ids.length + vis, 'presente', 'presentes')} · ${plural(fal, 'falta', 'faltas')} · ${jus} justificada${jus === 1 ? '' : 's'} · ${com} comungante${com === 1 ? '' : 's'} · ${nao} não comungante${nao === 1 ? '' : 's'} · ${plural(vis + other, 'visitante', 'visitantes')}`;
     }
     async function saveEbdCall() {
