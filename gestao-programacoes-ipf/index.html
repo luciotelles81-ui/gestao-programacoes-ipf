@@ -304,7 +304,21 @@
     .setup-list li.sub { padding-left: 1.25rem; }
     .setup-list .grp-title { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding-top: 0.9rem; }
     .ebd-panel[hidden] { display: none; }
-    #ebd-sunday-table .btn, #ebd-sunday-table .badge { white-space: nowrap; }
+    .teach-rooms { display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 0.75rem; }
+    .teach-room { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.7rem 0.85rem; }
+    .teach-room-head { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.45rem; }
+    .teach-room-head .cell-sub { text-align: right; }
+    .teach-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .teach-chip { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--border); border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.85rem; cursor: pointer; background: var(--surface); }
+    .teach-chip input { margin: 0; }
+    .teach-chip:has(input:checked) { background: var(--accent-soft); border-color: var(--sidebar-active); font-weight: 600; }
+    .sun-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.75rem; }
+    .sun-room { padding: 0.8rem 1rem; }
+    .sun-room.pend { opacity: 0.75; }
+    .sun-room-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; }
+    .sun-room-head .badge { white-space: nowrap; }
+    .sun-room-total { font-size: 1.4rem; font-weight: 700; line-height: 1; }
+    .sun-room-mix { font-size: 0.8rem; color: var(--text-2); }
     .call-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
     .call-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.45rem; }
     .call-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; min-height: 52px; }
@@ -333,12 +347,15 @@
     .ebd-dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
     .ebd-dash-grid .dash-wide { grid-column: span 2; }
     .ebd-dash-grid .dash-full { grid-column: 1 / -1; }
-    @media (max-width: 1180px) { .ebd-dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ebd-dash-grid .dash-wide { grid-column: 1 / -1; } }
+    @media (max-width: 1180px) { .ebd-dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ebd-dash-grid .dash-wide { grid-column: 1 / -1; }
+      .ebd-dash-grid > section { order: 2; } .ebd-dash-grid > .dash-wide { order: 0; } .ebd-dash-grid > .dash-pair { order: 1; } .ebd-dash-grid > .dash-full { order: 3; } }
     .ebd-dash-grid .home-box-head { flex-wrap: wrap; row-gap: 0.1rem; margin-bottom: 0.4rem; }
     .ebd-dash-grid .home-box-head h2 { margin-bottom: 0; }
     .ebd-dash-grid .home-bars > div { min-width: 0; }
     .ebd-dash-grid .home-bars span { white-space: nowrap; }
     .rank-list .who > span { display: block; }
+    .rank-same .who { min-width: 0; }
+    .rank-same .who strong, .rank-same .who > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rank-list .who .who-teacher { margin-top: 0.1rem; }
     .rank-list.next-list li { grid-template-columns: minmax(0, 1fr); }
     .rank-list.next-list .pos { display: none; }
@@ -367,9 +384,18 @@
     .meter { height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; margin-top: 0.25rem; }
     .meter i { display: block; height: 100%; background: var(--sidebar-active); border-radius: 4px; }
     .special-banner { background: var(--accent-soft); border-left: 4px solid var(--sidebar-active); border-radius: var(--radius-sm); padding: 0.7rem 0.9rem; margin-bottom: 1rem; font-size: 0.92rem; }
-    .ebd-cal td { vertical-align: top; min-width: 170px; font-size: 0.85rem; }
-    .ebd-cal td:first-child { min-width: 92px; white-space: nowrap; }
-    .ebd-cal .cal-theme { display: block; font-size: 0.72rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.03em; }
+    .ebd-cal { table-layout: fixed; width: 100%; }
+    .ebd-cal th, .ebd-cal td { vertical-align: top; font-size: 0.85rem; overflow-wrap: anywhere; word-break: normal; }
+    .ebd-cal col.cal-date-col { width: 84px; }
+    .ebd-cal thead th, .ebd-cal thead th:first-child { background: var(--sidebar-active); color: #fff; vertical-align: middle; text-transform: none; letter-spacing: 0; padding: 0.75rem 0.7rem; border-bottom: 0; }
+    .ebd-cal thead th + th { border-left: 1px solid rgba(255, 255, 255, 0.18); }
+    .ebd-cal thead th.cal-date-th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: rgba(255, 255, 255, 0.85); }
+    .ebd-cal .cal-room-name { display: block; font-size: 0.98rem; font-weight: 700; color: #fff; line-height: 1.25; }
+    .ebd-cal .cal-room-aud { display: block; font-size: 0.76rem; font-weight: 400; color: rgba(255, 255, 255, 0.82); margin-top: 0.1rem; }
+    .ebd-cal td, .ebd-cal th, .ebd-cal .cal-edit, .ebd-cal .cal-edit span { white-space: normal; }
+    .ebd-cal td:first-child { white-space: nowrap; }
+    .ebd-cal td:not(:first-child) { padding-right: 0.9rem; }
+    .ebd-cal .cal-theme { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.72rem; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.03em; }
     .ebd-cal .cal-lesson { display: block; font-weight: 600; }
     .ebd-cal .cal-teacher { display: block; color: var(--text-2); }
     .ebd-cal tr.cal-special td { background: var(--accent-soft); }
@@ -433,6 +459,45 @@
     @media (max-width: 640px) { .back-btn .back-label { display: none; } .back-btn { padding: 0; } }
     .grid-table tr.rep-detail td:first-child { position: static; }
     .award-card { padding: 1.1rem 1.2rem; margin-bottom: 1.25rem; }
+    .room-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .room-card { display: flex; flex-direction: column; gap: 0.45rem; padding: 1.1rem 1.15rem; text-align: left; font: inherit; color: inherit; border: 1px solid var(--border); border-left: 5px solid var(--sidebar-active); cursor: pointer; }
+    .room-card:hover { background: var(--surface-hover); }
+    .room-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .room-card h3 { margin: 0; font-size: 1.15rem; }
+    .room-card .meta { font-size: 0.84rem; color: var(--text-2); }
+    .room-card .status { font-size: 0.85rem; font-weight: 600; }
+    .room-card .status.ok { color: var(--done-text); } .room-card .status.pend { color: var(--pend-text); }
+    .room-card .go { margin-top: auto; padding-top: 0.35rem; font-weight: 700; color: var(--accent-text); font-size: 0.9rem; }
+    .room-head { padding: 1rem 1.15rem; margin-bottom: 0.9rem; border-left: 5px solid var(--sidebar-active); }
+    .room-head-top { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }
+    .room-head-title h3 { margin: 0; font-size: 1.25rem; }
+    .room-head-title p { margin: 0.15rem 0 0; color: var(--text-2); font-size: 0.86rem; }
+    .room-head-stats { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin-top: 0.75rem; font-size: 0.86rem; color: var(--text-2); }
+    .room-head-stats b { color: var(--text); font-size: 1.05rem; margin-right: 0.2rem; }
+    .ebd-sub[hidden] { display: none; }
+    #ebd-rooms { display: flex; flex-direction: column; gap: 1rem; }
+    .room-band { padding: 1.1rem 1.25rem; border-left: 5px solid var(--sidebar-active); }
+    .room-band.inactive { border-left-color: var(--border-strong); opacity: 0.85; }
+    .room-band-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+    .room-band-title h3 { margin: 0; font-size: 1.2rem; }
+    .room-band-title p { margin: 0.2rem 0 0; color: var(--text-2); font-size: 0.86rem; }
+    .room-band-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .room-band-current { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.75rem 0.9rem; margin: 0.85rem 0 0.6rem; }
+    .room-band-current .grow { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+    .room-band-current .eyebrow { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-text); }
+    .room-band-current strong { font-size: 0.98rem; overflow-wrap: anywhere; }
+    .room-themes { margin-bottom: 0.3rem; } .room-themes td { font-size: 0.86rem; vertical-align: middle; }
+    .room-themes th:nth-child(2), .room-themes td:nth-child(2) { white-space: nowrap; }
+    @media (max-width: 640px) { .room-band { padding: 0.9rem; } .room-band-actions { width: 100%; } .room-themes td:nth-child(2) { white-space: normal; } .room-themes th:nth-child(3), .room-themes td:nth-child(3) { display: none; } }
+    .dash-click { cursor: pointer; transition: background 0.15s; }
+    .dash-click:hover { background: var(--surface-hover); }
+    .dash-click:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sunday-strip { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 0.75rem; }
+    .sun-chip { flex-shrink: 0; min-width: 70px; min-height: 52px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.3rem 0.5rem; line-height: 1.15; }
+    .sun-chip b { font-size: 0.95rem; } .sun-chip span { font-size: 0.68rem; font-weight: 600; color: var(--text-2); }
+    .sun-chip.done span { color: var(--done-text); } .sun-chip.miss span { color: var(--pend-text); }
+    .sun-chip.active { border-color: var(--sidebar-active); background: var(--sidebar-active); color: #fff; }
+    .sun-chip.active span { color: #fff; }
     .award-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; margin-bottom: 0.6rem; }
     .award-head h3 { margin: 0; font-size: 1.1rem; }
     .award-head p { margin: 0.2rem 0 0; color: var(--text-2); font-size: 0.86rem; }
@@ -863,6 +928,14 @@
     .home-box-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
     .link-btn { border: 0; background: none; padding: 0.25rem 0; color: var(--accent-text); font-weight: 600; font-size: 0.88rem; cursor: pointer; }
     .link-btn:hover { text-decoration: underline; }
+    .name-btn { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted var(--text-3); text-underline-offset: 3px; }
+    .name-btn:hover, .name-btn:focus-visible { color: var(--accent-text); text-decoration-color: currentColor; }
+    .stu-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem; }
+    .stu-totals div { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0.55rem 0.7rem; }
+    .stu-totals b { display: block; font-size: 1.25rem; }
+    .stu-totals span { font-size: 0.78rem; color: var(--text-2); }
+    .st-P { color: #16a34a; font-weight: 700; } .st-F { color: #dc2626; font-weight: 700; } .st-J { color: #d97706; font-weight: 700; }
+    @media (max-width: 600px) { .stu-totals { grid-template-columns: repeat(2, 1fr); } }
     .home-next { display: flex; gap: 1rem; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.4rem; }
     .home-next-date { width: 74px; flex-shrink: 0; text-align: center; background: var(--sidebar-active); color: #fff; border-radius: var(--radius-sm); padding: 0.5rem 0; line-height: 1.1; }
     .home-next-date span { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
@@ -1614,6 +1687,7 @@
             <div class="view-intro">
               <p id="ebd-intro">Escola Bíblica Dominical: salas, temas e lições, chamada pelo celular e frequência.</p>
               <div class="intro-actions" id="ebd-manager-actions">
+                <button class="btn btn-secondary" id="btn-ebd-teachers" title="Trocar quem faz a chamada em cada sala (novo ciclo)">Professores por sala</button>
                 <button class="btn btn-primary" id="btn-ebd-new-room">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                   Nova sala
@@ -1640,18 +1714,17 @@
                   <h2 id="ebd-dash-next-title">Próximo domingo</h2>
                   <div id="ebd-dash-next"></div>
                 </section>
-                <section class="card home-box" aria-labelledby="ebd-dash-top-title">
-                  <div class="home-box-head"><h2 id="ebd-dash-top-title">Alunos com mais presenças</h2><button type="button" class="link-btn" data-ebd-go="rep">Ranking completo</button></div>
+                <section class="card home-box dash-pair" aria-labelledby="ebd-dash-top-title">
+                  <div class="home-box-head"><h2 id="ebd-dash-top-title">Top 10 · mais presenças</h2><button type="button" class="link-btn" data-ebd-go="rep" data-ebd-go-rep="students">Ranking completo</button></div>
                   <div id="ebd-dash-top"></div>
+                </section>
+                <section class="card home-box dash-pair dash-click" aria-labelledby="ebd-dash-alert-title" data-ebd-go="rep" data-ebd-go-rep="absent" role="button" tabindex="0" title="Quem mais faltou no ano, sem contar as faltas justificadas. Clique para abrir o ranking completo de faltas.">
+                  <div class="home-box-head"><h2 id="ebd-dash-alert-title">Alunos para acompanhar · mais faltas</h2><span class="link-btn" aria-hidden="true">Ranking completo</span></div>
+                  <div id="ebd-dash-alert"></div>
                 </section>
                 <section class="card home-box" aria-labelledby="ebd-dash-rooms-title">
                   <div class="home-box-head"><h2 id="ebd-dash-rooms-title">Frequência por sala</h2><button type="button" class="link-btn" data-ebd-go="rep">Ver relatório</button></div>
                   <div id="ebd-dash-rooms"></div>
-                </section>
-                <section class="card home-box" aria-labelledby="ebd-dash-alert-title">
-                  <h2 id="ebd-dash-alert-title">Alunos para acompanhar</h2>
-                  <p class="form-hint" style="margin:-0.3rem 0 0.5rem">Faltaram as 3 últimas aulas sem justificativa.</p>
-                  <div id="ebd-dash-alert"></div>
                 </section>
                 <section class="card home-box dash-full" aria-labelledby="ebd-dash-award-title">
                   <div class="home-box-head"><h2 id="ebd-dash-award-title">Prêmio de frequência</h2><button type="button" class="link-btn" data-ebd-go="award">Ver prêmios</button></div>
@@ -1659,7 +1732,7 @@
                 </section>
               </div>
 
-              <h4 class="section-title" style="margin-top:1.5rem">Chamadas do domingo</h4>
+              <h4 class="section-title" style="margin-top:1.5rem">Resumo do domingo</h4>
               <div class="filter-row" style="margin-bottom:1rem;">
                 <div class="filter-item">
                   <label for="ebd-date">Domingo</label>
@@ -1669,29 +1742,11 @@
               </div>
               <div class="special-banner" id="ebd-sunday-special" hidden></div>
               <div class="kpi-grid" id="ebd-kpis"></div>
-              <div class="card table-wrap">
-                <div class="table-scroll">
-                  <table class="data-table" id="ebd-sunday-table">
-                    <thead>
-                      <tr>
-                        <th>Sala</th>
-                        <th>Aula</th>
-                        <th class="text-right">Comung.</th>
-                        <th class="text-right">Não comung.</th>
-                        <th class="text-right">Visitantes</th>
-                        <th class="text-right">Total</th>
-                        <th class="text-right">Alunos presentes</th>
-                        <th class="text-right" style="width: 140px;"></th>
-                      </tr>
-                    </thead>
-                    <tbody id="ebd-sunday-body"></tbody>
-                  </table>
-                </div>
-                <div id="ebd-empty-state" class="empty-state" hidden>
+              <div class="sun-rooms" id="ebd-sunday-rooms"></div>
+              <div id="ebd-empty-state" class="empty-state card" hidden>
                   <strong id="ebd-empty-title">Nenhuma sala cadastrada</strong>
                   <p id="ebd-empty-text">O Secretário da EBD cadastra as salas em “Salas e temas”.</p>
                 </div>
-              </div>
             </div>
 
             <div class="ebd-panel" data-ebd-panel="cal" hidden>
@@ -1720,13 +1775,37 @@
             </div>
 
             <div class="ebd-panel" data-ebd-panel="call" hidden>
-              <div class="card" style="padding: 1rem 1.1rem;">
+              <div id="ebd-room-picker">
+                <p class="form-hint" style="margin:0 0 0.75rem">Escolha a sala para entrar. Dentro dela ficam a chamada, os alunos e as aulas.</p>
+                <div class="room-picker" id="ebd-room-cards"></div>
+              </div>
+              <div id="ebd-room-area" hidden>
+                <div class="card room-head">
+                  <div class="room-head-top">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-ebd-leave-room">‹ Todas as salas</button>
+                    <div class="room-head-title"><h3 id="ebd-area-name"></h3><p id="ebd-area-sub"></p></div>
+                  </div>
+                  <div class="room-head-stats" id="ebd-area-stats"></div>
+                </div>
+                <div class="seg-tabs" role="tablist" aria-label="Área da sala">
+                  <button type="button" class="seg-tab active" data-ebd-sub="call">Chamada</button>
+                  <button type="button" class="seg-tab" data-ebd-sub="students">Alunos</button>
+                  <button type="button" class="seg-tab" data-ebd-sub="lessons">Aulas</button>
+                </div>
+                <div class="ebd-sub" data-ebd-subpanel="students" hidden>
+                  <div class="filter-row" style="margin-bottom:0.6rem; justify-content:space-between">
+                    <p class="form-hint" style="margin:0" id="ebd-room-students-hint"></p>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-ebd-room-enroll" hidden>Matricular alunos</button>
+                  </div>
+                  <div class="card table-wrap"><div class="table-scroll"><table class="data-table grid-table keep-table" id="ebd-room-students"></table></div></div>
+                </div>
+                <div class="ebd-sub" data-ebd-subpanel="lessons" hidden>
+                  <div class="card table-wrap"><div class="table-scroll"><table class="data-table grid-table keep-table" id="ebd-room-lessons"></table></div></div>
+                </div>
+              <div class="ebd-sub card" data-ebd-subpanel="call" style="padding: 1rem 1.1rem;">
+                <div class="sunday-strip" id="ebd-sunday-strip" role="list" aria-label="Domingos"></div>
                 <form id="form-ebd-call">
                   <div class="form-row">
-                    <div class="form-group">
-                      <label class="form-label" for="ebd-call-room">Sala</label>
-                      <select id="ebd-call-room" class="form-control"></select>
-                    </div>
                     <div class="form-group">
                       <label class="form-label" for="ebd-call-date">Data da aula</label>
                       <input type="date" id="ebd-call-date" class="form-control">
@@ -1754,7 +1833,7 @@
                   <p class="form-hint" style="margin:0 0 0.5rem">P = presente · F = falta · J = falta justificada (aluno servindo em outro trabalho da igreja na hora da aula).</p>
                   <div class="call-list" id="ebd-call-list"></div>
                   <div class="form-group" id="ebd-call-add-group" style="margin-top: 0.75rem;">
-                    <label class="form-label" for="ebd-call-add">Presente que não é aluno desta sala</label>
+                    <label class="form-label" for="ebd-call-add">Presente sem sala na EBD (visitante ou membro ainda não matriculado)</label>
                     <select id="ebd-call-add" class="form-control"></select>
                   </div>
                   <div class="form-row" style="margin-top: 0.75rem;">
@@ -1791,6 +1870,7 @@
                   </div>
                 </form>
               </div>
+              </div>
             </div>
 
             <div class="ebd-panel" data-ebd-panel="rooms" hidden>
@@ -1819,6 +1899,7 @@
               <div class="seg-tabs" role="tablist" aria-label="Relatório">
                 <button type="button" class="seg-tab active" data-ebd-rep="date">Presença por data</button>
                 <button type="button" class="seg-tab" data-ebd-rep="students">Ranking dos alunos</button>
+                <button type="button" class="seg-tab" data-ebd-rep="absent">Ranking de faltas</button>
                 <button type="button" class="seg-tab" data-ebd-rep="rooms">Ranking das salas</button>
               </div>
               <p class="form-hint" id="ebd-rep-hint" style="margin:0 0 0.75rem"></p>
@@ -1972,6 +2053,33 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="modal-ebd-teachers" role="dialog" aria-modal="true" aria-labelledby="modal-ebd-teachers-title">
+    <div class="modal-box lg">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-ebd-teachers-title">Professores por sala</h4>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-ebd-teachers">
+        <p class="modal-text" style="margin-bottom:0.9rem">Começou um novo ciclo? Marque quem faz a chamada em cada sala e salve tudo de uma vez. Um professor pode ficar em mais de uma sala.</p>
+        <div class="filter-row" style="margin-bottom:0.9rem; align-items:flex-end;">
+          <div class="filter-item">
+            <label for="ebd-teachers-date">Ciclo que começa em</label>
+            <input type="date" id="ebd-teachers-date" class="form-control">
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-ebd-teachers-fill" title="Marca os logins cujos nomes aparecem como professores das aulas desse dia no calendário">Preencher pelo calendário</button>
+        </div>
+        <div id="ebd-teachers-rooms" class="teach-rooms"></div>
+        <p class="form-hint">Só aparecem os logins com a função Professor ou Secretário da EBD. Se faltar alguém, o gestor cria o login em Usuários e marca a função Professor da EBD.</p>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar professores</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-overlay" id="modal-ebd-students" role="dialog" aria-modal="true" aria-labelledby="modal-ebd-students-title">
     <div class="modal-box">
       <div class="modal-header">
@@ -2098,6 +2206,22 @@
           <button type="submit" class="btn btn-primary">Salvar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-ebd-student" role="dialog" aria-modal="true" aria-labelledby="modal-ebd-student-title">
+    <div class="modal-box lg">
+      <div class="modal-header">
+        <div><h4 class="modal-title" id="modal-ebd-student-title">Aluno</h4><p class="modal-text" id="modal-ebd-student-sub"></p></div>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="ebd-student-body"></div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="btn-ebd-student-print">Imprimir</button>
+        <button type="button" class="btn btn-primary" data-close-modal>Fechar</button>
+      </div>
     </div>
   </div>
 
@@ -3248,7 +3372,7 @@
        ========================================================================== */
     const navStack = [];
     let navRestoring = false;
-    const navSnapshot = () => ({ view: currentView, ebdTab, finTab, ebdRepKind, scroll: window.scrollY });
+    const navSnapshot = () => ({ view: currentView, ebdTab, finTab, ebdRepKind, ebdRoomOpen, ebdCallRoom, ebdSub, scroll: window.scrollY });
     function navPush() {
       if (navRestoring || !currentUser || !currentView) return;
       navStack.push(navSnapshot());
@@ -3261,7 +3385,7 @@
       updateBackBtn();
       if (!s) return;
       navRestoring = true;
-      ebdTab = s.ebdTab; finTab = s.finTab; ebdRepKind = s.ebdRepKind;
+      ebdTab = s.ebdTab; finTab = s.finTab; ebdRepKind = s.ebdRepKind; ebdRoomOpen = !!s.ebdRoomOpen; ebdCallRoom = s.ebdCallRoom || ebdCallRoom; ebdSub = s.ebdSub || 'call';
       try { switchView(s.view); } finally { navRestoring = false; }
       requestAnimationFrame(() => window.scrollTo(0, s.scroll || 0));
     }
@@ -4014,7 +4138,7 @@
     function homeGo(target) {
       if (target.startsWith('call:')) {
         const [, room, date] = target.split(':');
-        ebdCallRoom = room; ebdCallDate = date; ebdTab = 'call';
+        ebdCallRoom = room; ebdCallDate = date; ebdTab = 'call'; ebdRoomOpen = true; ebdSub = 'call';
         switchView('mod-ebd'); window.scrollTo(0, 0); return;
       }
       switchView(target);
@@ -4963,7 +5087,7 @@
        ========================================================================== */
     let ebdTab = 'dash', ebdDate = '', ebdCallRoom = '', ebdCallDate = '', ebdCallExtra = [];
     let ebdCalFrom = '', ebdCalTo = '', ebdRepFrom = '', ebdRepTo = '', ebdRepKind = 'date', ebdRepOpen = new Set();
-    let ebdStudentsSel = new Set();
+    let ebdStudentsSel = new Set(), ebdStudentsMove = new Set();
     const ebdData = () => Object.assign({ manager: false, rooms: [], themes: [], students: [], people: [], classes: [], specials: [], awards: [] }, appData.ebd || {});
     const ebdManager = () => !!ebdData().manager;
     const ebdRoom = (id) => ebdData().rooms.find(r => r.id === id) || null;
@@ -5045,6 +5169,17 @@
         .sort((a, b) => (b.pct ?? -1) - (a.pct ?? -1) || b.avg - a.avg);
     }
     const ebdRoomName = (id) => (ebdRoom(id) || {}).name || '';
+    // Ranking de faltas: mais faltas (sem as justificadas) primeiro; % de faltas = faltas ÷ (presenças + faltas)
+    function ebdAbsentRanking(from, to, roomId) {
+      return ebdStudentTable(from, to, roomId).filter(o => o.F > 0)
+        .map(o => Object.assign({}, o, { fpct: Math.round(o.F * 1000 / (o.P + o.F)) / 10 }))
+        .sort((a, b) => b.F - a.F || b.fpct - a.fpct || a.name.localeCompare(b.name, 'pt-BR'));
+    }
+    // faltou as 3 últimas aulas da própria sala sem justificar
+    function ebdThreeInARow(id, roomId) {
+      const cs = ebdData().classes.filter(c => c.roomId === roomId && c.date <= todayISO()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+      return cs.length === 3 && cs.every(c => ebdClassStats(c).absent.includes(id));
+    }
     const medal = (i) => i < 3 ? `<span class="medal m${i + 1}" aria-label="${i + 1}º lugar">${i + 1}º</span>` : `${i + 1}º`;
 
     function renderEbd() {
@@ -5101,24 +5236,19 @@
             return `<li><span class="pos" aria-hidden="true"></span><span class="who"><strong>${escapeHtml(l && l.title ? l.title : 'Aula sem título no calendário')}</strong><span>${escapeHtml(r.name)}${t ? ` · ${escapeHtml(t.title)}` : ''}</span>${((l && l.teacher) || teacherNames(r).join(', ')) ? `<span class="who-teacher">Professor: ${escapeHtml((l && l.teacher) || teacherNames(r).join(', '))}</span>` : ''}</span></li>`; }).join('')}</ul>`
         : '<p class="home-empty">Nenhuma sala ativa.</p>');
 
-      const top = ebdStudentTable(from, today).filter(o => o.P > 0).slice(0, 8);
-      $('ebd-dash-top').innerHTML = top.length ? `<ol class="rank-list">${top.map((o, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong>${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))}</span></span><span class="val">${o.P}<small> presença${o.P === 1 ? '' : 's'}</small></span></li>`).join('')}</ol>`
+      const top = ebdStudentTable(from, today).filter(o => o.P > 0).slice(0, 10);
+      $('ebd-dash-top').innerHTML = top.length ? `<ol class="rank-list rank-same">${top.map((o, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong title="${escapeHtml(o.name)}">${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))} · ${pctTxt(o.pct)} de frequência</span></span><span class="val">${o.P}<small> presença${o.P === 1 ? '' : 's'}</small></span></li>`).join('')}</ol>`
         : '<p class="home-empty">Ainda não há chamadas neste ano.</p>';
 
       const rr = rooms.filter(r => r.aulas);
       $('ebd-dash-rooms').innerHTML = rr.length ? `<ol class="rank-list">${rr.map((r, i) => `<li><span class="pos">${medal(i)}</span><span class="who"><strong>${escapeHtml(r.room.name)}</strong><span>${plural(r.aulas, 'aula', 'aulas')} · ${r.avg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} presentes por aula</span><div class="meter" aria-hidden="true"><i style="width:${r.pct || 0}%"></i></div></span><span class="val">${pctTxt(r.pct)}</span></li>`).join('')}</ol>`
         : '<p class="home-empty">Ainda não há chamadas neste ano.</p>';
 
-      // alunos que faltaram (sem justificativa) as 3 últimas aulas da própria sala
-      const alert = [];
-      ebdReportRooms().filter(r => r.active).forEach(r => {
-        const cs = D.classes.filter(c => c.roomId === r.id && c.date <= today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-        if (cs.length < 3) return;
-        ebdStudentIds(r.id).forEach(id => { if (ebdPerson(id) && cs.every(c => ebdClassStats(c).absent.includes(id))) alert.push({ id, room: r }); });
-      });
-      alert.sort((a, b) => ebdByName(a.id, b.id));
-      $('ebd-dash-alert').innerHTML = alert.length ? `<ul class="rank-list">${alert.slice(0, 12).map(a => `<li><span class="pos" aria-hidden="true">!</span><span class="who"><strong>${escapeHtml(ebdPerson(a.id).name)}</strong><span>${escapeHtml(a.room.name)}</span></span><span></span></li>`).join('')}</ul>${alert.length > 12 ? `<p class="form-hint">e mais ${alert.length - 12}.</p>` : ''}`
-        : '<p class="home-empty">Ninguém com 3 faltas seguidas. Que bênção!</p>';
+      // alunos para acompanhar: quem mais faltou no ano (sem as justificadas), com número e percentual de faltas
+      const visRooms = new Set(ebdReportRooms().map(r => r.id));
+      const abs = ebdAbsentRanking(from, today).filter(o => visRooms.has(o.room));
+      $('ebd-dash-alert').innerHTML = abs.length ? `<ol class="rank-list rank-same">${abs.slice(0, 10).map((o, i) => `<li><span class="pos">${i + 1}º</span><span class="who"><strong title="${escapeHtml(o.name)}">${escapeHtml(o.name)}</strong><span>${escapeHtml(ebdRoomName(o.room))} · ${plural(o.F, 'falta', 'faltas')} em ${plural(o.P + o.F, 'aula', 'aulas')}${ebdThreeInARow(o.id, o.room) ? ' · <b class="pct-low">3 seguidas</b>' : ''}</span></span><span class="val">${o.F}<small> falta${o.F === 1 ? '' : 's'} · <span class="pct-low">${pctTxt(o.fpct)}</span></small></span></li>`).join('')}</ol>`
+        : '<p class="home-empty">Ninguém faltou sem justificativa neste ano. Que bênção!</p>';
 
       const aw = D.awards.filter(a => a.endDate >= today).sort((a, b) => a.endDate.localeCompare(b.endDate))[0] || D.awards[0];
       if (aw) {
@@ -5141,26 +5271,16 @@
       if (sp) $('ebd-sunday-special').innerHTML = `<strong>Classe única: ${escapeHtml(sp.title)}</strong>${sp.speaker ? ` · Preletor: ${escapeHtml(sp.speaker)}` : ''}${sp.place ? ` · ${escapeHtml(sp.place)}` : ''}`;
       const rooms = ebdActiveRooms();
       let tc = 0, tn = 0, tv = 0, done = 0, off = 0, bib = 0;
-      $('ebd-sunday-body').innerHTML = rooms.map(r => {
-        const c = ebdClass(r.id, ebdDate), st = c ? ebdClassStats(c) : null, plan = ebdLessonOn(r.id, ebdDate);
-        const lesson = c && c.lesson ? c.lesson : (sp ? sp.title : ((plan || {}).title || ''));
-        const teacher = c && c.teacher ? c.teacher : (sp ? sp.speaker : ((plan || {}).teacher || teacherNames(r).join(', ')));
+      $('ebd-sunday-rooms').innerHTML = rooms.map(r => {
+        const c = ebdClass(r.id, ebdDate), st = c ? ebdClassStats(c) : null;
         if (c) { tc += c.nCom; tn += c.nNaoCom; tv += c.nVisit; done++; off += Number(c.offering) || 0; bib += c.bibles || 0; }
-        const action = ebdCanEditRoom(r) ? `<button class="btn btn-${c ? 'secondary' : 'primary'} btn-sm" data-action="ebd-call" data-id="${escapeHtml(r.id)}">${c ? 'Editar chamada' : 'Fazer chamada'}</button>` : '';
-        const num = (v) => c ? String(v) : '—';
-        return `<tr>
-          <td data-label="Sala"><span class="cell-strong">${escapeHtml(r.name)}</span>${r.audience ? `<div class="cell-sub">${escapeHtml(r.audience)}</div>` : ''}</td>
-          <td data-label="Aula"><span>${escapeHtml(lesson || '—')}</span>${teacher ? `<div class="cell-sub">${escapeHtml(teacher)}</div>` : ''}</td>
-          <td data-label="Comungantes" class="text-right">${num(c && c.nCom)}</td>
-          <td data-label="Não comung." class="text-right">${num(c && c.nNaoCom)}</td>
-          <td data-label="Visitantes" class="text-right">${num(c && c.nVisit)}</td>
-          <td data-label="Total" class="text-right"><strong>${c ? ebdTotal(c) : '<span class="badge badge-user">sem chamada</span>'}</strong></td>
-          <td data-label="Alunos" class="text-right">${st ? `${st.present.length} de ${st.roster.length}${st.justified.length ? ` · ${st.justified.length} just.` : ''}${st.pct !== null ? ` (${pctTxt(st.pct)})` : ''}` : `${ebdStudentIds(r.id).length} matriculados`}</td>
-          <td class="text-right">${action}</td>
-        </tr>`;
-      }).join('') + (rooms.length ? `<tr class="total-row"><td data-label="Total"><span class="cell-strong">Total do domingo</span></td><td></td>
-          <td data-label="Comungantes" class="text-right"><strong>${tc}</strong></td><td data-label="Não comung." class="text-right"><strong>${tn}</strong></td>
-          <td data-label="Visitantes" class="text-right"><strong>${tv}</strong></td><td data-label="Total" class="text-right"><strong>${tc + tn + tv}</strong></td><td></td><td></td></tr>` : '');
+        return `<div class="card sun-room ${c ? '' : 'pend'}">
+          <div class="sun-room-head"><strong>${escapeHtml(r.name)}</strong>${c ? `<span class="sun-room-total">${ebdTotal(c)}</span>` : '<span class="badge badge-user">sem chamada</span>'}</div>
+          ${c ? `<div class="sun-room-mix">${c.nCom} com. · ${c.nNaoCom} não com. · ${c.nVisit} visit.</div>
+            <div class="sun-room-mix">Alunos: ${st.present.length} de ${st.roster.length}${st.pct !== null ? ` · <b>${pctTxt(st.pct)}</b>` : ''}</div>`
+            : `<div class="sun-room-mix">${ebdStudentIds(r.id).length} matriculados</div>`}
+        </div>`;
+      }).join('');
       $('ebd-empty-state').hidden = rooms.length > 0;
       const kpi = (val, label) => `<div class="card stat-card"><div><div class="stat-val">${val}</div><div class="stat-lbl">${label}</div></div></div>`;
       $('ebd-kpis').innerHTML = kpi(tc + tn + tv, 'Presentes') + kpi(tc, 'Comungantes') + kpi(tn, 'Não comungantes') + kpi(tv, 'Visitantes') +
@@ -5186,7 +5306,8 @@
       ebdData().specials.forEach(x => { if (x.date >= from && x.date <= to) dates.add(x.date); });
       const list = [...dates].sort();
       const mgr = ebdManager() && can('ebd', 2);
-      const head = `<thead><tr><th>Data</th>${rooms.map(r => `<th>${escapeHtml(r.name)}${r.audience ? `<div class="cell-sub" style="font-weight:400">${escapeHtml(r.audience)}</div>` : ''}</th>`).join('')}</tr></thead>`;
+      $('ebd-cal-table').style.minWidth = `${84 + Math.max(rooms.length, 1) * 140}px`;
+      const head = `<colgroup><col class="cal-date-col">${rooms.map(() => '<col>').join('')}</colgroup><thead><tr><th class="cal-date-th">Data</th>${rooms.map(r => `<th><span class="cal-room-name">${escapeHtml(r.name)}</span>${r.audience ? `<span class="cal-room-aud">${escapeHtml(r.audience)}</span>` : ''}</th>`).join('')}</tr></thead>`;
       let lastMonth = '';
       const body = list.map(d => {
         const sp = ebdSpecialOn(d), m = d.slice(0, 7);
@@ -5203,7 +5324,7 @@
           const title = (c && c.lesson) || (l && l.title) || '';
           const teacher = (c && c.teacher) || (l && l.teacher) || '';
           if (!th && !title) return '<td><span class="muted">—</span></td>';
-          const inner = `${th ? `<span class="cal-theme">${escapeHtml(th.title)}</span>` : ''}${title ? `<span class="cal-lesson">${escapeHtml(title)}</span>` : '<span class="cal-teacher">aula a definir</span>'}${teacher ? `<span class="cal-teacher">${escapeHtml(teacher)}</span>` : ''}`;
+          const inner = `${th ? `<span class="cal-theme" title="${escapeHtml(th.title)}">${escapeHtml(th.title)}</span>` : ''}${title ? `<span class="cal-lesson">${escapeHtml(title)}</span>` : '<span class="cal-teacher">aula a definir</span>'}${teacher ? `<span class="cal-teacher">${escapeHtml(teacher)}</span>` : ''}`;
           return `<td>${th ? `<button type="button" class="cal-edit" data-action="ebd-theme" data-id="${escapeHtml(th.id)}" title="${ebdCanEditRoom(r) ? 'Editar o tema e as aulas' : 'Ver o tema'}">${inner}</button>` : inner}</td>`;
         }).join('')}</tr>`;
       }).join('');
@@ -5237,15 +5358,97 @@
     }
 
     // Chamada em lista: nome completo e P / F / J em cada linha
+    // Área de cada sala: primeiro a lista das salas; dentro da sala, chamada, alunos e aulas
+    let ebdRoomOpen = false, ebdSub = 'call';
+    function ebdRecentSundays(n) {
+      const out = [], last = ebdLastSunday();
+      const d = parseISO(last);
+      for (let i = 0; i < n; i++) { out.unshift(toISODate(d)); d.setDate(d.getDate() - 7); }
+      return out;
+    }
     function renderEbdCall() {
       const rooms = ebdCallRooms();
-      if (!rooms.some(r => r.id === ebdCallRoom)) ebdCallRoom = (rooms[0] || {}).id || '';
+      if (rooms.length === 1) { ebdCallRoom = rooms[0].id; ebdRoomOpen = true; }   // professor de uma sala só entra direto
+      if (!rooms.some(r => r.id === ebdCallRoom)) { ebdCallRoom = ''; ebdRoomOpen = false; }
+      $('ebd-room-picker').hidden = ebdRoomOpen;
+      $('ebd-room-area').hidden = !ebdRoomOpen;
+      if (!ebdRoomOpen) { renderEbdRoomCards(rooms); return; }
       if (!ebdCallDate) ebdCallDate = ebdLastSunday();
-      const sel = $('ebd-call-room');
-      sel.innerHTML = rooms.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
-      sel.value = ebdCallRoom;
-      $('ebd-call-date').value = ebdCallDate;
-      loadEbdCallForm();
+      const r = ebdRoom(ebdCallRoom), last = ebdLastSunday(), cl = ebdClass(r.id, last);
+      $('btn-ebd-leave-room').hidden = rooms.length < 2;
+      $('ebd-area-name').textContent = r.name;
+      const th = ebdThemeOn(r.id, todayISO());
+      $('ebd-area-sub').textContent = [r.audience, r.place, teacherNames(r).length ? `Professores: ${teacherNames(r).join(', ')}` : ''].filter(Boolean).join(' · ');
+      const y = todayISO().slice(0, 4), rk = ebdRoomRanking(`${y}-01-01`, todayISO()).find(x => x.room.id === r.id);
+      $('ebd-area-stats').innerHTML = `<span><b>${ebdStudentIds(r.id).length}</b>alunos</span>` +
+        `<span><b>${rk && rk.pct !== null ? pctTxt(rk.pct) : '—'}</b>frequência em ${y}</span>` +
+        `<span><b>${cl ? ebdTotal(cl) : '—'}</b>presentes em ${formatDatePt(last).slice(0, 5)}</span>` +
+        (th ? `<span>Tema: <strong>${escapeHtml(th.title)}</strong></span>` : '');
+      document.querySelectorAll('[data-ebd-sub]').forEach(b => { b.classList.toggle('active', b.dataset.ebdSub === ebdSub); b.setAttribute('aria-pressed', b.dataset.ebdSub === ebdSub); });
+      document.querySelectorAll('[data-ebd-subpanel]').forEach(p => { p.hidden = p.dataset.ebdSubpanel !== ebdSub; });
+      if (ebdSub === 'call') {
+        $('ebd-call-date').value = ebdCallDate;
+        renderEbdSundayStrip();
+        loadEbdCallForm();
+      }
+      if (ebdSub === 'students') renderEbdRoomStudents(r);
+      if (ebdSub === 'lessons') renderEbdRoomLessons(r);
+    }
+    function renderEbdRoomCards(rooms) {
+      const last = ebdLastSunday(), nx = ebdNextSunday();
+      $('ebd-room-cards').innerHTML = rooms.length ? rooms.map(r => {
+        const c = ebdClass(r.id, last), l = ebdLessonOn(r.id, nx), sp = ebdSpecialOn(nx);
+        return `<button type="button" class="card room-card" data-action="ebd-enter-room" data-id="${escapeHtml(r.id)}">
+          <h3>${escapeHtml(r.name)}</h3>
+          <span class="meta">${escapeHtml([r.audience, plural(ebdStudentIds(r.id).length, 'aluno', 'alunos')].filter(Boolean).join(' · '))}</span>
+          ${teacherNames(r).length ? `<span class="meta">Professores: ${escapeHtml(teacherNames(r).join(', '))}</span>` : ''}
+          <span class="status ${c ? 'ok' : 'pend'}">${c ? `✓ Chamada de ${formatDatePt(last).slice(0, 5)}: ${plural(ebdTotal(c), 'presente', 'presentes')}` : `Falta a chamada de ${formatDatePt(last).slice(0, 5)}`}</span>
+          <span class="meta">Próxima aula (${formatDatePt(nx).slice(0, 5)}): ${escapeHtml(sp ? `classe única · ${sp.title}` : (l && l.title) || 'a definir')}</span>
+          <span class="go">Entrar na sala ›</span>
+        </button>`;
+      }).join('') : '<div class="card module-card"><h4>Nenhuma sala</h4><p>Você ainda não está ligado a nenhuma sala. O Secretário da EBD liga o professor à sala em “Salas e temas”.</p></div>';
+    }
+    function renderEbdSundayStrip() {
+      const days = ebdRecentSundays(10);
+      if (!days.includes(ebdCallDate) && ebdCallDate <= todayISO()) { days.push(ebdCallDate); days.sort(); }
+      $('ebd-sunday-strip').innerHTML = days.map(d => {
+        const c = ebdClass(ebdCallRoom, d);
+        return `<button type="button" role="listitem" class="sun-chip ${d === ebdCallDate ? 'active' : ''} ${c ? 'done' : 'miss'}" data-action="ebd-pick-date" data-id="${d}" aria-pressed="${d === ebdCallDate}" aria-label="${formatDatePt(d)}: ${c ? 'chamada feita' : 'sem chamada'}"><b>${formatDatePt(d).slice(0, 5)}</b><span>${c ? `✓ ${ebdTotal(c)}` : 'pendente'}</span></button>`;
+      }).join('');
+      const act = $('ebd-sunday-strip').querySelector('.active');
+      if (act) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    function renderEbdRoomStudents(r) {
+      const y = todayISO().slice(0, 4), rows = ebdStudentTable(`${y}-01-01`, todayISO(), r.id);
+      const byId = {}; rows.forEach(o => { byId[o.id] = o; });
+      const ids = ebdStudentIds(r.id).slice().sort(ebdByName);
+      $('ebd-room-students-hint').textContent = `${plural(ids.length, 'aluno matriculado', 'alunos matriculados')}. Presenças em ${y}. Cada aluno fica em uma sala só.`;
+      $('btn-ebd-room-enroll').hidden = !ebdManager();
+      $('ebd-room-students').innerHTML = '<thead><tr><th>Aluno</th><th>Situação</th><th class="text-right">Presenças</th><th class="text-right">Faltas</th><th class="text-right">Justificadas</th><th class="text-right">Frequência</th></tr></thead><tbody>' +
+        (ids.length ? ids.map(id => {
+          const p = ebdPerson(id) || { name: '(cadastro removido)', status: '' }, o = byId[id] || { P: 0, F: 0, J: 0, pct: null };
+          return `<tr><td><span class="cell-strong">${escapeHtml(p.name)}</span></td><td>${p.status ? pstatus(p.status) : ''}</td><td class="text-right">${o.P}</td><td class="text-right">${o.F}</td><td class="text-right">${o.J}</td><td class="text-right"><span class="${o.pct !== null && o.pct < 50 ? 'pct-low' : ''}">${pctTxt(o.pct)}</span></td></tr>`;
+        }).join('') : `<tr><td colspan="6"><span class="muted">Esta sala ainda não tem alunos.${ebdManager() ? ' Use “Matricular alunos”.' : ' O Secretário da EBD faz a matrícula.'}</span></td></tr>`) + '</tbody>';
+    }
+    function renderEbdRoomLessons(r) {
+      const t = todayISO(), y = t.slice(0, 4);
+      const dates = new Set(ebdRecentSundays(4));
+      ebdData().themes.filter(th => th.roomId === r.id).forEach(th => (th.lessons || []).forEach(l => { if (l.date && l.date >= `${y}-01-01`) dates.add(l.date); }));
+      ebdData().specials.forEach(x => { if (x.date >= `${y}-01-01`) dates.add(x.date); });
+      ebdData().classes.forEach(c => { if (c.roomId === r.id && c.date >= `${y}-01-01`) dates.add(c.date); });
+      const list = [...dates].sort().reverse();
+      $('ebd-room-lessons').innerHTML = '<thead><tr><th>Data</th><th>Aula</th><th>Professor(a)</th><th class="text-right">Chamada</th></tr></thead><tbody>' +
+        (list.length ? list.map(d => {
+          const sp = ebdSpecialOn(d), th = ebdThemeOn(r.id, d), l = th ? (th.lessons || []).find(x => x.date === d) : null, c = ebdClass(r.id, d);
+          const title = (c && c.lesson) || (sp ? sp.title : (l && l.title)) || '';
+          const teacher = (c && c.teacher) || (sp ? sp.speaker : (l && l.teacher)) || '';
+          const st = c ? ebdClassStats(c) : null;
+          const action = d > t ? '<span class="muted">próxima</span>'
+            : `<button type="button" class="btn btn-${c ? 'secondary' : 'primary'} btn-sm" data-action="ebd-pick-date" data-id="${d}">${c ? `${st.present.length} de ${st.roster.length} · abrir` : 'Fazer chamada'}</button>`;
+          return `<tr class="${d > t ? '' : ''}${sp ? ' cal-special' : ''}"><td><strong>${escapeHtml(formatDatePt(d))}</strong></td>
+            <td>${sp ? '<span class="cell-sub">Classe única</span>' : (th ? `<span class="cell-sub">${escapeHtml(th.title)}</span>` : '')}<span>${escapeHtml(title || 'a definir')}</span></td>
+            <td>${escapeHtml(teacher)}</td><td class="text-right">${action}</td></tr>`;
+        }).join('') : '<tr><td colspan="4"><span class="muted">Nenhuma aula cadastrada. O tema e as aulas ficam em “Salas e temas”.</span></td></tr>') + '</tbody>';
     }
     function loadEbdCallForm() {
       const r = ebdRoom(ebdCallRoom), c = ebdClass(ebdCallRoom, ebdCallDate);
@@ -5294,7 +5497,8 @@
           ${v === 'j' ? `<span class="why"><input type="text" class="form-control" maxlength="160" placeholder="Motivo (ex.: berçário, louvor, recepção)" value="${escapeHtml(why[id] || '')}" aria-label="Motivo da falta justificada de ${escapeHtml(p.name)}"></span>` : ''}
         </div>`;
       }).join('') : '<p class="modal-text" style="padding:0.75rem">Esta sala ainda não tem alunos. O Secretário da EBD matricula os alunos em “Salas e temas”.</p>';
-      const all = ebdData().people.filter(p => !ids.includes(p.id));
+      const enrolledAny = new Set(ebdData().students.map(x => x.personId));   // aluno de outra sala não entra aqui: cada aluno fica em uma sala só
+      const all = ebdData().people.filter(p => !ids.includes(p.id) && !enrolledAny.has(p.id));
       $('ebd-call-add').innerHTML = '<option value="">Escolha para marcar presente…</option>' +
         all.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
       $('ebd-call-add-group').hidden = !all.length;
@@ -5338,32 +5542,58 @@
     }
 
     // Salas e temas
+    // Salas e temas: uma faixa larga por sala; tema atual em destaque; temas futuros em tabela; anteriores recolhidos
+    let ebdRoomsPastOpen = new Set();
+    // só o Conselho (ou o gestor do sistema) exclui sala; o banco confere de novo
+    const ebdCanDeleteRoom = () => !!currentUser && (currentUser.role === 'admin' || (currentUser.profiles || []).some(p => p === 'conselho' || p === 'secretario'));
     function renderEbdRooms() {
       const mgr = ebdManager(), today = todayISO();
       const rooms = ebdData().rooms.slice().sort((a, b) => (b.active - a.active) || a.sort - b.sort);
+      const period = (t) => t.startDate || t.endDate ? `${t.startDate ? formatDatePt(t.startDate) : '…'} a ${t.endDate ? formatDatePt(t.endDate) : '…'}` : 'sem período';
       $('ebd-rooms').innerHTML = rooms.length ? rooms.map(r => {
-        const themes = ebdData().themes.filter(t => t.roomId === r.id).sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
+        const all = ebdData().themes.filter(t => t.roomId === r.id);
         const cur = ebdThemeOn(r.id, today);
+        const isCur = (t) => cur && cur.id === t.id;
+        const future = all.filter(t => !isCur(t) && (t.startDate || '') > today).sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
+        const past = all.filter(t => !isCur(t) && !future.includes(t)).sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
         const next = cur ? (cur.lessons || []).find(l => l.date >= today) : null;
-        const editable = ebdCanEditRoom(r);
-        const period = (t) => t.startDate || t.endDate ? `${t.startDate ? formatDatePt(t.startDate) : '…'} a ${t.endDate ? formatDatePt(t.endDate) : '…'}` : '';
-        return `<div class="card module-card ebd-room-card">
-          <div><h4>${escapeHtml(r.name)} ${r.active ? '' : '<span class="badge badge-user">inativa</span>'}</h4>
-            <div class="room-meta">
-              ${r.audience ? `<span>${escapeHtml(r.audience)}${r.place ? ` · ${escapeHtml(r.place)}` : ''}</span>` : (r.place ? `<span>${escapeHtml(r.place)}</span>` : '')}
-              <span>Professores: ${escapeHtml(teacherNames(r).join(', ') || 'nenhum login ligado')}</span>
-              <span>${plural(ebdStudentIds(r.id).length, 'aluno matriculado', 'alunos matriculados')}</span>
-              ${cur ? `<span>Tema atual: <strong>${escapeHtml(cur.title)}</strong>${cur.material ? ` (${escapeHtml(cur.material)})` : ''}</span>` : '<span>Sem tema para hoje.</span>'}
-              ${next ? `<span>Próxima lição: ${escapeHtml(formatDatePt(next.date))} · ${escapeHtml(next.title || 'sem título')}</span>` : ''}
-            </div></div>
-          ${themes.length ? `<ul class="theme-list">${themes.map(t => `<li><span class="${cur && cur.id === t.id ? 'current' : ''}">${escapeHtml(t.title)}<span class="cell-sub" style="display:block">${escapeHtml(period(t))} · ${plural((t.lessons || []).length, 'lição', 'lições')}</span></span>
-              <button class="btn btn-secondary btn-sm" data-action="ebd-theme" data-id="${escapeHtml(t.id)}">${editable ? 'Editar' : 'Ver'}</button></li>`).join('')}</ul>` : ''}
-          <div class="room-actions">
-            ${editable ? `<button class="btn btn-secondary btn-sm" data-action="ebd-new-theme" data-id="${escapeHtml(r.id)}">+ Tema</button>` : ''}
-            ${mgr ? `<button class="btn btn-secondary btn-sm" data-action="ebd-students" data-id="${escapeHtml(r.id)}">Alunos</button>
-                     <button class="btn btn-secondary btn-sm" data-action="ebd-room" data-id="${escapeHtml(r.id)}">Editar sala</button>` : ''}
-          </div></div>`;
+        const editable = ebdCanEditRoom(r), open = ebdRoomsPastOpen.has(r.id);
+        const row = (t, tag) => `<tr><td><span class="cell-strong">${escapeHtml(t.title)}</span>${t.material ? `<div class="cell-sub">${escapeHtml(t.material)}</div>` : ''}</td>
+          <td>${escapeHtml(period(t))}</td><td class="text-right">${(t.lessons || []).length}</td><td>${tag}</td>
+          <td class="text-right"><button class="btn btn-secondary btn-sm" data-action="ebd-theme" data-id="${escapeHtml(t.id)}">${editable ? 'Editar' : 'Ver'}</button></td></tr>`;
+        const list = future.map(t => row(t, '<span class="badge badge-active">próximo</span>')).join('') +
+          (open ? past.map(t => row(t, '<span class="badge badge-user">encerrado</span>')).join('') : '');
+        return `<section class="card room-band${r.active ? '' : ' inactive'}">
+          <header class="room-band-head">
+            <div class="room-band-title">
+              <h3>${escapeHtml(r.name)} ${r.active ? '' : '<span class="badge badge-user">inativa</span>'}</h3>
+              <p>${escapeHtml([r.audience, r.place].filter(Boolean).join(' · ') || 'sem público definido')}</p>
+              <p>${ebdReportRooms().some(x => x.id === r.id) ? `<strong>${plural(ebdStudentIds(r.id).length, 'aluno', 'alunos')}</strong> · ` : ''}Professores: ${escapeHtml(teacherNames(r).join(', ') || 'nenhum login ligado')}</p>
+            </div>
+            <div class="room-band-actions">
+              ${editable ? `<button class="btn btn-primary btn-sm" data-action="ebd-new-theme" data-id="${escapeHtml(r.id)}">+ Tema</button>` : ''}
+              ${mgr ? `<button class="btn btn-secondary btn-sm" data-action="ebd-students" data-id="${escapeHtml(r.id)}">Alunos</button>
+                       <button class="btn btn-secondary btn-sm" data-action="ebd-room" data-id="${escapeHtml(r.id)}">Editar sala</button>` : ''}
+              ${ebdCanDeleteRoom() ? `<button class="btn btn-danger btn-sm" data-action="ebd-delete-room" data-id="${escapeHtml(r.id)}">Excluir sala</button>` : ''}
+            </div>
+          </header>
+          <div class="room-band-current">
+            ${cur ? `<div class="grow"><span class="eyebrow">Tema atual</span><strong>${escapeHtml(cur.title)}</strong><span class="cell-sub">${escapeHtml(period(cur))} · ${plural((cur.lessons || []).length, 'lição', 'lições')}${cur.material ? ` · ${escapeHtml(cur.material)}` : ''}</span></div>
+              ${next ? `<div class="grow"><span class="eyebrow">Próxima lição · ${escapeHtml(formatDatePt(next.date))}</span><strong>${escapeHtml(next.title || 'sem título')}</strong>${next.teacher ? `<span class="cell-sub">${escapeHtml(next.teacher)}</span>` : ''}</div>` : ''}
+              <button class="btn btn-secondary btn-sm" data-action="ebd-theme" data-id="${escapeHtml(cur.id)}">${editable ? 'Editar tema' : 'Ver tema'}</button>`
+              : `<div class="grow"><span class="eyebrow">Tema atual</span><span class="muted">Nenhum tema para hoje.${editable ? ' Use “+ Tema”.' : ''}</span></div>`}
+          </div>
+          ${list ? `<div class="table-scroll"><table class="data-table keep-table room-themes"><thead><tr><th>Tema</th><th>Período</th><th class="text-right">Lições</th><th></th><th></th></tr></thead><tbody>${list}</tbody></table></div>` : ''}
+          ${past.length ? `<button type="button" class="link-btn" data-action="ebd-room-past" data-id="${escapeHtml(r.id)}" aria-expanded="${open}">${open ? 'Esconder temas anteriores' : `Ver temas anteriores (${past.length})`}</button>` : ''}
+        </section>`;
       }).join('') : `<div class="card module-card"><h4>Nenhuma sala</h4><p>${mgr ? 'Cadastre as salas no botão “Nova sala”.' : 'O Secretário da EBD ainda não cadastrou as salas.'}</p></div>`;
+    }
+    async function deleteEbdRoomById(id) {
+      const r = ebdRoom(id);
+      if (!r || !ebdCanDeleteRoom()) return;
+      if (ebdData().classes.some(c => c.roomId === r.id)) { showToast('Esta sala já tem chamadas. Em vez de excluir, desmarque “Sala ativa” em Editar sala.', 'error'); return; }
+      if (!await confirmDialog(`Excluir a sala ${r.name}? Os temas dela também serão apagados e os alunos ficam sem sala.`, { title: 'Excluir sala', okLabel: 'Excluir', danger: true })) return;
+      if (await remoteCall('deleteEbdRoom', { id: r.id }, 'Sala excluída.')) { closeModal($('modal-ebd-room')); renderEbd(); }
     }
 
     function openEbdRoomModal(id) {
@@ -5378,7 +5608,7 @@
       const teachers = appData.users.filter(u => u.active && ((u.profiles || []).includes('professor') || (u.profiles || []).includes('secretario_ebd') || (r && r.teacherIds.includes(u.id))));
       $('ebd-room-teachers').innerHTML = teachers.length ? teachers.map(u => `<label class="form-check"><input type="checkbox" value="${escapeHtml(u.id)}" ${r && r.teacherIds.includes(u.id) ? 'checked' : ''}> ${escapeHtml(u.name)}</label>`).join('')
         : '<p class="form-hint" style="margin:0">Nenhum login com a função Professor da EBD ainda.</p>';
-      $('btn-ebd-room-delete').hidden = !r;
+      $('btn-ebd-room-delete').hidden = !r || !ebdCanDeleteRoom();
       openModal('modal-ebd-room', $('ebd-room-name'));
     }
     async function saveEbdRoomFromForm() {
@@ -5388,13 +5618,59 @@
       if (!payload.name) { showToast('Informe o nome da sala.', 'error'); return; }
       if (await remoteCall('upsertEbdRoom', payload, 'Sala salva.')) { closeModal($('modal-ebd-room')); renderEbd(); }
     }
-    async function deleteEbdRoom() {
-      const r = ebdRoom($('ebd-room-id').value);
-      if (!r) return;
-      if (ebdData().classes.some(c => c.roomId === r.id)) { showToast('Esta sala já tem chamadas. Desmarque “Sala ativa” em vez de excluir.', 'error'); return; }
-      if (!await confirmDialog(`Excluir a sala ${r.name}? Os temas dela também serão apagados e os alunos ficam sem sala.`, { title: 'Excluir sala', okLabel: 'Excluir', danger: true })) return;
-      if (await remoteCall('deleteEbdRoom', { id: r.id }, 'Sala excluída.')) { closeModal($('modal-ebd-room')); renderEbd(); }
+    // Professores por sala: troca de quem faz a chamada a cada novo ciclo, todas as salas de uma vez
+    const ebdTeacherUsers = () => appData.users.filter(u => u.active && (u.profiles || []).some(p => p === 'professor' || p === 'secretario_ebd'));
+    function ebdCalendarTeachers(roomId, date) {
+      const th = ebdThemeOn(roomId, date);
+      if (!th) return { th: null, names: [] };
+      const ls = (th.lessons || []).filter(l => l.date >= date).slice(0, 4);
+      const names = [...new Set((ls.length ? ls : th.lessons || []).flatMap(l => String(l.teacher || '').split(/\s*(?:,|;|\/|\se\s)\s*/)).map(x => x.trim()).filter(Boolean))];
+      return { th, names };
     }
+    function openEbdTeachersModal() {
+      if (!ebdManager()) return;
+      if (!$('ebd-teachers-date').value) $('ebd-teachers-date').value = ebdNextSunday(todayISO());
+      renderEbdTeachersRooms(null);
+      openModal('modal-ebd-teachers', $('ebd-teachers-date'));
+    }
+    function renderEbdTeachersRooms(fill) {
+      const date = $('ebd-teachers-date').value || todayISO();
+      const rooms = ebdActiveRooms();
+      const extra = new Set(rooms.flatMap(r => r.teacherIds));
+      const users = appData.users.filter(u => u.active && (ebdTeacherUsers().includes(u) || extra.has(u.id))).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      const cur = {};
+      document.querySelectorAll('#ebd-teachers-rooms [data-room]').forEach(el => { cur[el.dataset.room] = Array.from(el.querySelectorAll('input:checked')).map(i => i.value); });
+      $('ebd-teachers-rooms').innerHTML = rooms.length ? rooms.map(r => {
+        const cal = ebdCalendarTeachers(r.id, date);
+        let sel = cur[r.id] || r.teacherIds;
+        if (fill) {
+          const words = (n) => normalize(n).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !['de', 'da', 'do', 'dos', 'das', 'sem', 'pr', 'pb', 'rev', 'dc', 'diac', 'prof', 'profa'].includes(w));
+          const toks = cal.names.map(words);
+          const hit = users.filter(u => { const w = words(u.name); return toks.some(t => t.length && t.every(x => w.includes(x))); }).map(u => u.id);
+          if (hit.length) sel = hit;
+        }
+        return `<div class="teach-room" data-room="${escapeHtml(r.id)}">
+          <div class="teach-room-head"><div><span class="cell-strong">${escapeHtml(r.name)}</span>${r.audience ? `<div class="cell-sub">${escapeHtml(r.audience)}</div>` : ''}</div>
+            <div class="cell-sub">${cal.th ? `Tema: ${escapeHtml(cal.th.title)}${cal.names.length ? `<br>No calendário: ${escapeHtml(cal.names.join(', '))}` : ''}` : 'Sem tema nesse dia'}</div></div>
+          <div class="teach-chips">${users.length ? users.map(u => `<label class="teach-chip"><input type="checkbox" value="${escapeHtml(u.id)}" ${sel.includes(u.id) ? 'checked' : ''}> ${escapeHtml(u.name)}</label>`).join('') : '<span class="form-hint" style="margin:0">Nenhum login de professor ainda.</span>'}</div>
+        </div>`;
+      }).join('') : '<p class="modal-text">Nenhuma sala ativa.</p>';
+      if (fill) showToast('Marquei os logins que aparecem no calendário. Confira antes de salvar.', 'info');
+    }
+    async function saveEbdTeachers() {
+      const changes = [];
+      document.querySelectorAll('#ebd-teachers-rooms [data-room]').forEach(el => {
+        const r = ebdRoom(el.dataset.room); if (!r) return;
+        const ids = Array.from(el.querySelectorAll('input:checked')).map(i => i.value);
+        const same = ids.length === r.teacherIds.length && ids.every(id => r.teacherIds.includes(id));
+        if (!same) changes.push({ id: r.id, name: r.name, audience: r.audience, place: r.place, active: r.active, teacherIds: ids });
+      });
+      if (!changes.length) { closeModal($('modal-ebd-teachers')); showToast('Nada mudou.', 'info'); return; }
+      for (const c of changes) { if (!(await remoteCall('upsertEbdRoom', c, ''))) return; }
+      showToast(`Professores atualizados em ${plural(changes.length, 'sala', 'salas')}.`);
+      closeModal($('modal-ebd-teachers')); renderEbd();
+    }
+    function deleteEbdRoom() { deleteEbdRoomById($('ebd-room-id').value); }
 
     function openEbdStudentsModal(roomId) {
       const r = ebdRoom(roomId);
@@ -5403,7 +5679,7 @@
       $('ebd-students-room').value = r.id;
       $('ebd-students-search').value = '';
       $('ebd-students-only').checked = false;
-      ebdStudentsSel = new Set(ebdStudentIds(r.id));
+      ebdStudentsSel = new Set(ebdStudentIds(r.id)); ebdStudentsMove = new Set();
       renderEbdStudentsList();
       openModal('modal-ebd-students', $('ebd-students-search'));
     }
@@ -5416,14 +5692,14 @@
         const age = ageOf(p.birthDate);
         return `<label><input type="checkbox" value="${escapeHtml(p.id)}" ${ebdStudentsSel.has(p.id) ? 'checked' : ''}>
           <span class="grow">${escapeHtml(p.name)}${age !== null ? ` <span class="cell-sub" style="display:inline">· ${age} anos</span>` : ''}</span>
-          ${other ? `<span class="where">em ${escapeHtml(other.name)}</span>` : ''}${pstatus(p.status)}</label>`;
+          ${other ? `<span class="where">${ebdStudentsMove.has(p.id) ? 'vai sair de' : 'já está em'} ${escapeHtml(other.name)}</span>` : ''}${pstatus(p.status)}</label>`;
       }).join('') || '<p class="modal-text" style="padding:0.75rem">Ninguém encontrado.</p>';
       $('ebd-students-count').textContent = `${plural(ebdStudentsSel.size, 'aluno marcado', 'alunos marcados')}`;
     }
     async function saveEbdStudents() {
       const roomId = $('ebd-students-room').value, r = ebdRoom(roomId);
       if (!r) return;
-      if (await remoteCall('setEbdStudents', { roomId, personIds: Array.from(ebdStudentsSel) }, `${r.name}: ${plural(ebdStudentsSel.size, 'aluno', 'alunos')}.`)) {
+      if (await remoteCall('setEbdStudents', { roomId, personIds: Array.from(ebdStudentsSel), moveIds: Array.from(ebdStudentsMove) }, `${r.name}: ${plural(ebdStudentsSel.size, 'aluno', 'alunos')}.`)) {
         closeModal($('modal-ebd-students')); renderEbd();
       }
     }
@@ -5546,15 +5822,29 @@
 
       if (ebdRepKind === 'students') {
         const rows = ebdStudentTable(from, to, roomId).filter(o => roomId || visIds.has(o.room));
-        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com chamada de ${period}. A posição conta só as presenças; empate fica em ordem alfabética. Frequência é só informativa.`;
+        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com chamada de ${period}. A posição conta só as presenças; empate fica em ordem alfabética. Frequência é só informativa. Toque no nome para ver a frequência detalhada.`;
         ebdRepCsv = [['Posição', 'Aluno', 'Sala', 'Aulas', 'Presenças', 'Faltas', 'Justificadas', 'Frequência (%)']];
         tbl.innerHTML = '<thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Aulas</th><th class="text-right">Presenças</th><th class="text-right">Faltas</th><th class="text-right">Justificadas</th><th class="text-right">Frequência</th></tr></thead><tbody>' +
           (rows.length ? rows.map((o, i) => {
             ebdRepCsv.push([i + 1, o.name, ebdRoomName(o.room), o.aulas, o.P, o.F, o.J, o.pct === null ? '' : String(o.pct).replace('.', ',')]);
-            return `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><span class="cell-strong">${escapeHtml(o.name)}</span></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
+            return `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><button type="button" class="name-btn" data-action="ebd-student-detail" data-id="${escapeHtml(o.id)}" title="Ver frequência detalhada">${escapeHtml(o.name)}</button></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
               <td data-label="Aulas" class="text-right">${o.aulas}</td><td data-label="Presenças" class="text-right"><strong>${o.P}</strong></td><td data-label="Faltas" class="text-right">${o.F}</td>
               <td data-label="Justificadas" class="text-right">${o.J}</td><td data-label="Frequência" class="text-right"><span class="${o.pct !== null && o.pct < 50 ? 'pct-low' : ''}">${pctTxt(o.pct)}</span></td></tr>`;
           }).join('') : '<tr><td colspan="8"><span class="muted">Nenhuma chamada no período.</span></td></tr>') + '</tbody>';
+      }
+
+      if (ebdRepKind === 'absent') {
+        const rows = ebdAbsentRanking(from, to, roomId).filter(o => roomId || visIds.has(o.room));
+        hint.textContent = `${plural(rows.length, 'aluno', 'alunos')} com faltas de ${period}, de quem mais faltou para quem menos faltou. Falta justificada não conta. % de faltas = faltas ÷ (presenças + faltas). Toque no nome para ver as datas.`;
+        ebdRepCsv = [['Posição', 'Aluno', 'Sala', 'Faltas', '% de faltas', 'Presenças', 'Justificadas', 'Aulas', 'Faltou as 3 últimas']];
+        tbl.innerHTML = '<thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Faltas</th><th class="text-right">% de faltas</th><th class="text-right">Presenças</th><th class="text-right">Justificadas</th><th class="text-right">Aulas</th></tr></thead><tbody>' +
+          (rows.length ? rows.map((o, i) => {
+            const three = ebdThreeInARow(o.id, o.room);
+            ebdRepCsv.push([i + 1, o.name, ebdRoomName(o.room), o.F, String(o.fpct).replace('.', ','), o.P, o.J, o.aulas, three ? 'sim' : '']);
+            return `<tr><td data-label="Posição">${i + 1}º</td><td data-label="Aluno"><button type="button" class="name-btn" data-action="ebd-student-detail" data-id="${escapeHtml(o.id)}" title="Ver frequência detalhada">${escapeHtml(o.name)}</button>${three ? ' <span class="badge badge-user">3 seguidas</span>' : ''}</td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
+              <td data-label="Faltas" class="text-right"><strong>${o.F}</strong></td><td data-label="% de faltas" class="text-right"><span class="${o.fpct >= 50 ? 'pct-low' : ''}">${pctTxt(o.fpct)}</span></td>
+              <td data-label="Presenças" class="text-right">${o.P}</td><td data-label="Justificadas" class="text-right">${o.J}</td><td data-label="Aulas" class="text-right">${o.aulas}</td></tr>`;
+          }).join('') : '<tr><td colspan="8"><span class="muted">Ninguém faltou sem justificativa no período.</span></td></tr>') + '</tbody>';
       }
 
       if (ebdRepKind === 'rooms') {
@@ -5570,7 +5860,55 @@
           }).join('') : '<tr><td colspan="8"><span class="muted">Nenhuma sala.</span></td></tr>') + '</tbody>';
       }
     }
-    const EBD_REP_TITLES = { date: 'Presença por data', students: 'Ranking de presença dos alunos', rooms: 'Ranking de presença das salas' };
+    // Frequência detalhada de um aluno: uma linha por domingo com chamada em que ele estava na lista ou veio
+    function ebdStudentDays(pid, from, to) {
+      const byDate = {};
+      ebdData().classes.filter(c => c.date >= from && c.date <= to).forEach(c => {
+        const st = ebdClassStats(c);
+        let v = null;
+        if (st.present.includes(pid) || st.extra.includes(pid)) v = 'P';
+        else if (st.justified.includes(pid)) v = 'J';
+        else if (st.absent.includes(pid)) v = 'F';
+        if (!v) return;
+        const cur = byDate[c.date];
+        if (!cur || v === 'P' || (v === 'J' && cur.v === 'F')) byDate[c.date] = { date: c.date, v, c, reason: v === 'J' ? ((c.reasons || {})[pid] || '') : '' };
+      });
+      return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+    }
+    let ebdStudentOpen = '';
+    function ebdStudentHtml(pid, forPrint) {
+      const p = ebdPerson(pid) || {}, from = ebdRepFrom, to = ebdRepTo, days = ebdStudentDays(pid, from, to);
+      const n = { P: 0, F: 0, J: 0 }; days.forEach(d => n[d.v]++);
+      const base = n.P + n.F, pct = base ? Math.round(n.P * 1000 / base) / 10 : null;
+      const lbl = { P: 'Presente', F: 'Faltou', J: 'Falta justificada' };
+      const rows = days.map(d => {
+        const c = d.c, sp = ebdSpecialOn(d.date), th = ebdData().themes.find(x => x.id === c.themeId) || ebdThemeOn(c.roomId, d.date);
+        const sub = [sp ? `Classe única: ${sp.title}` : (th ? th.title : ''), c.teacher].filter(Boolean).join(' · ');
+        return `<tr><td data-label="Data"><span class="cell-strong">${escapeHtml(formatDatePt(d.date))}</span><div class="st-${d.v}">${lbl[d.v]}</div>${d.reason ? `<div class="cell-sub">${escapeHtml(d.reason)}</div>` : ''}</td>
+          <td data-label="Aula">${escapeHtml(c.lesson || '—')}<div class="cell-sub">${escapeHtml([ebdRoomName(c.roomId), sub].filter(Boolean).join(' · '))}</div></td></tr>`;
+      }).join('');
+      const presentDates = days.filter(d => d.v === 'P').map(d => formatDatePt(d.date).slice(0, 5));
+      return `<div class="stu-totals"><div><b>${n.P}</b><span>presenças</span></div><div><b>${n.F}</b><span>faltas</span></div><div><b>${n.J}</b><span>justificadas</span></div><div><b>${pctTxt(pct)}</b><span>frequência</span></div></div>
+        <p class="form-hint" style="margin:0 0 0.75rem"><strong>Presente em:</strong> ${presentDates.length ? escapeHtml(presentDates.join(', ')) : 'nenhuma data no período'}.</p>
+        <div class="table-scroll"><table class="data-table grid-table keep-table"><thead><tr><th>Data e situação</th><th>Aula</th></tr></thead><tbody>
+        ${rows || '<tr><td colspan="2"><span class="muted">Nenhuma chamada deste aluno no período.</span></td></tr>'}</tbody></table></div>`;
+    }
+    function openEbdStudent(pid) {
+      const p = ebdPerson(pid); if (!p) return;
+      ebdStudentOpen = pid;
+      if (!ebdRepFrom) { const t = todayISO(); ebdRepFrom = `${t.slice(0, 4)}-01-01`; ebdRepTo = t; }
+      const st = ebdData().students.find(s => s.personId === pid);
+      $('modal-ebd-student-title').textContent = p.name;
+      $('modal-ebd-student-sub').textContent = `${st ? ebdRoomName(st.roomId) + ' · ' : ''}${formatDatePt(ebdRepFrom)} a ${formatDatePt(ebdRepTo)}`;
+      $('ebd-student-body').innerHTML = ebdStudentHtml(pid);
+      openModal('modal-ebd-student', $('btn-ebd-student-print'));
+    }
+    function printEbdStudent() {
+      const p = ebdPerson(ebdStudentOpen); if (!p) return;
+      ebdPrint(`Frequência · ${p.name}`, ebdPrintHead(`Frequência de ${p.name} · ${$('modal-ebd-student-sub').textContent}`) + ebdStudentHtml(ebdStudentOpen),
+        '.stu-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; } .stu-totals div { border: 1px solid #bbb; padding: 6px; } .stu-totals b { display: block; font-size: 16px; } .form-hint { margin: 0 0 10px; }');
+    }
+    const EBD_REP_TITLES = { date: 'Presença por data', students: 'Ranking de presença dos alunos', absent: 'Ranking de faltas dos alunos', rooms: 'Ranking de presença das salas' };
     function ebdRepTitle() {
       const r = $('ebd-rep-room').value && !$('ebd-rep-room').disabled ? ` · ${ebdRoomName($('ebd-rep-room').value)}` : '';
       return `${EBD_REP_TITLES[ebdRepKind]}${r} · ${formatDatePt(ebdRepFrom)} a ${formatDatePt(ebdRepTo)}`;
@@ -5633,7 +5971,7 @@
               ${mgr ? `<button type="button" class="btn btn-secondary btn-sm" data-action="ebd-award" data-id="${escapeHtml(aw.id)}">Editar</button>` : ''}
             </div></div>
           <div class="table-scroll"><table class="data-table grid-table keep-table" id="award-table-${escapeHtml(aw.id)}"><thead><tr><th>#</th><th>Aluno</th><th>Sala</th><th class="text-right">Presenças</th><th class="text-right">Faltas</th><th class="text-right">Justificadas</th><th class="text-right">Frequência</th></tr></thead><tbody>
-            ${w.list.length ? w.list.map((o, i) => `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><span class="cell-strong">${escapeHtml(o.name)}</span></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
+            ${w.list.length ? w.list.map((o, i) => `<tr><td data-label="Posição">${medal(i)}</td><td data-label="Aluno"><button type="button" class="name-btn" data-action="ebd-student-detail" data-id="${escapeHtml(o.id)}" title="Ver frequência detalhada">${escapeHtml(o.name)}</button></td><td data-label="Sala">${escapeHtml(ebdRoomName(o.room))}</td>
               <td data-label="Presenças" class="text-right">${o.P}</td><td data-label="Faltas" class="text-right">${o.F}</td><td data-label="Justificadas" class="text-right">${o.J}</td><td data-label="Frequência" class="text-right"><strong>${pctTxt(o.pct)}</strong></td></tr>`).join('')
               : `<tr><td colspan="7"><span class="muted">${aw.startDate > t ? 'O período ainda não começou.' : 'Ninguém alcançou a frequência mínima ainda.'}</span></td></tr>`}
           </tbody></table></div>
@@ -6191,13 +6529,14 @@
       window.addEventListener('popstate', () => { if (currentUser && navStack.length) navRestore(); });
       // abas internas (EBD, Financeiro, relatórios) também contam como tela anterior
       document.addEventListener('click', (e) => {
-        const t = e.target.closest('[data-ebd-tab], [data-fin-tab], [data-ebd-rep], [data-ebd-go], [data-action="ebd-call"]');
+        const t = e.target.closest('[data-ebd-tab], [data-fin-tab], [data-ebd-rep], [data-ebd-go], [data-action="ebd-call"], [data-action="ebd-enter-room"], #btn-ebd-leave-room, [data-ebd-sub]');
         if (!t || t.disabled) return;
         const d = t.dataset;
         if (d.ebdTab && d.ebdTab === ebdTab) return;
         if (d.ebdGo && d.ebdGo === ebdTab) return;
         if (d.finTab && d.finTab === finTab) return;
         if (d.ebdRep && d.ebdRep === ebdRepKind) return;
+        if (d.ebdSub && d.ebdSub === ebdSub) return;
         navPush();
       }, true);
       setupTopScrollbars();
@@ -6230,10 +6569,16 @@
       document.querySelectorAll('[data-ebd-tab]').forEach(b => b.addEventListener('click', () => { ebdTab = b.dataset.ebdTab; renderEbd(); }));
       $('ebd-date').addEventListener('change', (e) => { if (e.target.value) { ebdDate = e.target.value; renderEbdSunday(); } });
       $('btn-ebd-new-room').addEventListener('click', () => openEbdRoomModal());
+      $('btn-ebd-teachers').addEventListener('click', openEbdTeachersModal);
+      $('btn-ebd-teachers-fill').addEventListener('click', () => renderEbdTeachersRooms(true));
+      $('ebd-teachers-date').addEventListener('change', () => renderEbdTeachersRooms(false));
+      $('form-ebd-teachers').addEventListener('submit', (e) => { e.preventDefault(); saveEbdTeachers(); });
       $('form-ebd-room').addEventListener('submit', (e) => { e.preventDefault(); saveEbdRoomFromForm(); });
       $('btn-ebd-room-delete').addEventListener('click', deleteEbdRoom);
-      $('ebd-call-room').addEventListener('change', (e) => { ebdCallRoom = e.target.value; loadEbdCallForm(); });
-      $('ebd-call-date').addEventListener('change', (e) => { if (e.target.value) { ebdCallDate = e.target.value; loadEbdCallForm(); } });
+      $('btn-ebd-leave-room').addEventListener('click', () => { ebdRoomOpen = false; renderEbd(); window.scrollTo(0, 0); });
+      document.querySelectorAll('[data-ebd-sub]').forEach(b => b.addEventListener('click', () => { ebdSub = b.dataset.ebdSub; renderEbd(); }));
+      $('btn-ebd-room-enroll').addEventListener('click', () => openEbdStudentsModal(ebdCallRoom));
+      $('ebd-call-date').addEventListener('change', (e) => { if (e.target.value) { ebdCallDate = e.target.value; renderEbdSundayStrip(); loadEbdCallForm(); } });
       $('ebd-call-list').addEventListener('change', (e) => {
         if (e.target.type !== 'radio') return;
         const li = e.target.closest('.call-line');
@@ -6260,7 +6605,21 @@
       $('btn-ebd-call-delete').addEventListener('click', deleteEbdCall);
       $('ebd-students-search').addEventListener('input', renderEbdStudentsList);
       $('ebd-students-only').addEventListener('change', renderEbdStudentsList);
-      $('ebd-students-list').addEventListener('change', (e) => { if (e.target.checked) ebdStudentsSel.add(e.target.value); else ebdStudentsSel.delete(e.target.value); $('ebd-students-count').textContent = plural(ebdStudentsSel.size, 'aluno marcado', 'alunos marcados'); });
+      $('ebd-students-list').addEventListener('change', async (e) => {
+        const id = e.target.value, roomId = $('ebd-students-room').value;
+        if (e.target.checked) {
+          const cur = ebdData().students.find(x => x.personId === id);
+          if (cur && cur.roomId !== roomId && !ebdStudentsMove.has(id)) {
+            const p = ebdPerson(id) || { name: 'Este aluno' }, from = ebdRoom(cur.roomId), to = ebdRoom(roomId);
+            e.target.checked = false;
+            if (!await confirmDialog(`${p.name} já é aluno(a) de ${from ? from.name : 'outra sala'}. Cada aluno fica em uma sala só. Mudar para ${to ? to.name : 'esta sala'}? Ele(a) sai de ${from ? from.name : 'lá'}.`, { title: 'Aluno em outra sala', okLabel: 'Mudar de sala' })) return;
+            e.target.checked = true;
+            ebdStudentsMove.add(id);
+          }
+          ebdStudentsSel.add(id);
+        } else { ebdStudentsSel.delete(id); ebdStudentsMove.delete(id); }
+        $('ebd-students-count').textContent = plural(ebdStudentsSel.size, 'aluno marcado', 'alunos marcados');
+      });
       $('form-ebd-students').addEventListener('submit', (e) => { e.preventDefault(); saveEbdStudents(); });
       $('btn-ebd-add-lesson').addEventListener('click', () => { $('ebd-lessons').insertAdjacentHTML('beforeend', lessonRowHtml({})); });
       $('btn-ebd-sundays').addEventListener('click', fillEbdSundays);
@@ -6272,6 +6631,7 @@
         if (el.id === 'ebd-rep-to' && el.value) ebdRepTo = el.value;
         renderEbdRep();
       }));
+      $('btn-ebd-student-print').addEventListener('click', printEbdStudent);
       document.querySelectorAll('[data-ebd-rep]').forEach(b => b.addEventListener('click', () => { ebdRepKind = b.dataset.ebdRep; renderEbdRep(); }));
       $('btn-ebd-rep-csv').addEventListener('click', exportEbdRepCsv);
       $('btn-ebd-rep-print').addEventListener('click', () => ebdPrint(ebdRepTitle(), ebdPrintHead(ebdRepTitle()) + $('ebd-rep-table').outerHTML));
@@ -6290,7 +6650,11 @@
       $('btn-ebd-new-award').addEventListener('click', () => openEbdAwardModal());
       $('form-ebd-award').addEventListener('submit', (e) => { e.preventDefault(); saveEbdAwardFromForm(); });
       $('btn-ebd-award-delete').addEventListener('click', deleteEbdAward);
-      document.querySelectorAll('[data-ebd-go]').forEach(b => b.addEventListener('click', () => { ebdTab = b.dataset.ebdGo; renderEbd(); window.scrollTo(0, 0); }));
+      document.querySelectorAll('[data-ebd-go]').forEach(b => {
+        const go = () => { ebdTab = b.dataset.ebdGo; if (b.dataset.ebdGoRep) ebdRepKind = b.dataset.ebdGoRep; renderEbd(); window.scrollTo(0, 0); };
+        b.addEventListener('click', go);
+        if (b.getAttribute('role') === 'button') b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navPush(); go(); } });
+      });
       document.querySelectorAll('[data-ffilter]').forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', () => renderFinEntries()));
       $('btn-fin-new').addEventListener('click', () => openFinEntryModal());
       $('btn-fin-import').addEventListener('click', () => $('fin-import-file').click());
@@ -6415,14 +6779,19 @@
           case 'drop-fin-file': { finPendingFiles.splice(Number(id), 1); const eid = $('fin-entry-id').value; renderFinFiles(eid ? finData().entries.find(x => x.id === eid) : null); break; }
           case 'edit-fin-account': openFinAccountModal(id); break;
           case 'edit-fin-category': openFinCategoryModal(id); break;
-          case 'ebd-call': ebdCallRoom = id; ebdCallDate = ebdDate || ebdLastSunday(); ebdTab = 'call'; renderEbd(); window.scrollTo(0, 0); break;
+          case 'ebd-call': ebdCallRoom = id; ebdRoomOpen = true; ebdSub = 'call'; ebdCallDate = ebdDate || ebdLastSunday(); ebdTab = 'call'; renderEbd(); window.scrollTo(0, 0); break;
+          case 'ebd-enter-room': ebdCallRoom = id; ebdRoomOpen = true; ebdSub = 'call'; ebdCallDate = ebdLastSunday(); renderEbd(); window.scrollTo(0, 0); break;
+          case 'ebd-pick-date': ebdCallDate = id; ebdSub = 'call'; renderEbd(); break;
           case 'ebd-room': openEbdRoomModal(id); break;
+          case 'ebd-delete-room': deleteEbdRoomById(id); break;
+          case 'ebd-room-past': if (ebdRoomsPastOpen.has(id)) ebdRoomsPastOpen.delete(id); else ebdRoomsPastOpen.add(id); renderEbdRooms(); break;
           case 'ebd-students': openEbdStudentsModal(id); break;
           case 'ebd-theme': openEbdThemeModal(id); break;
           case 'ebd-new-theme': openEbdThemeModal(null, id); break;
           case 'ebd-special': openEbdSpecialModal(id); break;
           case 'ebd-award': openEbdAwardModal(id); break;
           case 'ebd-award-print': printEbdAward(id, false); break;
+          case 'ebd-student-detail': openEbdStudent(id); break;
           case 'ebd-award-cert': printEbdAward(id, true); break;
           case 'ebd-rep-names': if (ebdRepOpen.has(id)) ebdRepOpen.delete(id); else ebdRepOpen.add(id); renderEbdRep(); break;
         }
