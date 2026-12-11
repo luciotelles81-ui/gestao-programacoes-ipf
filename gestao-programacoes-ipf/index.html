@@ -387,6 +387,11 @@
     .ebd-cal { table-layout: fixed; width: 100%; }
     .ebd-cal th, .ebd-cal td { vertical-align: top; font-size: 0.85rem; overflow-wrap: anywhere; word-break: normal; }
     .ebd-cal col.cal-date-col { width: 84px; }
+    .ebd-cal thead th, .ebd-cal thead th:first-child { background: var(--sidebar-active); color: #fff; vertical-align: middle; text-transform: none; letter-spacing: 0; padding: 0.75rem 0.7rem; border-bottom: 0; }
+    .ebd-cal thead th + th { border-left: 1px solid rgba(255, 255, 255, 0.18); }
+    .ebd-cal thead th.cal-date-th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; color: rgba(255, 255, 255, 0.85); }
+    .ebd-cal .cal-room-name { display: block; font-size: 0.98rem; font-weight: 700; color: #fff; line-height: 1.25; }
+    .ebd-cal .cal-room-aud { display: block; font-size: 0.76rem; font-weight: 400; color: rgba(255, 255, 255, 0.82); margin-top: 0.1rem; }
     .ebd-cal td, .ebd-cal th, .ebd-cal .cal-edit, .ebd-cal .cal-edit span { white-space: normal; }
     .ebd-cal td:first-child { white-space: nowrap; }
     .ebd-cal td:not(:first-child) { padding-right: 0.9rem; }
@@ -5302,7 +5307,7 @@
       const list = [...dates].sort();
       const mgr = ebdManager() && can('ebd', 2);
       $('ebd-cal-table').style.minWidth = `${84 + Math.max(rooms.length, 1) * 140}px`;
-      const head = `<colgroup><col class="cal-date-col">${rooms.map(() => '<col>').join('')}</colgroup><thead><tr><th>Data</th>${rooms.map(r => `<th>${escapeHtml(r.name)}${r.audience ? `<div class="cell-sub" style="font-weight:400">${escapeHtml(r.audience)}</div>` : ''}</th>`).join('')}</tr></thead>`;
+      const head = `<colgroup><col class="cal-date-col">${rooms.map(() => '<col>').join('')}</colgroup><thead><tr><th class="cal-date-th">Data</th>${rooms.map(r => `<th><span class="cal-room-name">${escapeHtml(r.name)}</span>${r.audience ? `<span class="cal-room-aud">${escapeHtml(r.audience)}</span>` : ''}</th>`).join('')}</tr></thead>`;
       let lastMonth = '';
       const body = list.map(d => {
         const sp = ebdSpecialOn(d), m = d.slice(0, 7);
