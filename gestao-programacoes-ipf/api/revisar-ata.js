@@ -69,9 +69,11 @@ module.exports = async function handler(req, res) {
     const j = await r.json().catch(() => null);
     if (!r.ok || !j) {
       const msg = (j && j.error && (j.error.message || j.error)) || ('erro ' + r.status);
-      const friendly = r.status === 402 || /credit|balance|payment/i.test(String(msg))
-        ? 'O crédito gratuito da IA deste mês acabou. Use “Revisar no Claude” até o crédito renovar.'
-        : 'A IA não respondeu agora (' + String(msg).slice(0, 200) + '). Tente de novo em instantes.';
+      console.error('[revisar-ata] AI Gateway', r.status, MODEL, JSON.stringify(j || {}).slice(0, 1500));
+      const detail = ' [' + r.status + ': ' + String(typeof msg === 'string' ? msg : JSON.stringify(msg)).slice(0, 300) + ']';
+      const friendly = (r.status === 402 || /credit|balance|payment|insufficient/i.test(String(msg))
+        ? 'A Vercel recusou o pedido por falta de crédito da IA. Use “Revisar no Claude” enquanto isso.'
+        : 'A IA não respondeu agora. Tente de novo em instantes.') + detail;
       return send(502, { ok: false, error: friendly });
     }
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
