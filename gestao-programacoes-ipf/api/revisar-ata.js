@@ -5,7 +5,10 @@
 // e grava a revisão na ata (ação reviewSave), como já faz com a resposta colada do claude.ai.
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://vocwzltpsrobahemhdic.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_yTAx09CDvPFhssxpH-o2hg__n1rBnkt';
-const MODEL = process.env.CONSELHO_IA_MODEL || 'anthropic/claude-sonnet-5.5';
+// Tenta do melhor para o mais simples: o crédito gratuito da Vercel não libera todos os modelos.
+const MODELS = (process.env.CONSELHO_IA_MODEL ? [process.env.CONSELHO_IA_MODEL] : [])
+  .concat(['anthropic/claude-sonnet-5.5', 'anthropic/claude-sonnet-5', 'anthropic/claude-haiku-5.5', 'anthropic/claude-haiku-4.5']);
+const MODEL_NAMES = { 'anthropic/claude-sonnet-5.5': 'Claude Sonnet 5.5', 'anthropic/claude-sonnet-5': 'Claude Sonnet 5', 'anthropic/claude-haiku-5.5': 'Claude Haiku 5.5', 'anthropic/claude-haiku-4.5': 'Claude Haiku 4.5' };
 const MAX_FILE_B64 = 14 * 1024 * 1024; // soma dos anexos enviados à IA
 
 async function rpc(action, token, payload) {
@@ -57,28 +60,37 @@ module.exports = async function handler(req, res) {
 
     const key = process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN;
     if (!key) return send(500, { ok: false, error: 'A IA ainda não está ligada neste site (AI Gateway da Vercel).' });
-    const r = await fetch('https://ai-gateway.vercel.sh/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({
-        model: MODEL, max_tokens: 12000,
-        system: 'Você é um secretário de concílio experiente da Igreja Presbiteriana do Brasil e revisa atas do Conselho com base no Regulamento para Confecção de Atas e no Manual Presbiteriano. Responda em português do Brasil, somente com o JSON pedido.',
-        messages: [{ role: 'user', content }]
-      })
-    });
-    const j = await r.json().catch(() => null);
+    const system = 'Você é um secretário de concílio experiente da Igreja Presbiteriana do Brasil e revisa atas do Conselho com base no Regulamento para Confecção de Atas e no Manual Presbiteriano. Responda em português do Brasil, somente com o JSON pedido.';
+    let r, j, model;
+    for (model of MODELS) {
+      r = await fetch('https://ai-gateway.vercel.sh/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model, max_tokens: 12000, system, messages: [{ role: 'user', content }] })
+      });
+      j = await r.json().catch(() => null);
+      const m = String((j && j.error && (j.error.message || j.error)) || '');
+      // modelo fora do plano gratuito ou indisponível: tenta o próximo
+      if ((r.status === 403 && /free tier|access to this model/i.test(m)) || r.status === 404) {
+        console.error('[revisar-ata] pulando', model, r.status, m.slice(0, 200));
+        continue;
+      }
+      break;
+    }
     if (!r.ok || !j) {
       const msg = (j && j.error && (j.error.message || j.error)) || ('erro ' + r.status);
-      console.error('[revisar-ata] AI Gateway', r.status, MODEL, JSON.stringify(j || {}).slice(0, 1500));
+      console.error('[revisar-ata] AI Gateway', r.status, model, JSON.stringify(j || {}).slice(0, 1500));
       const detail = ' [' + r.status + ': ' + String(typeof msg === 'string' ? msg : JSON.stringify(msg)).slice(0, 300) + ']';
-      const friendly = (r.status === 402 || /credit|balance|payment|insufficient/i.test(String(msg))
+      const friendly = (/free tier|access to this model/i.test(String(msg))
+        ? 'O crédito gratuito da Vercel não libera nenhum modelo de IA usado aqui. Use “Revisar no Claude” enquanto isso.'
+        : r.status === 402 || /credit|balance|payment|insufficient/i.test(String(msg))
         ? 'A Vercel recusou o pedido por falta de crédito da IA. Use “Revisar no Claude” enquanto isso.'
         : 'A IA não respondeu agora. Tente de novo em instantes.') + detail;
       return send(502, { ok: false, error: friendly });
     }
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     if (j.stop_reason === 'max_tokens') return send(502, { ok: false, error: 'A resposta da IA ficou longa demais e foi cortada. Tente de novo.' });
-    return send(200, { ok: true, text, model: 'Claude Sonnet 5.5 (IA do sistema)', usage: j.usage || null });
+    return send(200, { ok: true, text, model: (MODEL_NAMES[model] || model) + ' (IA do sistema)', usage: j.usage || null });
   } catch (e) {
     return send(e.status || 500, { ok: false, error: e.message || 'Falha na revisão.', code: e.code });
   }
