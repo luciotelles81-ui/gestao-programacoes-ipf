@@ -197,6 +197,35 @@ create table if not exists public.ipf_ebd_classes (
   unique (room_id, date)
 );
 create index if not exists ipf_ebd_classes_date_idx on public.ipf_ebd_classes (date);
+-- chamada com falta justificada (aluno servindo em outro trabalho da igreja na hora da aula) e retrato dos alunos da sala no dia
+alter table public.ipf_ebd_classes add column if not exists justified text[] not null default '{}';
+alter table public.ipf_ebd_classes add column if not exists reasons   jsonb  not null default '{}'::jsonb; -- {personId: motivo}
+alter table public.ipf_ebd_classes add column if not exists roster    text[] not null default '{}';     -- alunos da sala quando a chamada foi salva
+-- domingos de classe única: todas as salas juntas, com tema e preletor próprios
+create table if not exists public.ipf_ebd_specials (
+  id          text primary key,
+  date        text not null unique,
+  title       text not null,
+  speaker     text not null default '',
+  place       text not null default '',
+  notes       text not null default '',
+  updated_at  timestamptz not null default now(),
+  updated_by  text not null default ''
+);
+-- prêmios de frequência: período, frequência mínima e quantos premiados
+create table if not exists public.ipf_ebd_awards (
+  id          text primary key,
+  title       text not null,
+  prize       text not null default '',
+  start_date  text not null,
+  end_date    text not null,
+  min_pct     int not null default 90,
+  top_n       int not null default 0,              -- 0 = todos que alcançarem a frequência mínima
+  room_id     text references public.ipf_ebd_rooms (id) on delete set null,  -- vazio = todas as salas
+  notes       text not null default '',
+  updated_at  timestamptz not null default now(),
+  updated_by  text not null default ''
+);
 
 -- contas e categorias iniciais, iguais às da planilha do caixa (o tesoureiro pode mudar depois)
 insert into public.ipf_fin_accounts (id, name, parent_id, kind, sort) values
@@ -286,6 +315,16 @@ create table if not exists public.ipf_log (
 );
 create index if not exists ipf_log_at_idx on public.ipf_log (at desc);
 
+-- índices das chaves estrangeiras (recomendação do Supabase; deixam exclusões e filtros mais rápidos)
+create index if not exists ipf_fin_accounts_parent_idx   on public.ipf_fin_accounts (parent_id);
+create index if not exists ipf_fin_entries_account_idx   on public.ipf_fin_entries (account_id);
+create index if not exists ipf_fin_entries_to_account_idx on public.ipf_fin_entries (to_account_id);
+create index if not exists ipf_fin_entries_category_idx  on public.ipf_fin_entries (category_id);
+create index if not exists ipf_ebd_students_room_idx     on public.ipf_ebd_students (room_id);
+create index if not exists ipf_ebd_themes_room_idx       on public.ipf_ebd_themes (room_id);
+create index if not exists ipf_ebd_classes_theme_idx     on public.ipf_ebd_classes (theme_id);
+create index if not exists ipf_ebd_awards_room_idx       on public.ipf_ebd_awards (room_id);
+
 create table if not exists public.ipf_sessions (
   token      uuid primary key default gen_random_uuid(),
   user_id    text not null,
@@ -333,7 +372,7 @@ declare t text;
 begin
   foreach t in array array['ipf_users','ipf_ministries','ipf_events','ipf_log','ipf_sessions','ipf_login_fails','ipf_outbox','ipf_settings','ipf_people',
                         'ipf_fin_accounts','ipf_fin_categories','ipf_fin_entries','ipf_fin_files',
-                        'ipf_ebd_rooms','ipf_ebd_themes','ipf_ebd_students','ipf_ebd_classes'] loop
+                        'ipf_ebd_rooms','ipf_ebd_themes','ipf_ebd_students','ipf_ebd_classes','ipf_ebd_specials','ipf_ebd_awards'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
@@ -384,7 +423,7 @@ end $$;
 
 -- funções na igreja que um login pode ter (além de administrador = gestor/dono do sistema)
 create or replace function public.ipf_profile_names() returns jsonb
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select '{"conselho":"Conselho (pastores e presbíteros)","secretario":"Secretário do Conselho",
            "tesoureiro":"Tesoureiro","professor":"Professor da EBD","secretario_ebd":"Secretário da EBD",
            "lider":"Líder de ministério ou sociedade"}'::jsonb
@@ -558,11 +597,58 @@ language sql stable set search_path = public as $$
         order by lower(x.name)) from ipf_people x
         where (ipf_ebd_manager(me) or (ipf_access(me) ->> 'ebd')::int = 1) and x.status not in ('ex_membro','falecido')
            or x.id in (select s.person_id from ipf_ebd_students s where s.room_id in (select id from mine))
-           or x.id in (select unnest(c.present) from ipf_ebd_classes c where c.room_id in (select id from mine))), '[]'::jsonb),
+           or x.id in (select unnest(c.present || c.justified || c.roster) from ipf_ebd_classes c where c.room_id in (select id from mine))), '[]'::jsonb),
     'classes', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'roomId', c.room_id, 'date', c.date, 'themeId', coalesce(c.theme_id, ''),
         'lesson', c.lesson, 'teacher', c.teacher, 'present', to_jsonb(c.present), 'visitors', c.visitors, 'visitorNames', c.visitor_names,
         'bibles', c.bibles, 'offering', c.offering, 'notes', c.notes, 'nCom', c.n_com, 'nNaoCom', c.n_naocom, 'nVisit', c.n_visit,
-        'updatedAt', ipf_iso(c.updated_at), 'updatedBy', c.updated_by) order by c.date, c.room_id) from ipf_ebd_classes c), '[]'::jsonb))
+        'justified', to_jsonb(c.justified), 'reasons', c.reasons, 'roster', to_jsonb(c.roster),
+        'updatedAt', ipf_iso(c.updated_at), 'updatedBy', c.updated_by) order by c.date, c.room_id) from ipf_ebd_classes c), '[]'::jsonb),
+    'specials', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'date', x.date, 'title', x.title, 'speaker', x.speaker,
+        'place', x.place, 'notes', x.notes, 'updatedBy', x.updated_by) order by x.date) from ipf_ebd_specials x), '[]'::jsonb),
+    'awards', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'title', a.title, 'prize', a.prize, 'startDate', a.start_date,
+        'endDate', a.end_date, 'minPct', a.min_pct, 'topN', a.top_n, 'roomId', coalesce(a.room_id, ''), 'notes', a.notes,
+        'updatedBy', a.updated_by) order by a.end_date desc) from ipf_ebd_awards a), '[]'::jsonb))
+$$;
+
+-- Tela Início (igual para todos os logins): próximas programações, aniversariantes da semana,
+-- presença na EBD e indicadores gerais. Só contagens e nomes: nenhum valor do financeiro e nenhum dado pessoal além do nome.
+create or replace function public.ipf_home_json() returns jsonb
+language sql stable set search_path = public as $$
+  with hoje as (select (now() at time zone 'America/Sao_Paulo')::date as d),
+  ano as (select to_char(d, 'YYYY') as y from hoje),
+  prox as (
+    select e.* from ipf_events e, hoje
+     where e.date ~ '^\d{4}-\d{2}-\d{2}$' and e.date::date between hoje.d and hoje.d + 30
+     order by e.date, e.time, e.id limit 8),
+  niver as (
+    select x.name, d.dia from ipf_people x, hoje,
+      lateral (select make_date(extract(year from hoje.d)::int, substr(x.birth_date, 6, 2)::int, 1) as m1) m,
+      lateral (select (m.m1 + least(substr(x.birth_date, 9, 2)::int,
+                 extract(day from m.m1 + interval '1 month - 1 day')::int) - 1) as dia) d0,
+      lateral (select case when d0.dia < hoje.d then (d0.dia + interval '1 year')::date else d0.dia end as dia) d
+     where x.status not in ('ex_membro', 'falecido') and x.birth_date ~ '^\d{4}-\d{2}-\d{2}$'
+       and d.dia between hoje.d and hoje.d + 6),
+  ebd as (
+    select c.date, sum(c.n_com + c.n_naocom + c.n_visit)::int as total, count(*)::int as salas
+      from ipf_ebd_classes c group by c.date order by c.date desc limit 4)
+  select jsonb_build_object(
+    'upcoming', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'title', e.title, 'date', e.date, 'time', e.time,
+        'location', e.location, 'status', e.status, 'ministryName', ipf_ministry_name(e.ministry_id),
+        'ministryColor', coalesce((select m.color from ipf_ministries m where m.id = e.ministry_id), ''))
+        order by e.date, e.time, e.id) from prox e), '[]'::jsonb),
+    'birthdays', coalesce((select jsonb_agg(jsonb_build_object('name', n.name, 'date', to_char(n.dia, 'YYYY-MM-DD')) order by n.dia, n.name)
+        from niver n), '[]'::jsonb),
+    'ebd', coalesce((select jsonb_agg(jsonb_build_object('date', b.date, 'total', b.total, 'rooms', b.salas) order by b.date) from ebd b), '[]'::jsonb),
+    'stats', jsonb_build_object(
+      'rol', (select count(*) from ipf_people where status in ('comungante', 'nao_comungante')),
+      'com', (select count(*) from ipf_people where status = 'comungante'),
+      'naoCom', (select count(*) from ipf_people where status = 'nao_comungante'),
+      'newMembers', (select count(*) from ipf_people, ano where status in ('comungante', 'nao_comungante') and admission_date like ano.y || '-%'),
+      'ebdStudents', (select count(*) from ipf_ebd_students s join ipf_ebd_rooms r on r.id = s.room_id where r.active),
+      'ebdRooms', (select count(*) from ipf_ebd_rooms where active),
+      'eventsYear', (select count(*) from ipf_events, ano where date like ano.y || '-%'),
+      'eventsDone', (select count(*) from ipf_events, ano where date like ano.y || '-%' and status = 'Concluída'),
+      'ministries', (select count(*) from ipf_ministries)))
 $$;
 
 create or replace function public.ipf_get_all(me public.ipf_users) returns jsonb
@@ -577,6 +663,7 @@ language sql stable set search_path = public as $$
                    else coalesce((select jsonb_agg(ipf_person_json(x) order by lower(x.name), x.id) from ipf_people x), '[]'::jsonb) end,
     'fin', case when (ipf_access(me) ->> 'financeiro')::int = 0 then null else ipf_fin_json() end,
     'ebd', case when (ipf_access(me) ->> 'ebd')::int = 0 then null else ipf_ebd_json(me) end,
+    'home', ipf_home_json(),
     'alerts', case when me.role = 'admin' then
         coalesce((select jsonb_agg(ipf_log_json(l) order by l.at desc)
                   from (select * from ipf_log where alert order by at desc limit 200) l), '[]'::jsonb)
@@ -1461,6 +1548,10 @@ create or replace function public.ipf_delete_ebd_room(v_id text, me public.ipf_u
 language plpgsql set search_path = public as $$
 declare ex ipf_ebd_rooms;
 begin
+  -- regra da igreja: só o Conselho (ou o gestor do sistema) exclui sala da EBD
+  if not (me.role = 'admin' or coalesce(me.profiles, '{}') && array['conselho','secretario']) then
+    perform ipf_fail('Só quem tem o perfil do Conselho pode excluir salas da EBD.', 'FORBIDDEN');
+  end if;
   select * into ex from ipf_ebd_rooms where id = v_id;
   if not found then perform ipf_fail('Sala não encontrada.'); end if;
   if exists (select 1 from ipf_ebd_classes where room_id = v_id) then
@@ -1476,11 +1567,22 @@ end $$;
 create or replace function public.ipf_set_ebd_students(p jsonb, me public.ipf_users) returns void
 language plpgsql set search_path = public as $$
 declare v_room text := ipf_str(p, 'roomId'); r ipf_ebd_rooms; v_ids text[]; v_out text[]; n_in int; n_out int;
+  v_move text[]; v_clash text; n_move int;
 begin
   select * into r from ipf_ebd_rooms where id = v_room;
   if not found then perform ipf_fail('Sala não encontrada.'); end if;
   select coalesce(array_agg(distinct x.id), '{}') into v_ids from ipf_people x
    where x.id in (select jsonb_array_elements_text(case when jsonb_typeof(p -> 'personIds') = 'array' then p -> 'personIds' else '[]'::jsonb end));
+  -- cada aluno fica em uma sala só: quem já é de outra sala só muda se a troca foi confirmada (moveIds)
+  select coalesce(array_agg(x), '{}') into v_move
+    from jsonb_array_elements_text(case when jsonb_typeof(p -> 'moveIds') = 'array' then p -> 'moveIds' else '[]'::jsonb end) x;
+  select string_agg(x.name || ' (' || o.name || ')', ', ' order by x.name) into v_clash
+    from ipf_ebd_students s join ipf_people x on x.id = s.person_id join ipf_ebd_rooms o on o.id = s.room_id
+   where s.person_id = any(v_ids) and s.room_id <> v_room and not (s.person_id = any(v_move));
+  if v_clash is not null then
+    perform ipf_fail('Cada aluno fica em uma sala só. Já estão em outra sala: ' || v_clash || '. Confirme a mudança de sala para cada um.');
+  end if;
+  select count(*) into n_move from ipf_ebd_students s where s.person_id = any(v_ids) and s.room_id <> v_room;
   select coalesce(array_agg(person_id), '{}') into v_out from ipf_ebd_students where room_id = v_room and not (person_id = any(v_ids));
   delete from ipf_ebd_students where room_id = v_room and person_id = any(v_out);
   get diagnostics n_out = row_count;
@@ -1492,7 +1594,7 @@ begin
   update ipf_people set ebd_student = false where id = any(v_out) and not exists (select 1 from ipf_ebd_students s where s.person_id = ipf_people.id);
   select count(*) into n_in from unnest(v_ids);
   perform ipf_log_add(me, 'editou', 'sala da EBD', v_room, r.name, '', n_in || ' aluno(s) matriculado(s)' ||
-    case when n_out > 0 then ', ' || n_out || ' saíram' else '' end);
+    case when n_out > 0 then ', ' || n_out || ' saíram' else '' end || case when n_move > 0 then ', ' || n_move || ' vieram de outra sala' else '' end);
 end $$;
 
 create or replace function public.ipf_upsert_ebd_theme(p jsonb, me public.ipf_users) returns void
@@ -1539,6 +1641,7 @@ create or replace function public.ipf_save_ebd_class(p jsonb, me public.ipf_user
 language plpgsql set search_path = public as $$
 declare v_room text := ipf_str(p, 'roomId'); v_date text := ipf_date_or_empty(p ->> 'date'); r ipf_ebd_rooms; ex ipf_ebd_classes;
   v_present text[]; v_vis int; v_com int; v_nao int; v_other int; v_theme text := nullif(ipf_str(p, 'themeId'), ''); v_id text;
+  v_just text[]; v_roster text[]; v_reasons jsonb; v_clash text;
 begin
   r := ipf_ebd_require_room(me, v_room);
   if v_date = '' then perform ipf_fail('Informe a data da aula.'); end if;
@@ -1548,6 +1651,22 @@ begin
   if v_theme is not null and not exists (select 1 from ipf_ebd_themes where id = v_theme and room_id = v_room) then v_theme := null; end if;
   select coalesce(array_agg(distinct x.id), '{}') into v_present from ipf_people x
    where x.id in (select jsonb_array_elements_text(case when jsonb_typeof(p -> 'present') = 'array' then p -> 'present' else '[]'::jsonb end));
+  -- aluno de outra sala não pode ser marcado aqui (cada aluno fica em uma sala só); chamadas antigas continuam valendo
+  select string_agg(x.name || ' (' || o.name || ')', ', ' order by x.name) into v_clash
+    from ipf_ebd_students s join ipf_people x on x.id = s.person_id join ipf_ebd_rooms o on o.id = s.room_id
+   where s.person_id = any(v_present) and s.room_id <> v_room
+     and not exists (select 1 from ipf_ebd_classes c where c.room_id = v_room and c.date = v_date and s.person_id = any(c.present));
+  if v_clash is not null then
+    perform ipf_fail('Cada aluno fica em uma sala só. A chamada deles é feita na sala deles: ' || v_clash || '.');
+  end if;
+  -- falta justificada: só de quem não está presente; o motivo é opcional
+  select coalesce(array_agg(distinct x.id), '{}') into v_just from ipf_people x
+   where x.id in (select jsonb_array_elements_text(case when jsonb_typeof(p -> 'justified') = 'array' then p -> 'justified' else '[]'::jsonb end))
+     and not (x.id = any(v_present));
+  select coalesce(jsonb_object_agg(k, left(btrim(v), 160)), '{}'::jsonb) into v_reasons
+    from jsonb_each_text(case when jsonb_typeof(p -> 'reasons') = 'object' then p -> 'reasons' else '{}'::jsonb end) as e(k, v)
+   where k = any(v_just) and btrim(v) <> '';
+  select coalesce(array_agg(person_id), '{}') into v_roster from ipf_ebd_students where room_id = v_room;
   v_vis := greatest(0, least(500, coalesce((p ->> 'visitors')::int, 0)));
   select count(*) filter (where status = 'comungante'), count(*) filter (where status = 'nao_comungante'),
          count(*) filter (where status not in ('comungante','nao_comungante'))
@@ -1558,6 +1677,7 @@ begin
       present = v_present, visitors = v_vis, visitor_names = ipf_str(p, 'visitorNames', 1000),
       bibles = greatest(0, least(500, coalesce((p ->> 'bibles')::int, 0))), offering = greatest(0, coalesce(ipf_money(p -> 'offering'), 0)),
       notes = ipf_str(p, 'notes', 2000), n_com = v_com, n_naocom = v_nao, n_visit = v_vis + v_other,
+      justified = v_just, reasons = v_reasons, roster = v_roster,
       updated_at = now(), updated_by = me.username
      where id = ex.id;
     perform ipf_log_add(me, 'editou', 'chamada da EBD', ex.id, r.name || ' · ' || ipf_date_br(v_date), '',
@@ -1565,11 +1685,11 @@ begin
   else
     v_id := ipf_valid_id(p ->> 'id', 'k');
     insert into ipf_ebd_classes (id, room_id, date, theme_id, lesson, teacher, present, visitors, visitor_names, bibles, offering, notes,
-                                 n_com, n_naocom, n_visit, created_by, updated_by)
+                                 n_com, n_naocom, n_visit, justified, reasons, roster, created_by, updated_by)
     values (v_id, v_room, v_date, v_theme, ipf_str(p, 'lesson', 160), ipf_str(p, 'teacher', 80), v_present, v_vis,
             ipf_str(p, 'visitorNames', 1000), greatest(0, least(500, coalesce((p ->> 'bibles')::int, 0))),
             greatest(0, coalesce(ipf_money(p -> 'offering'), 0)), ipf_str(p, 'notes', 2000), v_com, v_nao, v_vis + v_other,
-            me.username, me.username);
+            v_just, v_reasons, v_roster, me.username, me.username);
     perform ipf_log_add(me, 'criou', 'chamada da EBD', v_id, r.name || ' · ' || ipf_date_br(v_date), '',
       'Presentes: ' || (cardinality(v_present) + v_vis));
   end if;
@@ -1584,6 +1704,73 @@ begin
   r := ipf_ebd_require_room(me, ex.room_id);
   delete from ipf_ebd_classes where id = v_id;
   perform ipf_log_add(me, 'excluiu', 'chamada da EBD', v_id, r.name || ' · ' || ipf_date_br(ex.date), '', '');
+end $$;
+
+-- domingo de classe única (só quem organiza a EBD)
+create or replace function public.ipf_upsert_ebd_special(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare v_id text := ipf_valid_id(p ->> 'id', 'u'); v_date text := ipf_date_or_empty(p ->> 'date'); v_title text := ipf_str(p, 'title', 160);
+  ex ipf_ebd_specials;
+begin
+  if v_date = '' then perform ipf_fail('Informe a data do domingo.'); end if;
+  if v_title = '' then perform ipf_fail('Informe o tema da classe única.'); end if;
+  if exists (select 1 from ipf_ebd_specials where date = v_date and id <> v_id) then
+    perform ipf_fail('Já existe uma classe única em ' || ipf_date_br(v_date) || '.');
+  end if;
+  select * into ex from ipf_ebd_specials where id = v_id for update;
+  if found then
+    update ipf_ebd_specials set date = v_date, title = v_title, speaker = ipf_str(p, 'speaker', 120), place = ipf_str(p, 'place', 80),
+      notes = ipf_str(p, 'notes', 2000), updated_at = now(), updated_by = me.username where id = v_id;
+    perform ipf_log_add(me, 'editou', 'classe única da EBD', v_id, ipf_date_br(v_date) || ' · ' || v_title, '', '');
+  else
+    insert into ipf_ebd_specials (id, date, title, speaker, place, notes, updated_by)
+    values (v_id, v_date, v_title, ipf_str(p, 'speaker', 120), ipf_str(p, 'place', 80), ipf_str(p, 'notes', 2000), me.username);
+    perform ipf_log_add(me, 'criou', 'classe única da EBD', v_id, ipf_date_br(v_date) || ' · ' || v_title, '', '');
+  end if;
+end $$;
+
+create or replace function public.ipf_delete_ebd_special(v_id text, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare ex ipf_ebd_specials;
+begin
+  select * into ex from ipf_ebd_specials where id = v_id;
+  if not found then perform ipf_fail('Classe única não encontrada.'); end if;
+  delete from ipf_ebd_specials where id = v_id;
+  perform ipf_log_add(me, 'excluiu', 'classe única da EBD', v_id, ipf_date_br(ex.date) || ' · ' || ex.title, '', '');
+end $$;
+
+-- prêmio de frequência (só quem organiza a EBD); os premiados são calculados na tela a partir das chamadas
+create or replace function public.ipf_upsert_ebd_award(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare v_id text := ipf_valid_id(p ->> 'id', 'w'); v_title text := ipf_str(p, 'title', 160);
+  v_start text := ipf_date_or_empty(p ->> 'startDate'); v_end text := ipf_date_or_empty(p ->> 'endDate');
+  v_room text := nullif(ipf_str(p, 'roomId'), ''); ex ipf_ebd_awards;
+begin
+  if v_title = '' then perform ipf_fail('Informe o nome do prêmio.'); end if;
+  if v_start = '' or v_end = '' or v_end < v_start then perform ipf_fail('Confira o período do prêmio.'); end if;
+  if v_room is not null and not exists (select 1 from ipf_ebd_rooms where id = v_room) then v_room := null; end if;
+  select * into ex from ipf_ebd_awards where id = v_id for update;
+  if found then
+    update ipf_ebd_awards set title = v_title, prize = ipf_str(p, 'prize', 160), start_date = v_start, end_date = v_end,
+      min_pct = greatest(0, least(100, coalesce((p ->> 'minPct')::int, 90))), top_n = greatest(0, least(500, coalesce((p ->> 'topN')::int, 0))),
+      room_id = v_room, notes = ipf_str(p, 'notes', 2000), updated_at = now(), updated_by = me.username where id = v_id;
+    perform ipf_log_add(me, 'editou', 'prêmio da EBD', v_id, v_title, '', '');
+  else
+    insert into ipf_ebd_awards (id, title, prize, start_date, end_date, min_pct, top_n, room_id, notes, updated_by)
+    values (v_id, v_title, ipf_str(p, 'prize', 160), v_start, v_end, greatest(0, least(100, coalesce((p ->> 'minPct')::int, 90))),
+            greatest(0, least(500, coalesce((p ->> 'topN')::int, 0))), v_room, ipf_str(p, 'notes', 2000), me.username);
+    perform ipf_log_add(me, 'criou', 'prêmio da EBD', v_id, v_title, '', '');
+  end if;
+end $$;
+
+create or replace function public.ipf_delete_ebd_award(v_id text, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare ex ipf_ebd_awards;
+begin
+  select * into ex from ipf_ebd_awards where id = v_id;
+  if not found then perform ipf_fail('Prêmio não encontrado.'); end if;
+  delete from ipf_ebd_awards where id = v_id;
+  perform ipf_log_add(me, 'excluiu', 'prêmio da EBD', v_id, ex.title, '', '');
 end $$;
 
 create or replace function public.ipf_api(req jsonb) returns jsonb
@@ -1652,12 +1839,16 @@ begin
       when 'uploadFinFile' then perform ipf_require(me, 'financeiro', 2); perform ipf_upload_fin_file(p, me);
       when 'deleteFinFile' then perform ipf_require(me, 'financeiro', 2); perform ipf_delete_fin_file(ipf_str(p, 'id'), me);
       when 'upsertEbdRoom' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_upsert_ebd_room(p, me);
-      when 'deleteEbdRoom' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_delete_ebd_room(ipf_str(p, 'id'), me);
+      when 'deleteEbdRoom' then perform ipf_require(me, 'ebd', 1); perform ipf_delete_ebd_room(ipf_str(p, 'id'), me);
       when 'setEbdStudents' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_set_ebd_students(p, me);
       when 'upsertEbdTheme' then perform ipf_require(me, 'ebd', 2); perform ipf_upsert_ebd_theme(p, me);
       when 'deleteEbdTheme' then perform ipf_require(me, 'ebd', 2); perform ipf_delete_ebd_theme(ipf_str(p, 'id'), me);
       when 'saveEbdClass' then perform ipf_require(me, 'ebd', 2); perform ipf_save_ebd_class(p, me);
       when 'deleteEbdClass' then perform ipf_require(me, 'ebd', 2); perform ipf_delete_ebd_class(ipf_str(p, 'id'), me);
+      when 'upsertEbdSpecial' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_upsert_ebd_special(p, me);
+      when 'deleteEbdSpecial' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_delete_ebd_special(ipf_str(p, 'id'), me);
+      when 'upsertEbdAward' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_upsert_ebd_award(p, me);
+      when 'deleteEbdAward' then perform ipf_require(me, 'ebd', 2); perform ipf_ebd_require_manager(me); perform ipf_delete_ebd_award(ipf_str(p, 'id'), me);
       else perform ipf_fail('Ação desconhecida: ' || v_action);
     end case;
 
@@ -1736,3 +1927,10 @@ end $$;
 grant execute on function public.ipf_api(jsonb) to anon, authenticated;
 grant execute on function public.ipf_carteiro(text, text) to anon, authenticated;
 grant execute on function public.ipf_carteiro_feito(text, jsonb) to anon, authenticated;
+-- área do Conselho (supabase/conselho.sql), se já tiver sido instalada
+do $$
+begin
+  if to_regprocedure('public.ipf_conselho(jsonb)') is not null then
+    grant execute on function public.ipf_conselho(jsonb) to anon, authenticated;
+  end if;
+end $$;

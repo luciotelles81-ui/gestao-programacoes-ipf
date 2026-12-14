@@ -42,7 +42,7 @@
 
   function criarBotao() {
     if (botao || instalado) return;
-    var rodape = document.querySelector('.sidebar-footer');
+    var rodape = document.querySelector('#account-menu') || document.querySelector('.sidebar-footer');
     if (!rodape) return;
     botao = document.createElement('button');
     botao.type = 'button';
