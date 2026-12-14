@@ -161,7 +161,7 @@ $$;
 -- ESCRITA
 -- ----------------------------------------------------------------------------
 create or replace function public.ipf_ata_label(a public.ipf_atas) returns text
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select 'Ata' || case when a.number <> '' then ' nº ' || a.number else '' end || ' de ' || ipf_date_br(a.meeting_date)
 $$;
 

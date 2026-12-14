@@ -5,7 +5,7 @@
 // e grava a revisão na ata (ação reviewSave), como já faz com a resposta colada do claude.ai.
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://vocwzltpsrobahemhdic.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_yTAx09CDvPFhssxpH-o2hg__n1rBnkt';
-const MODEL = process.env.CONSELHO_IA_MODEL || 'anthropic/claude-sonnet-5';
+const MODEL = process.env.CONSELHO_IA_MODEL || 'anthropic/claude-sonnet-5.5';
 const MAX_FILE_B64 = 14 * 1024 * 1024; // soma dos anexos enviados à IA
 
 async function rpc(action, token, payload) {
@@ -76,7 +76,7 @@ module.exports = async function handler(req, res) {
     }
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     if (j.stop_reason === 'max_tokens') return send(502, { ok: false, error: 'A resposta da IA ficou longa demais e foi cortada. Tente de novo.' });
-    return send(200, { ok: true, text, model: 'Claude Sonnet 5 (IA do sistema)', usage: j.usage || null });
+    return send(200, { ok: true, text, model: 'Claude Sonnet 5.5 (IA do sistema)', usage: j.usage || null });
   } catch (e) {
     return send(e.status || 500, { ok: false, error: e.message || 'Falha na revisão.', code: e.code });
   }

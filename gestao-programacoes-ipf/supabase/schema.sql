@@ -315,6 +315,16 @@ create table if not exists public.ipf_log (
 );
 create index if not exists ipf_log_at_idx on public.ipf_log (at desc);
 
+-- índices das chaves estrangeiras (recomendação do Supabase; deixam exclusões e filtros mais rápidos)
+create index if not exists ipf_fin_accounts_parent_idx   on public.ipf_fin_accounts (parent_id);
+create index if not exists ipf_fin_entries_account_idx   on public.ipf_fin_entries (account_id);
+create index if not exists ipf_fin_entries_to_account_idx on public.ipf_fin_entries (to_account_id);
+create index if not exists ipf_fin_entries_category_idx  on public.ipf_fin_entries (category_id);
+create index if not exists ipf_ebd_students_room_idx     on public.ipf_ebd_students (room_id);
+create index if not exists ipf_ebd_themes_room_idx       on public.ipf_ebd_themes (room_id);
+create index if not exists ipf_ebd_classes_theme_idx     on public.ipf_ebd_classes (theme_id);
+create index if not exists ipf_ebd_awards_room_idx       on public.ipf_ebd_awards (room_id);
+
 create table if not exists public.ipf_sessions (
   token      uuid primary key default gen_random_uuid(),
   user_id    text not null,
@@ -413,7 +423,7 @@ end $$;
 
 -- funções na igreja que um login pode ter (além de administrador = gestor/dono do sistema)
 create or replace function public.ipf_profile_names() returns jsonb
-language sql immutable as $$
+language sql immutable set search_path = public as $$
   select '{"conselho":"Conselho (pastores e presbíteros)","secretario":"Secretário do Conselho",
            "tesoureiro":"Tesoureiro","professor":"Professor da EBD","secretario_ebd":"Secretário da EBD",
            "lider":"Líder de ministério ou sociedade"}'::jsonb
