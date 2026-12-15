@@ -271,6 +271,10 @@
     .pstatus.nao_comungante { background: var(--prog-soft); color: var(--prog-text); }
     .pstatus.visitante, .pstatus.congregado { background: var(--accent-soft); color: var(--accent-text); }
     .person-row { cursor: pointer; }
+    .pstatus.rol_separado, .pstatus-select.rol_separado { background: var(--prog-soft); color: var(--prog-text); }
+    .people-panel[hidden] { display: none; }
+    .sep-alert { color: var(--danger-text, #b91c1c); font-weight: 700; }
+    .sep-alert-badge { display: inline-block; font-size: 0.68rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--danger-soft, #fde8e8); color: var(--danger-text, #b91c1c); margin-left: 0.35rem; white-space: nowrap; }
     .pstatus-select { height: auto; min-height: 0; padding: 0.3rem 1.9rem 0.3rem 0.7rem; line-height: 1.3; font-size: 0.78rem; font-weight: 600; border-radius: 999px; width: auto; min-width: 165px; background-position: right 0.55rem center; cursor: pointer; }
     .pstatus-select.comungante { background: var(--done-soft); color: var(--done-text); border-color: var(--done-border); }
     .pstatus-select.nao_comungante { background: var(--prog-soft); color: var(--prog-text); border-color: var(--prog-border); }
@@ -1583,6 +1587,36 @@
               </div>
             </div>
             <div class="kpi-grid" id="people-kpis"></div>
+            <div class="fin-tabs" role="tablist">
+              <button class="fin-tab active" data-people-tab="rol" role="tab">Rol de membros</button>
+              <button class="fin-tab" data-people-tab="sep" role="tab" id="people-tab-sep">Rol Separado</button>
+            </div>
+            <div class="people-panel" data-people-panel="sep" hidden>
+              <p class="modal-text" style="margin-bottom:0.9rem;">Membros afastados da comunhão que aguardam a exclusão definitiva. Cada movimentação fica guardada com a data, a ata e o motivo. Ao completar <strong>3 anos</strong> no Rol Separado, a pessoa aparece em alerta.</p>
+              <div class="card table-wrap" style="margin-bottom:1.25rem;">
+                <div class="table-scroll">
+                  <table class="data-table" id="sep-table">
+                    <thead>
+                      <tr>
+                        <th>Nome</th>
+                        <th style="width: 150px;">Antes era</th>
+                        <th style="width: 150px;">No Rol Separado desde</th>
+                        <th style="width: 170px;">Tempo no Rol Separado</th>
+                        <th>Ata e motivo</th>
+                        <th class="text-right" style="width: 210px;">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sep-list-body"></tbody>
+                  </table>
+                </div>
+                <div id="sep-empty-state" class="empty-state" hidden>
+                  <div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div>
+                  <strong>Ninguém no Rol Separado</strong>
+                  <p id="sep-empty-text">Para mover alguém, escolha “Rol separado” na situação da pessoa, na lista do rol.</p>
+                </div>
+              </div>
+            </div>
+            <div class="people-panel" data-people-panel="rol">
             <div class="card filter-panel">
               <div class="filter-row split">
                 <div class="search-box">
@@ -1635,6 +1669,7 @@
                 <strong id="people-empty-title">Nenhuma pessoa encontrada</strong>
                 <p id="people-empty-text">Ajuste os filtros.</p>
               </div>
+            </div>
             </div>
             <div class="dashboard-layout">
               <div class="card panel-box">
@@ -2671,11 +2706,52 @@
           <label class="form-check"><input type="checkbox" id="person-consent"> A pessoa autorizou o uso destes dados pela igreja (LGPD)</label>
           <p class="form-hint" id="person-consent-hint">Marque quando a pessoa (ou o responsável, se for menor) concordar. Os dados só são usados para a vida da igreja e a estatística do Presbitério.</p>
         </div>
+        <div id="person-moves-box" hidden>
+          <div class="form-section">Movimentações no rol</div>
+          <ul class="gestor-list" id="person-moves" style="margin-bottom:0.9rem;"></ul>
+        </div>
         <p class="form-hint" id="person-updated" style="margin-bottom:0.75rem;"></p>
         <div class="form-actions">
           <button type="button" class="btn btn-danger" id="btn-delete-person" style="margin-right: auto;" hidden>Excluir</button>
           <button type="button" class="btn btn-secondary" data-close-modal id="btn-cancel-person">Cancelar</button>
           <button type="submit" class="btn btn-primary" id="btn-save-person">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal-move" role="dialog" aria-modal="true" aria-labelledby="modal-move-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h4 class="modal-title" id="modal-move-title">Mover para o Rol Separado</h4>
+        <button class="btn-icon" data-close-modal aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="form-move">
+        <input type="hidden" id="move-person-id">
+        <p class="modal-text" id="move-text" style="margin-bottom:0.9rem;"></p>
+        <div class="form-row">
+          <div class="form-group" id="move-to-group">
+            <label class="form-label" for="move-to">Nova situação</label>
+            <select id="move-to" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="move-date">Data da movimentação <span class="req">*</span></label>
+            <input type="date" id="move-date" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="move-ata">Ata do Conselho</label>
+          <input type="text" id="move-ata" class="form-control" maxlength="120" placeholder="ex: Ata nº 200, de 14/12/2026">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="move-reason">Motivo</label>
+          <textarea id="move-reason" class="form-control" rows="2" maxlength="1000" placeholder="ex: ausente da comunhão há mais de um ano"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btn-save-move">Registrar</button>
         </div>
       </form>
     </div>
@@ -4235,6 +4311,10 @@
         if (inc) tasks.push(['alta', `${plural(inc, 'cadastro sem sexo ou nascimento', 'cadastros sem sexo ou nascimento')} (estatística do Presbitério)`, 'Completar', 'mod-membros']);
       }
       if (can('membros')) {
+        const sep = peopleList().filter(p => p.status === 'rol_separado');
+        const due = sep.filter(sepDue).length, noDate = sep.filter(p => !sepSince(p)).length;
+        if (due) tasks.push(['alta', `${plural(due, 'pessoa completou', 'pessoas completaram')} ${SEP_ALERT_YEARS} anos no Rol Separado`, 'Ver', 'rolsep']);
+        if (noDate && can('membros', 2)) tasks.push(['media', `${plural(noDate, 'pessoa', 'pessoas')} no Rol Separado sem a data da movimentação`, 'Registrar', 'rolsep']);
         const prof = peopleList().filter(p => p.status === 'nao_comungante' && (ageOf(p.birthDate) || 0) >= PROFESSION_AGE).length;
         if (prof) tasks.push(['media', `${plural(prof, 'não comungante já tem', 'não comungantes já têm')} ${PROFESSION_AGE} anos ou mais: lembrar da profissão de fé`, 'Ver', 'mod-membros']);
       }
@@ -4259,6 +4339,7 @@
         ebdCallRoom = room; ebdCallDate = date; ebdTab = 'call'; ebdRoomOpen = true; ebdSub = 'call';
         switchView('mod-ebd'); window.scrollTo(0, 0); return;
       }
+      if (target === 'rolsep') { peopleTab = 'sep'; target = 'mod-membros'; }
       switchView(target);
     }
 
@@ -4379,6 +4460,41 @@
     const PROFESSION_AGE = 14;   // idade a partir da qual o não comungante é lembrado para a profissão de fé
     const peopleList = () => appData.people || (appData.people = []);
     let peopleBdayMonth = new Date().getMonth();
+    let peopleTab = 'rol';
+    const SEP_ALERT_YEARS = 3;   // tempo no Rol Separado que gera alerta
+    const REINTEGRA = ['comungante', 'nao_comungante'];
+
+    // data (AAAA-MM-DD) em que a pessoa foi para o Rol Separado: última movimentação para lá
+    function sepMove(p) {
+      const m = (p.moves || []).filter(x => x.to === 'rol_separado');
+      return m.length ? m[m.length - 1] : null;
+    }
+    const sepSince = (p) => { const m = sepMove(p); return m ? m.date : ''; };
+    // situação de antes do Rol Separado (para a reintegração)
+    function sepFrom(p) {
+      const m = (p.moves || []).filter(x => x.to === 'rol_separado' && x.from);
+      return m.length ? m[m.length - 1].from : '';
+    }
+    function addYearsISO(iso, n) {
+      const d = parseISO(iso); if (!d) return '';
+      const r = new Date(d.getFullYear() + n, d.getMonth(), d.getDate());
+      if (r.getMonth() !== d.getMonth()) r.setDate(0);   // 29/02 → 28/02
+      return toISODate(r);
+    }
+    const sepDue = (p) => { const d = sepSince(p); return !!d && addYearsISO(d, SEP_ALERT_YEARS) <= todayISO(); };
+    // "2 anos, 3 meses e 5 dias" entre a data e hoje
+    function timeSince(iso) {
+      const a = parseISO(iso), b = parseISO(todayISO());
+      if (!a || a > b) return '';
+      let y = b.getFullYear() - a.getFullYear(), m = b.getMonth() - a.getMonth(), d = b.getDate() - a.getDate();
+      if (d < 0) { m--; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
+      if (m < 0) { y--; m += 12; }
+      const parts = [];
+      if (y) parts.push(plural(y, 'ano', 'anos'));
+      if (m) parts.push(plural(m, 'mês', 'meses'));
+      if (d || !parts.length) parts.push(plural(d, 'dia', 'dias'));
+      return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' e ' + parts[parts.length - 1] : parts[0];
+    }
 
     // dia/mês do aniversário (MM-DD): da data de nascimento completa ou, sem ela, do campo "birthday"
     function bdayMD(p) {
@@ -4452,6 +4568,12 @@
       const inc = rol.filter(personIncomplete).length;
       const kpi = (cls, val, label, svg) => `<div class="card stat-card"><div class="stat-icon ${cls}">${svg}</div><div><div class="stat-val">${val}</div><div class="stat-lbl">${label}</div></div></div>`;
       const ic = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${d}</svg>`;
+      const sepList = list.filter(p => p.status === 'rol_separado');
+      const sepDueN = sepList.filter(sepDue).length;
+      $('people-tab-sep').innerHTML = `Rol Separado (${sepList.length})${sepDueN ? ` <span class="sep-alert-badge">${sepDueN} com ${SEP_ALERT_YEARS} anos</span>` : ''}`;
+      document.querySelectorAll('[data-people-tab]').forEach(b => b.classList.toggle('active', b.dataset.peopleTab === peopleTab));
+      document.querySelectorAll('.people-panel').forEach(el => { el.hidden = el.dataset.peoplePanel !== peopleTab; });
+      renderRolSeparado(sepList, edit);
       $('people-kpis').innerHTML =
         kpi('ic-total', rol.length, 'Pessoas no rol', ic('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>')) +
         kpi('ic-done', com, 'Comungantes', ic('<polyline points="20 6 9 17 4 12"/>')) +
@@ -4504,12 +4626,87 @@
       const prof = list.filter(p => p.status === 'nao_comungante' && !p.professionDate && (ageOf(p.birthDate) ?? -1) >= PROFESSION_AGE);
       if (prof.length) att.push([`${prof.length} não comungante(s) com ${PROFESSION_AGE} anos ou mais`, 'idade para a profissão de fé: ' + prof.map(p => p.name).join(', ')]);
       if (inc) att.push([`${inc} cadastro(s) sem sexo ou nascimento`, 'necessários para a estatística do Presbitério']);
+      const sepDueL = list.filter(p => p.status === 'rol_separado' && sepDue(p));
+      if (sepDueL.length) att.unshift([`${plural(sepDueL.length, 'pessoa', 'pessoas')} há ${SEP_ALERT_YEARS} anos ou mais no Rol Separado`, sepDueL.map(p => p.name).join(', ')]);
+      const sepNoDate = list.filter(p => p.status === 'rol_separado' && !sepSince(p)).length;
+      if (sepNoDate) att.push([`${plural(sepNoDate, 'pessoa', 'pessoas')} no Rol Separado sem a data da movimentação`, 'registre na aba Rol Separado']);
       const noConsent = rol.filter(p => !p.consentAt).length;
       if (noConsent) att.push([`${noConsent} sem autorização LGPD registrada`, 'marque na ficha quando a pessoa autorizar']);
       const noContact = rol.filter(p => !p.mobile && !p.phone && !p.email).length;
       if (noContact) att.push([`${noContact} sem telefone nem e-mail`, '']);
       $('people-attention').innerHTML = att.length ? att.map(([t, d]) => `<li><span>${escapeHtml(t)}</span><span class="muted" style="text-align:right">${escapeHtml(d)}</span></li>`).join('')
         : '<li><span class="muted">Nada pendente.</span></li>';
+    }
+
+    function renderRolSeparado(sepList, edit) {
+      const rows = sepList.slice().sort((a, b) => (sepSince(a) || '0').localeCompare(sepSince(b) || '0') || a.name.localeCompare(b.name, 'pt-BR'));
+      $('sep-list-body').innerHTML = rows.map(p => {
+        const m = sepMove(p), since = m ? m.date : '', due = sepDue(p), from = sepFrom(p);
+        const limit = since ? addYearsISO(since, SEP_ALERT_YEARS) : '';
+        const btn = (act, label, cls = 'btn-secondary') => `<button type="button" class="btn ${cls} btn-sm" data-action="${act}" data-id="${escapeHtml(p.id)}">${label}</button>`;
+        return `<tr class="person-row" data-action="open-person" data-id="${escapeHtml(p.id)}">
+          <td data-label="Nome"><span class="cell-strong">${escapeHtml(p.name)}</span>${due ? `<span class="sep-alert-badge">${SEP_ALERT_YEARS} anos</span>` : ''}${p.mobile || p.phone ? `<span class="cell-sub">${escapeHtml(p.mobile || p.phone)}</span>` : ''}</td>
+          <td data-label="Antes era">${from ? pstatus(from) : '<span class="muted">—</span>'}</td>
+          <td data-label="Desde">${since ? formatDatePt(since) : '<span class="muted">data não registrada</span>'}</td>
+          <td data-label="Tempo">${since ? `<span class="${due ? 'sep-alert' : 'cell-strong'}">${escapeHtml(timeSince(since))}</span><span class="cell-sub">${due ? 'completou ' + SEP_ALERT_YEARS + ' anos em ' : 'completa ' + SEP_ALERT_YEARS + ' anos em '}${formatDatePt(limit)}</span>` : '<span class="muted">—</span>'}</td>
+          <td data-label="Ata e motivo">${m && m.ata ? `<span class="cell-strong">${escapeHtml(m.ata)}</span>` : ''}${m && m.reason ? `<span class="cell-sub">${escapeHtml(m.reason)}</span>` : ''}${!m || (!m.ata && !m.reason) ? '<span class="muted">—</span>' : ''}</td>
+          <td class="text-right"><div class="row-actions" style="flex-wrap:wrap;justify-content:flex-end;gap:0.35rem;">${edit ? (since ? btn('sep-back', 'Reintegrar') + btn('sep-exclude', 'Excluir do rol', 'btn-danger') : btn('sep-date', 'Registrar data', 'btn-primary')) : ''}</div></td></tr>`;
+      }).join('');
+      $('sep-empty-state').hidden = rows.length > 0;
+      $('sep-table').hidden = rows.length === 0;
+      $('sep-empty-text').textContent = edit ? 'Para mover alguém, escolha “Rol separado” na situação da pessoa, na lista do rol.' : 'Nenhum membro está no Rol Separado.';
+    }
+
+    // movimentação com data: separar | voltar (reintegrar) | excluir | data (registrar a data de quem já estava lá)
+    function openMoveModal(id, kind) {
+      const p = peopleList().find(x => x.id === id);
+      if (!p || !can('membros', 2)) return;
+      $('form-move').reset();
+      $('move-person-id').value = id;
+      $('form-move').dataset.kind = kind;
+      $('move-date').max = todayISO();
+      $('move-date').value = kind === 'data' ? '' : todayISO();
+      const opts = (keys) => keys.map(k => `<option value="${k}">${PERSON_STATUS[k]}</option>`).join('');
+      const first = p.name.split(' ')[0];
+      const cfg = {
+        separar: ['Mover para o Rol Separado', `${p.name} sai do rol de membros e vai para o Rol Separado, aguardando a exclusão definitiva. A contagem do tempo começa na data abaixo.`, ['rol_separado'], 'Mover'],
+        data: ['Registrar data do Rol Separado', `${p.name} já está no Rol Separado. Informe a data em que foi para lá, para o sistema contar o tempo e avisar aos ${SEP_ALERT_YEARS} anos.`, ['rol_separado'], 'Registrar'],
+        voltar: ['Reintegrar ao rol', `${first} volta ao rol de membros. O período no Rol Separado fica no histórico.`, REINTEGRA, 'Reintegrar'],
+        excluir: ['Excluir do rol', `Exclusão definitiva de ${p.name}. O cadastro continua guardado como ex-membro, com o histórico.`, ['ex_membro', 'falecido'], 'Excluir do rol']
+      }[kind];
+      $('modal-move-title').textContent = cfg[0];
+      $('move-text').textContent = cfg[1];
+      $('move-to').innerHTML = opts(cfg[2]);
+      if (kind === 'voltar') $('move-to').value = REINTEGRA.includes(sepFrom(p)) ? sepFrom(p) : 'comungante';
+      $('move-to-group').hidden = cfg[2].length < 2;
+      $('btn-save-move').textContent = cfg[3];
+      $('btn-save-move').className = `btn ${kind === 'excluir' ? 'btn-danger' : 'btn-primary'}`;
+      openModal('modal-move', $('move-date'));
+    }
+
+    function saveMoveFromForm() {
+      const p = peopleList().find(x => x.id === $('move-person-id').value);
+      if (!p || !can('membros', 2)) return;
+      const date = $('move-date').value, to = $('move-to').value;
+      if (!date) { showToast('Informe a data da movimentação.', 'error'); $('move-date').focus(); return; }
+      if (date > todayISO()) { showToast('A data não pode ser no futuro.', 'error'); $('move-date').focus(); return; }
+      const ata = $('move-ata').value.trim(), reason = $('move-reason').value.trim();
+      p.moves = (p.moves || []).concat([{ id: uid('m'), date, from: to === p.status ? '' : p.status, to, ata, reason, by: currentUser.username }])
+        .sort((a, b) => a.date.localeCompare(b.date));
+      p.status = to;
+      p.updatedAt = new Date().toISOString(); p.updatedBy = currentUser.username;
+      closeModal($('modal-move'));
+      commit('movePerson', { id: p.id, to, date, ata, reason }, `${p.name.split(' ')[0]}: ${PERSON_STATUS[to]} desde ${formatDatePt(date)}.`);
+    }
+
+    async function deletePersonMove(personId, moveId) {
+      const p = peopleList().find(x => x.id === personId);
+      const m = p && (p.moves || []).find(x => x.id === moveId);
+      if (!m || !can('membros', 2)) return;
+      if (!await confirmDialog(`Apagar a movimentação de ${formatDatePt(m.date)} (${PERSON_STATUS[m.to] || m.to})? Use só para corrigir um registro errado; a situação atual da pessoa não muda.`, { title: 'Apagar movimentação', okLabel: 'Apagar', danger: true })) return;
+      p.moves = p.moves.filter(x => x.id !== moveId);
+      closeModal($('modal-person'));
+      commit('deletePersonMove', { id: moveId }, 'Movimentação apagada.');
     }
 
     function openPersonModal(id = null) {
@@ -4530,6 +4727,10 @@
       $('person-birth').value = v('birthDate');
       $('person-bday').value = p && !p.birthDate && /^\d{2}-\d{2}$/.test(p.birthday || '') ? `${p.birthday.slice(3)}/${p.birthday.slice(0, 2)}` : '';
       $('person-status').value = p ? p.status : 'comungante';
+      $('person-status').dataset.locked = p && p.status === 'rol_separado' ? '1' : '';
+      const moves = p ? (p.moves || []) : [];
+      $('person-moves-box').hidden = !moves.length;
+      $('person-moves').innerHTML = moves.slice().reverse().map(m => `<li><span><span class="cell-strong">${formatDatePt(m.date)}</span> · ${m.from ? `${escapeHtml(PERSON_STATUS[m.from] || m.from)} → ` : ''}${escapeHtml(PERSON_STATUS[m.to] || m.to)}${m.ata ? ` · ${escapeHtml(m.ata)}` : ''}${m.reason ? `<span class="cell-sub">${escapeHtml(m.reason)}</span>` : ''}</span>${edit ? `<button type="button" class="btn-icon danger" data-action="delete-move" data-id="${escapeHtml(m.id)}" data-person="${escapeHtml(p.id)}" aria-label="Apagar movimentação" title="Apagar (corrigir registro errado)">${ICONS.trash}</button>` : ''}</li>`).join('');
       $('person-marital').value = v('maritalStatus');
       if (p && p.maritalStatus && $('person-marital').value !== p.maritalStatus) {
         $('person-marital').append(new Option(p.maritalStatus, p.maritalStatus)); $('person-marital').value = p.maritalStatus;
@@ -4561,6 +4762,9 @@
       $('person-updated').textContent = p && p.updatedAt ? `Última alteração em ${new Date(p.updatedAt).toLocaleString('pt-BR')}${p.updatedBy ? ' por ' + p.updatedBy : ''}.` : '';
       $('form-person').querySelectorAll('input, select, textarea').forEach(el => { if (el.type !== 'hidden') el.disabled = !edit; });
       syncBdayField();
+      // quem está no Rol Separado só sai dele pela movimentação com data (Reintegrar ou Excluir do rol)
+      if ($('person-status').dataset.locked) $('person-status').disabled = true;
+      $('person-moves').querySelectorAll('button').forEach(b => { b.disabled = false; });
       $('person-readonly-note').hidden = edit;
       $('btn-save-person').hidden = !edit;
       $('btn-delete-person').hidden = !edit || !p;
@@ -4613,9 +4817,13 @@
         consentAt: $('person-consent').checked ? ((old && old.consentAt) || new Date().toISOString()) : '',
         updatedAt: new Date().toISOString(), updatedBy: currentUser.username
       };
+      // ir para o Rol Separado pede a data: grava o cadastro sem mudar a situação e abre a movimentação
+      const toSep = p.status === 'rol_separado' && (!old || old.status !== 'rol_separado');
+      if (toSep && old) p.status = old.status;
       if (old) Object.assign(old, p); else peopleList().push(p);
       closeModal($('modal-person'));
-      commit('upsertPerson', personPayload(p), old ? 'Cadastro atualizado.' : 'Pessoa cadastrada.');
+      const done = commit('upsertPerson', personPayload(p), toSep ? '' : (old ? 'Cadastro atualizado.' : 'Pessoa cadastrada.'));
+      if (toSep) Promise.resolve(done).then(ok => { if (ok !== false) openMoveModal(p.id, old ? 'separar' : 'data'); });
     }
 
     async function deletePerson(id) {
@@ -6389,7 +6597,7 @@
     let auditNotify = null;
     let auditLoading = false;
     const ACTION_LABELS = {
-      criou: 'Cadastrou', editou: 'Editou', mudou_status: 'Mudou status', excluiu: 'Excluiu', login: 'Entrou',
+      criou: 'Cadastrou', editou: 'Editou', mudou_status: 'Mudou status', excluiu: 'Excluiu', movimentou: 'Movimentou no rol', login: 'Entrou',
       logout: 'Saiu', login_falhou: 'Senha errada', senha: 'Senha', lembrete: 'Lembrete', importou: 'Importou backup',
       privacidade: 'Privacidade'
     };
@@ -6736,6 +6944,8 @@
         document.querySelectorAll('[data-pfilter]').forEach(el => { if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
         renderMembros();
       });
+      document.querySelectorAll('[data-people-tab]').forEach(b => b.addEventListener('click', () => { peopleTab = b.dataset.peopleTab; renderMembros(); }));
+      $('form-move').addEventListener('submit', (e) => { e.preventDefault(); saveMoveFromForm(); });
       $('people-bday-month').addEventListener('change', (e) => { peopleBdayMonth = Number(e.target.value); renderMembros(); });
       $('form-person').addEventListener('submit', (e) => { e.preventDefault(); savePersonFromForm(); });
       $('person-birth').addEventListener('input', syncBdayField);
@@ -6852,6 +7062,11 @@
         if (!sel || !can('membros', 2)) return;
         const p = peopleList().find(x => x.id === sel.dataset.statusId);
         if (!p || p.status === sel.value) return;
+        if (sel.value === 'rol_separado' || p.status === 'rol_separado') {   // movimentação com data
+          const to = sel.value; sel.value = p.status;
+          openMoveModal(p.id, to === 'rol_separado' ? 'separar' : REINTEGRA.includes(to) ? 'voltar' : 'excluir');
+          return;
+        }
         p.status = sel.value;
         commit('upsertPerson', personPayload(p), `${p.name.split(' ')[0]}: ${PERSON_STATUS[p.status]}.`);
       });
@@ -6950,6 +7165,10 @@
           case 'delete-user': deleteUser(id); break;
           case 'open-person': if (!e.target.closest('.pstatus-select')) openPersonModal(id); break;
           case 'delete-person': deletePerson(id); break;
+          case 'sep-back': openMoveModal(id, 'voltar'); break;
+          case 'sep-exclude': openMoveModal(id, 'excluir'); break;
+          case 'sep-date': openMoveModal(id, 'data'); break;
+          case 'delete-move': deletePersonMove(btn.dataset.person, id); break;
           case 'open-fin': openFinEntryModal(id); break;
           case 'delete-fin': deleteFinEntry(id); break;
           case 'get-fin-file': openFinFile(id); break;

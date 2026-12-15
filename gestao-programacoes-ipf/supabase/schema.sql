@@ -99,6 +99,20 @@ alter table public.ipf_people add column if not exists birthday text not null de
 update public.ipf_people set birthday = substr(birth_date, 6, 5)
  where birth_date ~ '^\d{4}-\d{2}-\d{2}$' and birthday <> substr(birth_date, 6, 5);
 create index if not exists ipf_people_name_idx on public.ipf_people (lower(name));
+-- dez/2026: movimentações do rol com data (ida para o Rol Separado, reintegração, exclusão...).
+-- Só o Secretário do Conselho (e o gestor) registra; o Conselho consulta.
+create table if not exists public.ipf_person_moves (
+  id           text primary key,
+  person_id    text not null references public.ipf_people (id) on delete cascade,
+  date         text not null,                      -- AAAA-MM-DD
+  from_status  text not null default '',
+  to_status    text not null,
+  ata          text not null default '',           -- nº/data da ata do Conselho
+  reason       text not null default '',
+  created_at   timestamptz not null default now(),
+  created_by   text not null default ''
+);
+create index if not exists ipf_person_moves_person_idx on public.ipf_person_moves (person_id, date);
 
 -- FINANCEIRO (etapa 3): contas (conta-mãe e subcontas), categorias, lançamentos e comprovantes
 create table if not exists public.ipf_fin_accounts (
@@ -375,7 +389,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['ipf_users','ipf_ministries','ipf_events','ipf_log','ipf_sessions','ipf_login_fails','ipf_outbox','ipf_settings','ipf_people',
+  foreach t in array array['ipf_users','ipf_ministries','ipf_events','ipf_log','ipf_sessions','ipf_login_fails','ipf_outbox','ipf_settings','ipf_people','ipf_person_moves',
                         'ipf_fin_accounts','ipf_fin_categories','ipf_fin_entries','ipf_fin_files',
                         'ipf_ebd_rooms','ipf_ebd_themes','ipf_ebd_students','ipf_ebd_classes','ipf_ebd_specials','ipf_ebd_awards'] loop
     execute format('alter table public.%I enable row level security', t);
@@ -560,7 +574,10 @@ language sql stable set search_path = public as $$
     'societies', to_jsonb(x.societies), 'offices', to_jsonb(x.offices), 'ebdStudent', x.ebd_student,
     'baptismDate', x.baptism_date, 'baptismChurch', x.baptism_church, 'professionDate', x.profession_date,
     'admissionDate', x.admission_date, 'admissionType', x.admission_type, 'originChurch', x.origin_church,
-    'notes', x.notes, 'consentAt', ipf_iso(x.consent_at), 'updatedAt', ipf_iso(x.updated_at), 'updatedBy', x.updated_by)
+    'notes', x.notes, 'consentAt', ipf_iso(x.consent_at), 'updatedAt', ipf_iso(x.updated_at), 'updatedBy', x.updated_by,
+    'moves', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'date', m.date, 'from', m.from_status, 'to', m.to_status,
+        'ata', m.ata, 'reason', m.reason, 'by', m.created_by) order by m.date, m.created_at)
+      from ipf_person_moves m where m.person_id = x.id), '[]'::jsonb))
 $$;
 
 create or replace function public.ipf_fin_json() returns jsonb
@@ -1213,6 +1230,10 @@ declare
 begin
   x := ipf_person_from(p, v_id);
   select * into ex from ipf_people where id = v_id for update;
+  -- entrar ou sair do Rol Separado é uma movimentação com data (ação movePerson), não uma simples edição
+  if found and (ex.status = 'rol_separado') <> (x.status = 'rol_separado') then
+    perform ipf_fail('Para mover para o Rol Separado ou tirar dele, use a movimentação (com data) na aba Rol Separado.');
+  end if;
   if found then
     update ipf_people set name = x.name, sex = x.sex, birth_date = x.birth_date,
       -- telas antigas não mandam 'birthday': nesse caso mantém o que já estava gravado
@@ -1253,6 +1274,50 @@ begin
   if not found then return; end if;
   delete from ipf_people where id = v_id;
   perform ipf_log_add(me, 'excluiu', 'membro', v_id, ex.name, '', '');
+end $$;
+
+-- movimentação do rol com data: muda a situação da pessoa e guarda o histórico (data, ata e motivo)
+create or replace function public.ipf_move_person(p jsonb, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare
+  ex ipf_people;
+  v_to text := ipf_str(p, 'to');
+  v_date text := ipf_date_or_empty(p ->> 'date');
+  v_ata text := ipf_str(p, 'ata', 120);
+  v_reason text := ipf_str(p, 'reason', 1000);
+  names jsonb := ipf_person_status_names();
+begin
+  select * into ex from ipf_people where id = ipf_str(p, 'id') for update;
+  if not found then perform ipf_fail('Pessoa não encontrada.'); end if;
+  if not names ? v_to then perform ipf_fail('Situação inválida.'); end if;
+  if v_date = '' then perform ipf_fail('Informe a data da movimentação.'); end if;
+  if v_date > to_char((now() at time zone 'America/Sao_Paulo')::date, 'YYYY-MM-DD') then
+    perform ipf_fail('A data da movimentação não pode ser no futuro.');
+  end if;
+  -- mesma situação só vale para registrar a data de quem já estava no Rol Separado sem data
+  if v_to = ex.status and v_to <> 'rol_separado' then perform ipf_fail('A pessoa já está nessa situação.'); end if;
+  insert into ipf_person_moves (id, person_id, date, from_status, to_status, ata, reason, created_by)
+  values ('m-' || left(replace(gen_random_uuid()::text, '-', ''), 12), ex.id, v_date,
+          case when v_to = ex.status then '' else ex.status end, v_to, v_ata, v_reason, me.username);
+  update ipf_people set status = v_to, updated_at = now(), updated_by = me.username where id = ex.id;
+  perform ipf_log_add(me, 'movimentou', 'membro', ex.id, ex.name, '',
+    concat_ws(' | ',
+      case when v_to = ex.status then 'Data do Rol Separado registrada: ' || to_char(v_date::date, 'DD/MM/YYYY')
+           else (names ->> ex.status) || ' → ' || (names ->> v_to) || ' em ' || to_char(v_date::date, 'DD/MM/YYYY') end,
+      nullif('Ata: ' || v_ata, 'Ata: '), nullif('Motivo: ' || v_reason, 'Motivo: ')));
+end $$;
+
+-- corrige um lançamento errado do histórico (não muda a situação atual da pessoa)
+create or replace function public.ipf_delete_person_move(v_id text, me public.ipf_users) returns void
+language plpgsql set search_path = public as $$
+declare m ipf_person_moves; nm text;
+begin
+  delete from ipf_person_moves where id = v_id returning * into m;
+  if m.id is null then return; end if;
+  select name into nm from ipf_people where id = m.person_id;
+  perform ipf_log_add(me, 'excluiu', 'membro', m.person_id, coalesce(nm, ''), '',
+    'Movimentação de ' || to_char(m.date::date, 'DD/MM/YYYY') || ' apagada (' ||
+    coalesce(ipf_person_status_names() ->> nullif(m.from_status, ''), 'registro') || ' → ' || (ipf_person_status_names() ->> m.to_status) || ')');
 end $$;
 
 -- importação em lote (planilha): cadastra quem ainda não está no rol (mesmo nome, sem acentos) e,
@@ -1862,6 +1927,8 @@ begin
       when 'upsertPerson' then perform ipf_require(me, 'membros', 2); perform ipf_upsert_person(p, me);
       when 'deletePerson' then perform ipf_require(me, 'membros', 2); perform ipf_delete_person(ipf_str(p, 'id'), me);
       when 'importPeople' then perform ipf_require(me, 'membros', 2); perform ipf_import_people(p, me);
+      when 'movePerson' then perform ipf_require(me, 'membros', 2); perform ipf_move_person(p, me);
+      when 'deletePersonMove' then perform ipf_require(me, 'membros', 2); perform ipf_delete_person_move(ipf_str(p, 'id'), me);
       when 'upsertFinEntry' then perform ipf_require(me, 'financeiro', 2); perform ipf_upsert_fin_entry(p, me);
       when 'deleteFinEntry' then perform ipf_require(me, 'financeiro', 2); perform ipf_delete_fin_entry(ipf_str(p, 'id'), me);
       when 'importFinEntries' then perform ipf_require(me, 'financeiro', 2); perform ipf_import_fin_entries(p, me);
