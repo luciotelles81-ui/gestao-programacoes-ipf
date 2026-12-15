@@ -93,6 +93,11 @@ create table if not exists public.ipf_people (
   updated_at       timestamptz not null default now(),
   updated_by       text not null default ''
 );
+-- dez/2026: aniversário só com dia e mês (MM-DD), para quem não tem o ano de nascimento.
+-- Quando a data de nascimento está completa, este campo acompanha o dia/mês dela.
+alter table public.ipf_people add column if not exists birthday text not null default '';
+update public.ipf_people set birthday = substr(birth_date, 6, 5)
+ where birth_date ~ '^\d{4}-\d{2}-\d{2}$' and birthday <> substr(birth_date, 6, 5);
 create index if not exists ipf_people_name_idx on public.ipf_people (lower(name));
 
 -- FINANCEIRO (etapa 3): contas (conta-mãe e subcontas), categorias, lançamentos e comprovantes
@@ -549,7 +554,7 @@ $$;
 create or replace function public.ipf_person_json(x public.ipf_people) returns jsonb
 language sql stable set search_path = public as $$
   select jsonb_build_object(
-    'id', x.id, 'name', x.name, 'sex', x.sex, 'birthDate', x.birth_date, 'maritalStatus', x.marital_status,
+    'id', x.id, 'name', x.name, 'sex', x.sex, 'birthDate', x.birth_date, 'birthday', x.birthday, 'maritalStatus', x.marital_status,
     'weddingDate', x.wedding_date, 'status', x.status, 'mobile', x.mobile, 'phone', x.phone, 'email', x.email,
     'address', x.address, 'district', x.district, 'zip', x.zip, 'city', x.city, 'family', x.family,
     'societies', to_jsonb(x.societies), 'offices', to_jsonb(x.offices), 'ebdStudent', x.ebd_student,
@@ -593,7 +598,7 @@ language sql stable set search_path = public as $$
         'updatedAt', ipf_iso(t.updated_at), 'updatedBy', t.updated_by) order by t.start_date, t.title) from ipf_ebd_themes t), '[]'::jsonb),
     'students', coalesce((select jsonb_agg(jsonb_build_object('personId', s.person_id, 'roomId', s.room_id, 'since', s.since))
         from ipf_ebd_students s where s.room_id in (select id from mine)), '[]'::jsonb),
-    'people', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', x.status, 'birthDate', x.birth_date)
+    'people', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'status', x.status, 'birthDate', x.birth_date, 'birthday', x.birthday)
         order by lower(x.name)) from ipf_people x
         where (ipf_ebd_manager(me) or (ipf_access(me) ->> 'ebd')::int = 1) and x.status not in ('ex_membro','falecido')
            or x.id in (select s.person_id from ipf_ebd_students s where s.room_id in (select id from mine))
@@ -610,6 +615,26 @@ language sql stable set search_path = public as $$
         'updatedBy', a.updated_by) order by a.end_date desc) from ipf_ebd_awards a), '[]'::jsonb))
 $$;
 
+-- aniversário (MM-DD): dia/mês aceito como 'MM-DD' ou 'DD/MM'; vazio se inválido (29/02 vale)
+create or replace function public.ipf_md_or_empty(v text) returns text
+language plpgsql immutable set search_path = public as $$
+declare m int; d int;
+begin
+  v := btrim(coalesce(v, ''));
+  if v ~ '^\d{2}-\d{2}$' then m := substr(v, 1, 2)::int; d := substr(v, 4, 2)::int;
+  elsif v ~ '^\d{1,2}/\d{1,2}$' then d := split_part(v, '/', 1)::int; m := split_part(v, '/', 2)::int;
+  else return ''; end if;
+  perform make_date(2000, m, d);
+  return lpad(m::text, 2, '0') || '-' || lpad(d::text, 2, '0');
+exception when others then return '';
+end $$;
+
+-- dia/mês do aniversário: da data de nascimento completa ou, sem ela, do campo birthday
+create or replace function public.ipf_birthday_md(x public.ipf_people) returns text
+language sql stable set search_path = public as $$
+  select case when x.birth_date ~ '^\d{4}-\d{2}-\d{2}$' then substr(x.birth_date, 6, 5) else ipf_md_or_empty(x.birthday) end
+$$;
+
 -- Tela Início (igual para todos os logins): próximas programações, aniversariantes da semana,
 -- presença na EBD e indicadores gerais. Só contagens e nomes: nenhum valor do financeiro e nenhum dado pessoal além do nome.
 create or replace function public.ipf_home_json() returns jsonb
@@ -622,11 +647,12 @@ language sql stable set search_path = public as $$
      order by e.date, e.time, e.id limit 8),
   niver as (
     select x.name, d.dia from ipf_people x, hoje,
-      lateral (select make_date(extract(year from hoje.d)::int, substr(x.birth_date, 6, 2)::int, 1) as m1) m,
-      lateral (select (m.m1 + least(substr(x.birth_date, 9, 2)::int,
+      lateral (select ipf_birthday_md(x) as md) b,
+      lateral (select make_date(extract(year from hoje.d)::int, substr(b.md, 1, 2)::int, 1) as m1) m,
+      lateral (select (m.m1 + least(substr(b.md, 4, 2)::int,
                  extract(day from m.m1 + interval '1 month - 1 day')::int) - 1) as dia) d0,
       lateral (select case when d0.dia < hoje.d then (d0.dia + interval '1 year')::date else d0.dia end as dia) d
-     where x.status not in ('ex_membro', 'falecido') and x.birth_date ~ '^\d{4}-\d{2}-\d{2}$'
+     where x.status not in ('ex_membro', 'falecido') and ipf_birthday_md(x) <> ''
        and d.dia between hoje.d and hoje.d + 6),
   ebd as (
     select c.date, sum(c.n_com + c.n_naocom + c.n_visit)::int as total, count(*)::int as salas
@@ -1150,6 +1176,7 @@ begin
   x.name := ipf_str(p, 'name', 120);
   x.sex := case when p ->> 'sex' in ('M', 'F') then p ->> 'sex' else '' end;
   x.birth_date := ipf_date_or_empty(p ->> 'birthDate');
+  x.birthday := case when x.birth_date <> '' then substr(x.birth_date, 6, 5) else ipf_md_or_empty(p ->> 'birthday') end;
   x.marital_status := ipf_str(p, 'maritalStatus', 30);
   x.wedding_date := ipf_date_or_empty(p ->> 'weddingDate');
   x.status := case when p ->> 'status' in ('comungante','nao_comungante','rol_separado','congregado','visitante','ex_membro','falecido')
@@ -1187,7 +1214,9 @@ begin
   x := ipf_person_from(p, v_id);
   select * into ex from ipf_people where id = v_id for update;
   if found then
-    update ipf_people set name = x.name, sex = x.sex, birth_date = x.birth_date, marital_status = x.marital_status,
+    update ipf_people set name = x.name, sex = x.sex, birth_date = x.birth_date,
+      -- telas antigas não mandam 'birthday': nesse caso mantém o que já estava gravado
+      birthday = case when x.birthday <> '' or p ? 'birthday' then x.birthday else ex.birthday end, marital_status = x.marital_status,
       wedding_date = x.wedding_date, status = x.status, mobile = x.mobile, phone = x.phone, email = x.email,
       address = x.address, district = x.district, zip = x.zip, city = x.city, family = x.family,
       societies = x.societies, offices = x.offices, ebd_student = x.ebd_student, baptism_date = x.baptism_date,
@@ -1197,7 +1226,7 @@ begin
       updated_at = now(), updated_by = me.username
      where id = v_id returning * into nw;
     changes := ipf_diff(ipf_person_json(ex), ipf_person_json(nw),
-      array['name','sex','birthDate','maritalStatus','weddingDate','status','mobile','phone','email','address','district',
+      array['name','sex','birthDate','birthday','maritalStatus','weddingDate','status','mobile','phone','email','address','district',
             'zip','city','family','societies','offices','ebdStudent','baptismDate','baptismChurch','professionDate',
             'admissionDate','admissionType','originChurch','notes']);
     if (ex.consent_at is null) <> (nw.consent_at is null) then
@@ -1205,10 +1234,10 @@ begin
     end if;
     if coalesce(changes, '') <> '' then perform ipf_log_add(me, 'editou', 'membro', v_id, x.name, '', changes); end if;
   else
-    insert into ipf_people (id, name, sex, birth_date, marital_status, wedding_date, status, mobile, phone, email, address,
+    insert into ipf_people (id, name, sex, birth_date, birthday, marital_status, wedding_date, status, mobile, phone, email, address,
       district, zip, city, family, societies, offices, ebd_student, baptism_date, baptism_church, profession_date,
       admission_date, admission_type, origin_church, notes, consent_at, updated_by)
-    values (v_id, x.name, x.sex, x.birth_date, x.marital_status, x.wedding_date, x.status, x.mobile, x.phone, x.email,
+    values (v_id, x.name, x.sex, x.birth_date, x.birthday, x.marital_status, x.wedding_date, x.status, x.mobile, x.phone, x.email,
       x.address, x.district, x.zip, x.city, x.family, x.societies, x.offices, x.ebd_student, x.baptism_date,
       x.baptism_church, x.profession_date, x.admission_date, x.admission_type, x.origin_church, x.notes,
       case when v_consent then now() end, me.username);
@@ -1247,6 +1276,8 @@ begin
     update ipf_people set
       sex = case when sex = '' then x.sex else sex end,
       birth_date = case when birth_date = '' then x.birth_date else birth_date end,
+      birthday = case when birth_date = '' and x.birth_date <> '' then x.birthday
+                      when birthday = '' then x.birthday else birthday end,
       marital_status = case when marital_status = '' then x.marital_status else marital_status end,
       wedding_date = case when wedding_date = '' then x.wedding_date else wedding_date end,
       mobile = case when mobile = '' then x.mobile else mobile end,
@@ -1267,7 +1298,7 @@ begin
       origin_church = case when origin_church = '' then x.origin_church else origin_church end,
       notes = case when notes = '' then x.notes else notes end
      where id = ex.id
-       and (   (sex = '' and x.sex <> '') or (birth_date = '' and x.birth_date <> '')
+       and (   (sex = '' and x.sex <> '') or (birth_date = '' and x.birth_date <> '') or (birthday = '' and x.birthday <> '')
             or (marital_status = '' and x.marital_status <> '') or (wedding_date = '' and x.wedding_date <> '')
             or (mobile = '' and x.mobile <> '') or (phone = '' and x.phone <> '') or (email = '' and x.email <> '')
             or (address = '' and x.address <> '') or (district = '' and x.district <> '') or (zip = '' and x.zip <> '')

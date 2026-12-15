@@ -780,6 +780,7 @@
     .notify-status { padding: 0.9rem 1.1rem; margin-bottom: 1.25rem; font-size: 0.82rem; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
     .notify-status .ok { color: var(--done); font-weight: 600; }
     .notify-status .off { color: var(--prog); font-weight: 600; }
+    .person-bday { margin-top: 0.4rem; font-size: 0.85rem; }
     .readonly-note { font-size: 0.82rem; color: var(--text-2); background: var(--prog-soft); border: 1px solid var(--prog-border); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; margin-bottom: 1rem; }
     .form-hint { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.3rem; }
 
@@ -2563,6 +2564,7 @@
           <div class="form-group">
             <label class="form-label" for="person-birth">Nascimento</label>
             <input type="date" id="person-birth" class="form-control">
+            <input type="text" id="person-bday" class="form-control person-bday" inputmode="numeric" maxlength="5" placeholder="Sem o ano? Dia/mês (dd/mm)" aria-label="Aniversário: dia e mês, quando não se sabe o ano">
           </div>
           <div class="form-group">
             <label class="form-label" for="person-status">Situação no rol</label>
@@ -4184,8 +4186,8 @@
       const upcoming = ev.filter(e => e.date >= t && e.date <= lim).sort((a, b) => eventSortKey(a).localeCompare(eventSortKey(b))).slice(0, 8)
         .map(e => { const m = ministryById(e.ministryId); return { ...e, ministryName: m ? m.name : '', ministryColor: m ? m.color : '' }; });
       const now = parseISO(t);
-      const birthdays = people.filter(p => !['ex_membro', 'falecido'].includes(p.status) && /^\d{4}-\d{2}-\d{2}$/.test(p.birthDate || ''))
-        .map(p => { let d = new Date(now.getFullYear(), Number(p.birthDate.slice(5, 7)) - 1, Number(p.birthDate.slice(8, 10)));
+      const birthdays = people.filter(p => !['ex_membro', 'falecido'].includes(p.status) && bdayMD(p))
+        .map(p => { const md = bdayMD(p); let d = new Date(now.getFullYear(), Number(md.slice(0, 2)) - 1, Number(md.slice(3, 5)));
                     if (d < now) d = new Date(now.getFullYear() + 1, d.getMonth(), d.getDate()); return { name: p.name, date: toISODate(d), t: d - now }; })
         .filter(b => b.t <= 6 * 86400000).sort((a, b) => a.t - b.t || a.name.localeCompare(b.name, 'pt-BR'));
       const byDate = {};
@@ -4378,6 +4380,21 @@
     const peopleList = () => appData.people || (appData.people = []);
     let peopleBdayMonth = new Date().getMonth();
 
+    // dia/mês do aniversário (MM-DD): da data de nascimento completa ou, sem ela, do campo "birthday"
+    function bdayMD(p) {
+      const b = (p && p.birthDate) || '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(b)) return b.slice(5);
+      return /^\d{2}-\d{2}$/.test((p && p.birthday) || '') ? p.birthday : '';
+    }
+    // "dd/mm" digitado → "MM-DD" (vazio se inválido; 29/02 vale)
+    function parseDayMonth(v) {
+      const m = String(v || '').trim().match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})$/);
+      if (!m) return '';
+      const d = Number(m[1]), mo = Number(m[2]);
+      const ok = new Date(2000, mo - 1, d);
+      return ok.getMonth() === mo - 1 && ok.getDate() === d ? `${pad(mo)}-${pad(d)}` : '';
+    }
+
     function ageOf(birth) {
       const b = parseISO(birth);
       if (!b) return null;
@@ -4451,7 +4468,7 @@
           <td data-label="Nome"><span class="cell-strong">${escapeHtml(p.name)}</span>${personIncomplete(p) ? '<span class="incomplete-dot" title="Cadastro incompleto (sexo ou nascimento)"></span>' : ''}
             ${p.family ? `<span class="cell-sub">${escapeHtml(p.family)}</span>` : ''}${tags.length ? `<div class="profile-tags">${tags.join('')}</div>` : ''}</td>
           <td data-label="Situação">${edit ? `<select class="form-control pstatus-select ${escapeHtml(p.status)}" data-status-id="${escapeHtml(p.id)}" aria-label="Situação de ${escapeHtml(p.name)}">${Object.entries(PERSON_STATUS).map(([k, l]) => `<option value="${k}" ${k === p.status ? 'selected' : ''}>${l}</option>`).join('')}</select>` : pstatus(p.status)}</td>
-          <td data-label="Nascimento">${p.birthDate ? `${formatDatePt(p.birthDate)}${age !== null ? `<span class="cell-sub">${age} anos</span>` : ''}` : '<span class="muted">—</span>'}</td>
+          <td data-label="Nascimento">${p.birthDate ? `${formatDatePt(p.birthDate)}${age !== null ? `<span class="cell-sub">${age} anos</span>` : ''}` : bdayMD(p) ? `${bdayMD(p).slice(3)}/${bdayMD(p).slice(0, 2)}<span class="cell-sub">ano não informado</span>` : '<span class="muted">—</span>'}</td>
           <td data-label="Celular">${escapeHtml(p.mobile || p.phone || '—')}</td>
           <td data-label="Bairro">${escapeHtml(p.district || '—')}${p.city ? `<span class="cell-sub">${escapeHtml(p.city)}</span>` : ''}</td>
           <td class="text-right"><div class="row-actions">
@@ -4473,14 +4490,14 @@
       if (!msel.options.length) msel.innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m}</option>`).join('');
       msel.value = String(peopleBdayMonth);
       const mm = pad(peopleBdayMonth + 1);
-      const bdays = list.filter(p => !['ex_membro', 'falecido'].includes(p.status) && (p.birthDate || '').slice(5, 7) === mm)
-        .sort((a, b) => a.birthDate.slice(8).localeCompare(b.birthDate.slice(8)) || a.name.localeCompare(b.name, 'pt-BR'));
+      const bdays = list.filter(p => !['ex_membro', 'falecido'].includes(p.status) && bdayMD(p).slice(0, 2) === mm)
+        .sort((a, b) => bdayMD(a).slice(3).localeCompare(bdayMD(b).slice(3)) || a.name.localeCompare(b.name, 'pt-BR'));
       const today = todayISO().slice(5);
       $('people-bday-title').textContent = 'Aniversariantes';
       $('people-bdays').innerHTML = bdays.length ? bdays.map(p => {
-        const isToday = p.birthDate.slice(5) === today;
-        return `<li><span>${isToday ? '🎉 ' : ''}<span class="cell-strong">${escapeHtml(p.birthDate.slice(8))}/${mm}</span> · ${escapeHtml(p.name)}</span><span class="muted">${escapeHtml(p.mobile || '')}</span></li>`;
-      }).join('') : `<li><span class="muted">Nenhum aniversariante com data de nascimento cadastrada em ${MONTHS[peopleBdayMonth].toLowerCase()}.</span></li>`;
+        const isToday = bdayMD(p) === today;
+        return `<li><span>${isToday ? '🎉 ' : ''}<span class="cell-strong">${escapeHtml(bdayMD(p).slice(3))}/${mm}</span> · ${escapeHtml(p.name)}</span><span class="muted">${escapeHtml(p.mobile || '')}</span></li>`;
+      }).join('') : `<li><span class="muted">Nenhum aniversariante cadastrado em ${MONTHS[peopleBdayMonth].toLowerCase()}.</span></li>`;
 
       // atenção pastoral
       const att = [];
@@ -4511,6 +4528,7 @@
       $('person-name').value = v('name');
       $('person-sex').value = v('sex');
       $('person-birth').value = v('birthDate');
+      $('person-bday').value = p && !p.birthDate && /^\d{2}-\d{2}$/.test(p.birthday || '') ? `${p.birthday.slice(3)}/${p.birthday.slice(0, 2)}` : '';
       $('person-status').value = p ? p.status : 'comungante';
       $('person-marital').value = v('maritalStatus');
       if (p && p.maritalStatus && $('person-marital').value !== p.maritalStatus) {
@@ -4542,6 +4560,7 @@
         : 'Marque quando a pessoa (ou o responsável, se for menor) concordar. Os dados só são usados para a vida da igreja e a estatística do Presbitério.';
       $('person-updated').textContent = p && p.updatedAt ? `Última alteração em ${new Date(p.updatedAt).toLocaleString('pt-BR')}${p.updatedBy ? ' por ' + p.updatedBy : ''}.` : '';
       $('form-person').querySelectorAll('input, select, textarea').forEach(el => { if (el.type !== 'hidden') el.disabled = !edit; });
+      syncBdayField();
       $('person-readonly-note').hidden = edit;
       $('btn-save-person').hidden = !edit;
       $('btn-delete-person').hidden = !edit || !p;
@@ -4550,13 +4569,20 @@
     }
 
     function personPayload(p) {
-      const keys = ['id', 'name', 'sex', 'birthDate', 'maritalStatus', 'weddingDate', 'status', 'mobile', 'phone', 'email', 'address', 'district',
+      const keys = ['id', 'name', 'sex', 'birthDate', 'birthday', 'maritalStatus', 'weddingDate', 'status', 'mobile', 'phone', 'email', 'address', 'district',
         'zip', 'city', 'family', 'societies', 'offices', 'ebdStudent', 'baptismDate', 'baptismChurch', 'professionDate', 'admissionDate',
         'admissionType', 'originChurch', 'notes'];
       const out = {};
       keys.forEach(k => { out[k] = p[k]; });
       out.consent = !!p.consentAt;
       return out;
+    }
+
+    // com a data de nascimento completa, o campo dia/mês fica desativado (o aniversário vem dela)
+    function syncBdayField() {
+      const full = !!$('person-birth').value, f = $('person-bday');
+      f.disabled = full || $('person-birth').disabled;
+      if (full) f.value = '';
     }
 
     function savePersonFromForm() {
@@ -4570,9 +4596,12 @@
       if (dup) { showToast(`Já existe ${dup.name} no cadastro.`, 'error'); return; }
       const old = id ? peopleList().find(x => x.id === id) : null;
       const checked = (n) => Array.from(document.querySelectorAll(`input[name="${n}"]:checked`)).map(i => i.value);
+      const birthDate = $('person-birth').value, bdayTxt = $('person-bday').value.trim();
+      const birthday = birthDate ? birthDate.slice(5) : parseDayMonth(bdayTxt);
+      if (!birthDate && bdayTxt && !birthday) { showToast('Aniversário inválido: use dia/mês, como 08/02.', 'error'); $('person-bday').focus(); return; }
       const p = {
         ...(old || {}), id: id || uid('p'), name, email,
-        sex: $('person-sex').value, birthDate: $('person-birth').value, status: $('person-status').value,
+        sex: $('person-sex').value, birthDate, birthday, status: $('person-status').value,
         maritalStatus: $('person-marital').value, weddingDate: $('person-wedding').value, family: $('person-family').value.trim(),
         mobile: $('person-mobile').value.trim(), phone: $('person-phone').value.trim(), address: $('person-address').value.trim(),
         district: $('person-district').value.trim(), city: $('person-city').value.trim(), zip: $('person-zip').value.trim(),
@@ -6709,6 +6738,7 @@
       });
       $('people-bday-month').addEventListener('change', (e) => { peopleBdayMonth = Number(e.target.value); renderMembros(); });
       $('form-person').addEventListener('submit', (e) => { e.preventDefault(); savePersonFromForm(); });
+      $('person-birth').addEventListener('input', syncBdayField);
       $('btn-delete-person').addEventListener('click', () => deletePerson($('person-id').value));
       // Financeiro
       $('fin-month').addEventListener('change', (e) => { if (e.target.value) { finMonth = e.target.value; renderFinanceiro(); } });
