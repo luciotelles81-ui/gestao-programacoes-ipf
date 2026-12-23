@@ -90,7 +90,7 @@ module.exports = async function handler(req, res) {
       r = await fetch(GW + '/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model, max_tokens: 12000, system, messages: [{ role: 'user', content }] })
+        body: JSON.stringify({ model, max_tokens: /^anthropic\//.test(model) ? 12000 : 60000, system, messages: [{ role: 'user', content }] })
       });
       j = await r.json().catch(() => null);
       const m = String((j && j.error && (j.error.message || j.error)) || '');
@@ -99,6 +99,12 @@ module.exports = async function handler(req, res) {
         console.error('[revisar-ata] pulando', model, r.status, m.slice(0, 200));
         if (!queue.length && !discovered) { discovered = true; queue.push(...await freeModels(key, !ata.body, tried)); }
         continue;
+      }
+      // resposta cortada (modelos que "pensam" gastam parte do limite pensando): tenta o próximo
+      if (r.ok && j && j.stop_reason === 'max_tokens') {
+        console.error('[revisar-ata] cortada', model, JSON.stringify(j.usage || {}));
+        if (!queue.length && !discovered) { discovered = true; queue.push(...await freeModels(key, !ata.body, tried)); }
+        if (queue.length) continue;
       }
       break;
     }
@@ -113,6 +119,7 @@ module.exports = async function handler(req, res) {
         : 'A IA não respondeu agora. Tente de novo em instantes.') + detail;
       return send(502, { ok: false, error: friendly });
     }
+    console.error('[revisar-ata] ok', model, j.stop_reason, JSON.stringify(j.usage || {}));
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     if (j.stop_reason === 'max_tokens') return send(502, { ok: false, error: 'A resposta da IA ficou longa demais e foi cortada. Tente de novo.' });
     return send(200, { ok: true, text, model: (MODEL_NAMES[model] || model) + ' (IA do sistema)', usage: j.usage || null });
