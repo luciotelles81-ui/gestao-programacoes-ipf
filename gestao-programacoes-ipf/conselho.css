@@ -49,6 +49,8 @@
 .cs-fix { font-size: 0.88rem; background: var(--done-soft); border-radius: var(--radius-sm); padding: 0.45rem 0.6rem; white-space: pre-wrap; }
 .cs-fix-l { font-weight: 700; color: var(--done-text); margin-right: 0.25rem; }
 .cs-fund { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--text-muted); }
+.cs-fund strong { color: var(--text); font-weight: 600; }
+.cs-fund-cit { display: block; margin-top: 0.15rem; font-style: italic; }
 .cs-done { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.45rem; font-size: 0.85rem; cursor: pointer; min-height: 32px; }
 
 .cs-tally { display: flex; gap: 0.35rem; flex-wrap: wrap; }

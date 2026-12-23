@@ -9,6 +9,27 @@ const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_yTAx09CDvPFhssx
 const MODELS = (process.env.CONSELHO_IA_MODEL ? [process.env.CONSELHO_IA_MODEL] : [])
   .concat(['anthropic/claude-sonnet-5.5', 'anthropic/claude-sonnet-5', 'anthropic/claude-haiku-5.5', 'anthropic/claude-haiku-4.5']);
 const MODEL_NAMES = { 'anthropic/claude-sonnet-5.5': 'Claude Sonnet 5.5', 'anthropic/claude-sonnet-5': 'Claude Sonnet 5', 'anthropic/claude-haiku-5.5': 'Claude Haiku 5.5', 'anthropic/claude-haiku-4.5': 'Claude Haiku 4.5' };
+const GW = 'https://ai-gateway.vercel.sh/v1';
+const PREFER = ['google/', 'openai/', 'alibaba/', 'deepseek/', 'mistral/', 'moonshotai/', 'zai/', 'meta/', 'xai/', 'amazon/'];
+
+// Quando a Vercel não libera o Claude no plano gratuito, pergunta quais modelos de texto estão liberados
+// e devolve os melhores candidatos (os que leem PDF/imagem primeiro, se a ata for escaneada).
+async function freeModels(key, needFile, tried) {
+  try {
+    const r = await fetch(GW + '/models?include_availability', { headers: { Authorization: 'Bearer ' + key } });
+    const j = await r.json().catch(() => null);
+    const list = (j && j.data) || [];
+    const ok = list.filter(m => m && m.id && !tried.includes(m.id)
+      && (!m.type || m.type === 'language')
+      && (!m.model_eligibility || m.model_eligibility.status === 'eligible')
+      && !/tts|transcribe|stt|embed|image|video|rerank|guard|toolcall/i.test(m.id));
+    const reads = m => { const t = (m.tags || []).join(' ') + ' ' + JSON.stringify(m.architecture || {}); return /file|vision|image/.test(t); };
+    const rank = m => { const i = PREFER.findIndex(p => m.id.startsWith(p)); return (needFile && !reads(m) ? 100 : 0) + (i < 0 ? 50 : i); };
+    console.error('[revisar-ata] liberados', ok.map(m => m.id).join(', ').slice(0, 800));
+    return ok.sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(m => m.id);
+  } catch (e) { console.error('[revisar-ata] lista de modelos', e.message); return []; }
+}
+
 const MAX_FILE_B64 = 14 * 1024 * 1024; // soma dos anexos enviados à IA
 
 async function rpc(action, token, payload) {
@@ -62,8 +83,11 @@ module.exports = async function handler(req, res) {
     if (!key) return send(500, { ok: false, error: 'A IA ainda não está ligada neste site (AI Gateway da Vercel).' });
     const system = 'Você é um secretário de concílio experiente da Igreja Presbiteriana do Brasil e revisa atas do Conselho com base no Regulamento para Confecção de Atas e no Manual Presbiteriano. Responda em português do Brasil, somente com o JSON pedido.';
     let r, j, model;
-    for (model of MODELS) {
-      r = await fetch('https://ai-gateway.vercel.sh/v1/messages', {
+    const queue = MODELS.slice(), tried = [];
+    let discovered = false;
+    while (queue.length) {
+      model = queue.shift(); tried.push(model);
+      r = await fetch(GW + '/messages', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({ model, max_tokens: 12000, system, messages: [{ role: 'user', content }] })
@@ -71,8 +95,9 @@ module.exports = async function handler(req, res) {
       j = await r.json().catch(() => null);
       const m = String((j && j.error && (j.error.message || j.error)) || '');
       // modelo fora do plano gratuito ou indisponível: tenta o próximo
-      if ((r.status === 403 && /free tier|access to this model/i.test(m)) || r.status === 404) {
+      if ((r.status === 403 && /free tier|access to this model/i.test(m)) || r.status === 404 || (discovered && queue.length && r.status >= 400 && r.status < 500)) {
         console.error('[revisar-ata] pulando', model, r.status, m.slice(0, 200));
+        if (!queue.length && !discovered) { discovered = true; queue.push(...await freeModels(key, !ata.body, tried)); }
         continue;
       }
       break;
@@ -82,7 +107,7 @@ module.exports = async function handler(req, res) {
       console.error('[revisar-ata] AI Gateway', r.status, model, JSON.stringify(j || {}).slice(0, 1500));
       const detail = ' [' + r.status + ': ' + String(typeof msg === 'string' ? msg : JSON.stringify(msg)).slice(0, 300) + ']';
       const friendly = (/free tier|access to this model/i.test(String(msg))
-        ? 'O crédito gratuito da Vercel não libera nenhum modelo de IA usado aqui. Use “Revisar no Claude” enquanto isso.'
+        ? 'O plano gratuito da Vercel não liberou nenhum modelo que sirva (tentados: ' + tried.join(', ') + '). Use “Revisar no Claude” enquanto isso.'
         : r.status === 402 || /credit|balance|payment|insufficient/i.test(String(msg))
         ? 'A Vercel recusou o pedido por falta de crédito da IA. Use “Revisar no Claude” enquanto isso.'
         : 'A IA não respondeu agora. Tente de novo em instantes.') + detail;

@@ -400,10 +400,21 @@ Quando eu colar uma ata com o pedido de revisão do sistema, responda SOMENTE co
       </div>`;
   }
 
-  function fundLine(f) {
-    if (!f || !(f.documento || f.artigo)) return '';
-    const parts = [f.documento, f.artigo && (/^art/i.test(f.artigo) ? f.artigo : 'art. ' + f.artigo), f.paragrafo, f.inciso && (/^inc/i.test(f.inciso) ? f.inciso : 'inciso ' + f.inciso), f.alinea && 'alínea ' + f.alinea].filter(Boolean);
-    return parts.join(', ') + (f.pagina ? ` · Manual Presbiteriano 2025, p. ${f.pagina}` : '');
+  const hasFund = (f) => !!(f && (f.documento || f.artigo));
+  // Fundamento do ajuste: o que a IA citou; se ela não citou, o artigo do item da lista (regraId) em que o ajuste se baseia.
+  function fundOf(x, regras) {
+    const f = x.fundamento || {}, rule = x.regraId && regras.get(x.regraId);
+    if (hasFund(f) && !/^sem artigo/i.test(f.documento || '')) {
+      const parts = [f.documento, f.artigo && (/^art/i.test(f.artigo) ? f.artigo : 'art. ' + f.artigo), f.paragrafo, f.inciso && (/^inc/i.test(f.inciso) ? f.inciso : 'inciso ' + f.inciso), f.alinea && 'alínea ' + f.alinea].filter(Boolean);
+      return { ref: parts.join(', '), pag: f.pagina || (rule && rule.pag) || '', cit: f.citacao || (rule && rule.texto) || '' };
+    }
+    if (rule) return { ref: rule.ref, pag: rule.pag, cit: f.citacao || rule.texto };
+    if (hasFund(f) || f.citacao) return { ref: 'Sem artigo específico', pag: '', cit: f.citacao || '' };
+    return { ref: '', pag: '', cit: '' };
+  }
+  function fundHtml(fd) {
+    if (!fd.ref && !fd.cit) return '<p class="cs-fund muted">📖 A IA não indicou a norma deste ajuste. Confira antes de corrigir.</p>';
+    return `<p class="cs-fund">📖 <strong>${esc(fd.ref || 'Fundamento')}</strong>${fd.pag ? ` · Manual Presbiteriano 2025, p. ${esc(fd.pag)}` : ''}${fd.cit ? `<span class="cs-fund-cit">${esc(fd.cit)}</span>` : ''}</p>`;
   }
 
   function renderReview(a) {
@@ -423,12 +434,12 @@ Quando eu colar uma ata com o pedido de revisão do sistema, responda SOMENTE co
       ${r.resumo ? `<div class="cs-summary">${esc(r.resumo).replace(/\n+/g, '<br><br>')}</div>` : ''}
       <h4 class="cs-sub">Ajustes ${ajustes.length ? `<span class="muted">(${ajustes.length}${pend !== ajustes.length ? ', ' + pend + ' pendente' + (pend === 1 ? '' : 's') : ''})</span>` : ''}</h4>
       ${sorted.length ? `<ol class="cs-adj">${sorted.map(x => {
-        const g = GRAV[x.gravidade] || GRAV.sugestao, isDone = done.has(x.id), fl = fundLine(x.fundamento);
+        const g = GRAV[x.gravidade] || GRAV.sugestao, isDone = done.has(x.id), fd = fundOf(x, regras);
         return `<li class="${isDone ? 'done' : ''}">
           <div class="cs-adj-top">${chip(g.cls, g.label)}${x.onde ? `<span class="cs-where">${esc(x.onde)}</span>` : ''}</div>
           <p class="cs-prob">${esc(x.problema || '')}</p>
           ${x.ajuste ? `<div class="cs-fix"><span class="cs-fix-l">Ajuste</span> ${esc(x.ajuste)}</div>` : ''}
-          ${fl ? `<p class="cs-fund">📖 ${esc(fl)}</p>` : ''}
+          ${fundHtml(fd)}
           ${edit() ? `<label class="cs-done"><input type="checkbox" data-cs-change="done" data-id="${esc(x.id)}" ${isDone ? 'checked' : ''}> Ajuste feito</label>` : (isDone ? '<span class="form-hint">✓ Ajuste feito</span>' : '')}
         </li>`;
       }).join('')}</ol>` : '<p class="modal-text">Nenhum ajuste apontado.</p>'}
@@ -475,7 +486,9 @@ Revise a ata abaixo como um secretário experiente, com base no Regulamento para
    - "onde": localização na ata (parágrafo, item ou página) com um trecho curto entre aspas;
    - "problema": o que está errado ou faltando;
    - "ajuste": o que fazer, de preferência com a redação sugerida pronta para copiar;
-   - "fundamento": documento ("Regulamento de Atas", "CI/IPB" ou "PL/IPB"), artigo, parágrafo, inciso, alínea e a página do Manual Presbiteriano 2025. Nunca invente artigo nem página: deixe "" se não tiver certeza. Para português e estilo, deixe o fundamento vazio.
+   - "regraId": o id do item da lista de Verificações abaixo em que o ajuste se baseia (ex.: "d03"), quando houver;
+   - "fundamento": OBRIGATÓRIO em todo ajuste. Diga em que norma o ajuste se baseia: documento ("Regulamento de Atas", "CI/IPB", "PL/IPB" ou "Princípios de Liturgia"), artigo, parágrafo, inciso, alínea e a página do Manual Presbiteriano 2025, e em "citacao" o que a norma determina, em uma frase. Use os artigos e páginas da lista de Verificações sempre que o ajuste tiver relação com um deles. Nunca invente artigo nem página. Se o ajuste não vier de um artigo (ortografia, clareza, padronização), escreva em "documento" "Sem artigo específico" e explique em "citacao" a base (ex.: "norma culta da língua portuguesa" ou "boa prática de redação de atas").
+   - Todo item que você marcar "nao_conforme" em "verificacoes" precisa ter um ajuste com o mesmo regraId.
 2. Em "verificacoes", responda cada item da lista abaixo pelo regraId com "conforme", "nao_conforme", "nao_verificavel" (o material não permite concluir) ou "nao_se_aplica", e uma observação curta. Não marque "conforme" sem evidência.
 3. Em "resumo", de 1 a 3 parágrafos curtos com a avaliação geral. Em "parecer": "sem_ajustes", "ajustes_leves" ou "ajustes_necessarios".
 4. Assunto disciplinar na ata é ajuste obrigatório (vai para livro próprio); não repita detalhes pessoais.
@@ -488,7 +501,7 @@ ${api ? (a.body ? '' : '\nO original da ata (PDF ou foto) está anexado nesta me
   : (anexos.length ? `\nO original da ata está no arquivo ${anexos.map(f => '“' + f.name + '”').join(', ')}${a.body ? ' (anexe-o também, para a conferência da forma)' : ' — ANEXE O ARQUIVO nesta conversa antes de enviar'}.\n` : '')}
 ${a.body ? `TEXTO DA ATA:\n"""\n${a.body}\n"""\n` : ''}
 RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
-{"parecer":"ajustes_necessarios","resumo":"...","ajustes":[{"gravidade":"obrigatorio","onde":"...","problema":"...","ajuste":"...","fundamento":{"documento":"Regulamento de Atas","artigo":"10","paragrafo":"§ 2º","inciso":"","alinea":"","pagina":"555"}}],"verificacoes":[{"regraId":"c01","situacao":"conforme","observacao":"..."}]}`;
+{"parecer":"ajustes_necessarios","resumo":"...","ajustes":[{"gravidade":"obrigatorio","onde":"...","problema":"...","ajuste":"...","regraId":"c02","fundamento":{"documento":"Regulamento de Atas","artigo":"10","paragrafo":"§ 2º","inciso":"","alinea":"","pagina":"555","citacao":"A ata deve registrar os membros presentes e ausentes, quem presidiu e quem orou no início."}}],"verificacoes":[{"regraId":"c01","situacao":"conforme","observacao":"..."}]}`;
   }
 
   function parseClaude(text) {
@@ -507,13 +520,21 @@ RESPONDA SOMENTE com um bloco JSON neste formato (sem texto antes ou depois):
       ajustes: r.ajustes.slice(0, 200).map((x, k) => ({
         id: 'a' + (k + 1), gravidade: GRAV[x.gravidade] ? x.gravidade : 'recomendado',
         onde: str(x.onde, 800), problema: str(x.problema, 2000), ajuste: str(x.ajuste, 4000),
-        fundamento: x.fundamento && typeof x.fundamento === 'object' ? Object.fromEntries(['documento', 'artigo', 'paragrafo', 'inciso', 'alinea', 'pagina'].map(k2 => [k2, str(x.fundamento[k2], 120)])) : {}
+        regraId: str(x.regraId, 10),
+        fundamento: x.fundamento && typeof x.fundamento === 'object' ? Object.fromEntries(['documento', 'artigo', 'paragrafo', 'inciso', 'alinea', 'pagina', 'citacao'].map(k2 => [k2, str(x.fundamento[k2], k2 === 'citacao' ? 600 : 120)])) : {}
       })),
       verificacoes: (Array.isArray(r.verificacoes) ? r.verificacoes : []).slice(0, 60).map(x => ({
         regraId: str(x.regraId, 10), situacao: SIT[x.situacao] ? x.situacao : 'nao_verificavel', observacao: str(x.observacao, 1000)
       })),
       regras: RULES.map(({ id, grupo, ref, pag, texto }) => ({ id, grupo, ref, pag, texto }))
     };
+    // ajuste sem regraId: usa o item "não conforme" que fala do mesmo assunto, se só houver um
+    const bad = out.verificacoes.filter(v => v.situacao === 'nao_conforme').map(v => v.regraId);
+    const usados = new Set(out.ajustes.map(x => x.regraId).filter(Boolean));
+    const sobra = bad.filter(id => !usados.has(id));
+    out.ajustes.forEach(x => {
+      if (!x.regraId && !hasFund(x.fundamento) && sobra.length === 1 && out.ajustes.filter(y => !y.regraId && !hasFund(y.fundamento)).length === 1) x.regraId = sobra[0];
+    });
     return out;
   }
 
