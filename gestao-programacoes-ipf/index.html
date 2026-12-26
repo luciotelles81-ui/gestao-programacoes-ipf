@@ -1100,8 +1100,10 @@
       .data-table.keep-table .btn-sm { min-height: 36px; }
     }
     @media (max-width: 420px) {
-      .year-picker select { max-width: 92px; }
+      .year-picker select { max-width: 76px; }
       .topbar-left { gap: 0.4rem; }
+      .app-topbar { padding: 0 0.7rem; }
+      .topbar-title { font-size: 0.98rem; }
       .stat-card { padding: 0.75rem; }
       .stat-icon { display: none; }
       .stat-val { font-size: 1.25rem; }
@@ -1110,9 +1112,20 @@
       .modal-box { padding: 1.1rem; }
       .form-actions { flex-wrap: wrap; }
     }
+    @media (max-width: 374px) {
+      .app-topbar { padding: 0 0.4rem; }
+      .topbar-left, .topbar-right { gap: 0.2rem; }
+      .topbar-title { font-size: 0.95rem; }
+      .app-topbar .btn-icon, .app-topbar .btn-primary { padding-left: 0.6rem; padding-right: 0.6rem; }
+      .year-picker { padding-left: 0.2rem; }
+      .year-picker select { max-width: 64px; font-size: 0.8rem; }
+    }
+    @media (max-width: 344px) { .topbar-title { font-size: 0.8rem; letter-spacing: -0.02em; } }
     /* Ajustes de celular (dez/2026): topo, abas, etiquetas, chamada e tabelas largas */
     .scroll-hint { display: none; }
     @media (max-width: 720px) {
+      /* avisos abaixo do cabeçalho (64px), sem cobrir o título, o menu e o botão de cadastrar */
+      #toast-container { top: calc(64px + 0.5rem); }
       .topbar-left > *, .topbar-right > * { flex-shrink: 0; }
       .topbar-left > .topbar-title { flex-shrink: 1; }
       .app-topbar { gap: 0.5rem; }
@@ -3646,14 +3659,18 @@
       return [...years].sort((a, b) => b - a).map(String);
     }
 
+    const narrowScreen = window.matchMedia('(max-width: 720px)');
+    narrowScreen.addEventListener('change', () => { if (currentUser) syncYearSelect(); });
     function syncYearSelect() {
       const sel = $('year-select');
       const years = availableYears();
       if (selectedYear !== 'all' && !years.includes(selectedYear)) years.push(selectedYear);
       const counts = {};
       appData.events.forEach(e => { const y = (e.date || '').slice(0, 4); counts[y] = (counts[y] || 0) + 1; });
-      sel.innerHTML = years.map(y => `<option value="${y}">${y}${counts[y] ? ` (${counts[y]})` : ''}</option>`).join('')
-        + `<option value="all">Todos os anos (${appData.events.length})</option>`;
+      // no celular, só o ano: a contagem tirava o espaço do título da tela
+      const short = narrowScreen.matches;
+      sel.innerHTML = years.map(y => `<option value="${y}">${y}${counts[y] && !short ? ` (${counts[y]})` : ''}</option>`).join('')
+        + `<option value="all">${short ? 'Todos' : `Todos os anos (${appData.events.length})`}</option>`;
       sel.value = selectedYear;
     }
 
@@ -4354,7 +4371,8 @@
 
       const tasks = homeTasks();
       const cta = tasks.filter(x => x[0] === 'cta'), rest = tasks.filter(x => x[0] !== 'cta');
-      $('home-tasks').innerHTML = !tasks.length ? '<p class="home-empty">Nada pendente para você agora.</p>'
+      $('home-tasks').innerHTML = !roles.length ? '<p class="home-empty">Seu login ainda não tem uma função na igreja definida. Fale com o gestor do sistema para liberar o seu acesso.</p>'
+        : !tasks.length ? '<p class="home-empty">Nada pendente para você agora.</p>'
         : cta.map(([, txt, btn, go]) => `<div class="home-cta"><span>${escapeHtml(txt)}</span><button type="button" class="btn btn-primary" data-home-go="${escapeHtml(go)}">${escapeHtml(btn)}</button></div>`).join('')
           + (rest.length ? `<ul class="home-task-list">${rest.map(([sev, txt, btn, go]) => `<li><span class="sev sev-${sev}" aria-hidden="true"></span><span class="txt">${escapeHtml(txt)}</span><button type="button" class="btn btn-secondary btn-sm" data-home-go="${escapeHtml(go)}">${escapeHtml(btn)}</button></li>`).join('')}</ul>` : '');
 
@@ -6844,7 +6862,6 @@
           store.set(SESSION_KEY, JSON.stringify({ id: user.id }));
         }
         $('login-form').reset();
-        showToast(`Bem-vindo(a), ${user.name.split(' ')[0]}!`);
         checkAuthView();
       });
 
